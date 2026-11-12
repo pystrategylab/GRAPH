@@ -3,6 +3,7 @@
 
 # 运行产物
 data/kb.sqlite3
+data/manual.sqlite3
 __pycache__/
 *.pyc
 

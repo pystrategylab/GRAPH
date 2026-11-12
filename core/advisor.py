@@ -18,13 +18,24 @@ from .kb import Hit, format_evidence
 from .metrics import TopologyReport
 from .profiles import Profile
 
-_CITATION = re.compile(r"\[E(\d+)\]")
+_CITATION = re.compile(r"\[([EM])(\d+)\]")
 
 _EVIDENCE_RULES = """
 【史料引用法则】：
 下方是本地史料库命中的证据段落，编号形如 [E12]。
 凡涉及具体数字、时间、政策细节的陈述，必须依据证据并在句末标注编号；
 证据未覆盖的部分要明确说明"史料未载"，不得用常识补齐。
+"""
+
+
+_MANUAL_RULES = """
+【系统手册法则】：
+下方【系统手册】是本系统的使用说明与指标定义，编号形如 [M3]。
+当问题涉及「怎么用、按钮在哪、某个指标怎么读、结论为什么这样」时，必须依据手册作答并标注编号。
+手册与史料是两条独立的证据道：
+- 手册回答系统本身的问题（怎么操作、指标含义、判定阈值）；
+- 史料回答世界上的事实（谁在什么时候做了什么）。
+两者不可混用编号；任何一边没有覆盖时，直接说明「手册未载」或「史料未载」，不得用常识补齐。
 """
 
 
@@ -142,9 +153,12 @@ def ask_xuanji(
     context: dict[str, Any],
     profile: Profile,
     evidence: Sequence[Hit] = (),
+    manual_hits: Sequence[Hit] = (),
 ) -> str:
-    """带上本地史料时，回答末尾会附上经过校验的引用列表。"""
+    """带上本地史料/系统手册时，回答末尾会附上经过校验的引用列表。"""
     system_prompt = _system_prompt(profile, context)
+    if manual_hits:
+        system_prompt = f"{system_prompt}\n{_MANUAL_RULES}\n【系统手册】\n{format_evidence(manual_hits)}\n"
     if evidence:
         system_prompt = f"{system_prompt}\n{_EVIDENCE_RULES}\n【本地史料】\n{format_evidence(evidence)}\n"
 
@@ -152,29 +166,56 @@ def ask_xuanji(
         api_key, f"{system_prompt}\n\n长官提问：{question}",
     )
     answer = answer_text.strip() or "（无响应，请重试）"
-    return attach_citations(answer, evidence) if evidence else answer
+    #: 两套证据共用一段脚注（史料在前）。分两次调用会输出两个「**引用**」块，
+    #: 读者会误以为手册与史料各是一套结论——合并后只出现一次。
+    return attach_all_citations(answer, ((evidence, "E"), (manual_hits, "M")))
 
 
-def attach_citations(answer: str, evidence: Sequence[Hit]) -> str:
-    """只保留能溯源的编号：模型编造的 [E99] 会被丢弃并在脚注中说明。"""
-    if not evidence:
+def attach_citations(answer: str, evidence: Sequence[Hit], prefix: str = "E") -> str:
+    """只保留能溯源的编号：编造的 [E99] / [M99] 会被丢弃并在脚注中说明。"""
+    return attach_all_citations(answer, ((evidence, prefix),))
+
+
+def attach_all_citations(
+    answer: str,
+    groups: Sequence[tuple[Sequence[Hit], str]],
+) -> str:
+    """一次渲染多套引用。``groups`` 是 [(命中列表, 前缀), ...]，空组自动跳过。
+
+    编号只在各自前缀内校验：``[M7]`` 不会去史料库里找，``[E5]`` 也不会拿手册顶替。
+    渲染顺序固定为史料（E）在前、手册（M）在后——结论的事实依据先于读法说明。
+    """
+    groups = [(hits, prefix) for hits, prefix in groups if hits]
+    if not groups:
         return answer
 
-    valid = {hit.ref: hit for hit in evidence}
-    cited = {f"E{match}" for match in _CITATION.findall(answer)}
+    prefixes = {prefix for _, prefix in groups}
+    valid = {
+        hit.ref: hit
+        for hits, prefix in groups
+        for hit in hits
+        if hit.ref.startswith(prefix)
+    }
+    cited = {
+        f"{mark}{number}" for mark, number in _CITATION.findall(answer) if mark in prefixes
+    }
     used = [hit for ref, hit in valid.items() if ref in cited]
     fabricated = cited - set(valid)
 
     if not used:
-        note = "\n\n> 已检索本地史料但未被引用，涉及史料细节的表述请视为推测。"
+        what = "本地史料与系统手册" if len(prefixes) > 1 else (
+            "系统手册" if "M" in prefixes else "本地史料"
+        )
+        note = f"\n\n> 已检索{what}但未被引用，涉及其中细节的表述请视为推测。"
         if fabricated:
             note += f"\n> 已忽略无法溯源的引用 {len(fabricated)} 处。"
         return answer + note
 
     lines = ["", "**引用**", ""]
-    for hit in used:
-        origin = "，".join(part for part in (hit.source, hit.published) if part) or "出处未标注"
-        lines.append(f"- [{hit.ref}] 《{hit.title}》（{origin}）")
+    for prefix in sorted(prefixes, key=lambda p: (p != "E", p)):
+        for hit in (item for item in used if item.ref.startswith(prefix)):
+            origin = "，".join(part for part in (hit.source, hit.published) if part) or "出处未标注"
+            lines.append(f"- [{hit.ref}] 《{hit.title}》（{origin}）")
     if fabricated:
         lines.append(f"- （已忽略无法溯源的引用 {len(fabricated)} 处）")
     return answer + "\n".join(lines)

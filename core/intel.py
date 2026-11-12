@@ -170,7 +170,7 @@ def fetch_intelligence_graph(
     except Exception:
         payload = json.loads(text)  # 结构性偏差交由 _normalize 兜底
     data = _normalize(payload, profile)
-    provenance = _evidence_provenance(evidence, {"source": llm.provider_label() + (" + 本地史料库" if evidence else "")})
+    provenance = _evidence_provenance(evidence, {"source": "联网检索（" + llm.provider_label() + "）" + (" + 本地史料库" if evidence else "")})
     if provenance:
         data["provenance"] = provenance
     return data

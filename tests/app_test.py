@@ -73,6 +73,10 @@ for entry, search_label in ENTRIES.items():
     at.run()
     assert not at.exception, at.exception
 
+    # 0) 待机屏必须有"第一次使用"引导与示例按钮（新手入口不能悄悄消失）
+    assert any("第一次使用" in md.value for md in at.markdown), entry
+    assert any(button.label.startswith("📥 ") for button in at.button), entry
+
     # 1) 采集情报
     at.sidebar.text_input[0].set_value("fake-key")
     click(at.sidebar.button, search_label).run()

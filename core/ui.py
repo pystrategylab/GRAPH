@@ -17,6 +17,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from . import analogue
+from . import glossary
+from . import manual as manual_kb
 from . import backtest, gdelt, state
 from . import transmission as tx
 from . import cards as card_store
@@ -36,9 +38,26 @@ BRAND_LOGO = (
 )
 LOCAL_LOGO = "logo.png"
 
-SOURCE_GEMINI = "Gemini 检索"
+#: 卡片状态的中文名（界面上一律显示中文，不暴露 verified/draft 这类内部值）
+_STATUS_TEXT = {"verified": "已签核", "draft": "草稿", "stale": "待复核"}
+
+#: 缓冲口径与来源的中文名——这两个值会出现在损害评估的括号里，直接给英文很突兀
+_BUFFER_KIND = {
+    "physical": "库存口径",
+    "import_cover": "外储口径",
+    "cash_runway": "现金口径",
+    "market_access": "市场准入口径",
+    "not_applicable": "不适用",
+}
+_BUFFER_BASIS = {"observed": "实测", "computed": "推算", "fallback": "声明值"}
+
+SOURCE_GEMINI = "联网检索"
 SOURCE_GDELT = "GDELT 事件库"
 SOURCE_HYBRID = "GDELT + LLM 赋权"
+
+#: GDELT 两条路径暂时不在界面上暴露：入口只保留「联网检索」。
+#: 代码路径完整保留，改回 True 即可恢复，不必重写。
+ENABLE_GDELT_UI = False
 
 
 @dataclass(frozen=True)
@@ -64,9 +83,39 @@ def _embed_html(html: str, height: int) -> None:
 # ==========================================
 # 入口
 # ==========================================
+#: 滑块数值在深色主题下默认是低对比的深蓝小字，几乎看不清。
+#: 这里把它做成"浅底圆角标签"，同时压暗两端的刻度数字，形成主次。
+_SLIDER_STYLE = """
+<style>
+/* 滑块当前值：提高对比度，做成小标签 */
+[data-testid="stSliderThumbValue"] {
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    color: #EEF3FF !important;
+    background: rgba(86, 132, 255, 0.30) !important;
+    border: 1px solid rgba(130, 170, 255, 0.55) !important;
+    border-radius: 999px !important;
+    padding: 1px 8px !important;
+    line-height: 1.35 !important;
+}
+/* 两端刻度：退到背景，不再与当前值抢注意力（1.66 用单个 stSliderTickBar 容器） */
+[data-testid="stSliderTickBar"] {
+    font-size: 0.72rem !important;
+    color: #7C8798 !important;
+    opacity: 0.85 !important;
+}
+/* 滑块间距略放宽，避免数值标签贴住上方文字 */
+[data-testid="stSlider"] {
+    padding-top: 0.35rem;
+}
+</style>
+"""
+
+
 def run_app(profile: Profile) -> None:
     st.set_page_config(layout="wide", page_title=profile.page_title)
     configure_network()
+    st.markdown(_SLIDER_STYLE, unsafe_allow_html=True)
     state.init(profile)
 
     api_key = _render_sidebar(profile)
@@ -120,7 +169,29 @@ def _render_sidebar(profile: Profile) -> str:
         st.markdown("---")
         _render_card_panel(profile, api_key)
 
+        _render_glossary(profile)
+
     return api_key
+
+
+def _render_glossary(profile: Profile) -> None:
+    """侧栏术语速查：表格列头的问号是悬停提示，这里给可点击的完整版。"""
+    with st.popover("📖 术语速查（全部指标怎么读）", use_container_width=True):
+        st.caption("表格列头的小问号是悬停提示；这里是完整版，可逐条点开。")
+        try:
+            manual_stats = manual_kb.stats()
+            st.caption(
+                f"同一份内容也已写入系统手册库（{manual_stats['documents']} 篇 / "
+                f"{manual_stats['chunks']} 段），璇玑回答系统用法时以 [M#] 引用它。"
+            )
+        except Exception:  # 手册库不可用不影响术语表
+            pass
+        with st.container(height=420):
+            for group, names in glossary.GROUPS:
+                st.markdown(f"**{group}**")
+                for name in names:
+                    st.markdown(f"**{name}**")
+                    st.caption(glossary.explain(name))
 
 
 def _render_kb_panel() -> None:
@@ -160,7 +231,7 @@ def _render_kb_panel() -> None:
 
         if info["chunks"]:
             with st.popover("查看已入库史料"):
-                st.dataframe(kb.documents(), hide_index=True)
+                _table(kb.documents())
             st.caption("引用编号形如 [E12]；回答中无法溯源的编号会被自动剔除。")
 
 
@@ -205,7 +276,10 @@ def _render_card_panel(profile: Profile, api_key: str) -> None:
         if not mine:
             st.info("当前档案还没有卡片，可从下方沙盘起草一张。")
         else:
-            options = {f"{card.label} · {card.status} v{card.version}": card for card in mine}
+            options = {
+                f"{card.label} · {_STATUS_TEXT.get(card.status, card.status)} v{card.version}": card
+                for card in mine
+            }
             chosen = st.selectbox("选择卡片", list(options), key=f"card_pick_{profile.key}")
             card = options[chosen]
             col_load, col_verify, col_delete = st.columns(3)
@@ -260,11 +334,15 @@ def _render_card_panel(profile: Profile, api_key: str) -> None:
 
 
 def _render_collector_inputs(profile: Profile) -> CollectorInput:
-    sources = [SOURCE_GEMINI]
-    if profile.supports_gdelt:
-        sources += [SOURCE_GDELT, SOURCE_HYBRID]
-    source = st.radio("情报源", sources, key="intel_source") if len(sources) > 1 else SOURCE_GEMINI
+    if not ENABLE_GDELT_UI or not profile.supports_gdelt:
+        st.caption(
+            "情报源：**联网检索**（模型联网检索 + 本地史料库命中）。"
+            "若提问命中已签核卡片，则直接编译卡片、不调用模型——可复现且零幻觉。"
+        )
+        return _render_gemini_inputs(profile)
 
+    sources = [SOURCE_GEMINI, SOURCE_GDELT, SOURCE_HYBRID]
+    source = st.radio("情报源", sources, key="intel_source")
     if source == SOURCE_GEMINI:
         return _render_gemini_inputs(profile)
 
@@ -283,17 +361,38 @@ def _render_collector_inputs(profile: Profile) -> CollectorInput:
 
 
 def _render_gemini_inputs(profile: Profile) -> CollectorInput:
+    """默认示例用 placeholder 呈现（灰色、不显眼），留空时仍按示例执行。
+
+    之前是把示例直接写成 value，看起来像"已经填好并且很重要"，压过了真正要用户改的那一栏。
+    改成 placeholder 后：不填 = 用示例跑；想改就直接覆盖。
+    """
     if not profile.supports_time_window:
-        query = st.text_input(profile.query_label, profile.default_query, key="query")
-        return CollectorInput(source=SOURCE_GEMINI, query=query)
+        query = st.text_input(
+            profile.query_label, value="", placeholder=profile.default_query, key="query"
+        )
+        return CollectorInput(source=SOURCE_GEMINI, query=query.strip() or profile.default_query)
 
     mode = st.radio("选择分析模式", ["实时动态嗅探", "历史事件回溯"], key="intel_mode")
     if mode == "历史事件回溯":
-        time_window = st.text_input("历史时间窗口", profile.default_time_window, key="time_window")
-        query = st.text_area(profile.query_label, profile.default_query, key="query_history")
-        return CollectorInput(source=SOURCE_GEMINI, query=query, time_window=time_window)
-    query = st.text_area(profile.query_label, profile.default_query, key="query_live")
-    return CollectorInput(source=SOURCE_GEMINI, query=query)
+        time_window = st.text_input(
+            "历史时间窗口", value="", placeholder=profile.default_time_window, key="time_window"
+        )
+        query = st.text_area(
+            profile.query_label, value="", placeholder=profile.default_query, key="query_history"
+        )
+        return CollectorInput(
+            source=SOURCE_GEMINI,
+            query=query.strip() or profile.default_query,
+            time_window=time_window.strip() or profile.default_time_window,
+        )
+    query = st.text_area(
+        profile.query_label,
+        value="",
+        placeholder=profile.default_query,
+        key="query_live",
+        height=100,
+    )
+    return CollectorInput(source=SOURCE_GEMINI, query=query.strip() or profile.default_query)
 
 
 def _collect(profile: Profile, api_key: str, spec: CollectorInput) -> None:
@@ -353,7 +452,13 @@ def _render_intervention(profile: Profile) -> None:
     st.subheader("✂️ 切断连线")
     edges = data.get("edges", [])
     if edges:
-        options = {f"{e['source']} ↔ {e['target']} ({e['type']})": index for index, e in enumerate(edges)}
+        edge_labels = {node["id"]: node.get("label", node["id"]) for node in data.get("nodes", [])}
+        edge_types = {style.key: style.label for style in profile.relations}
+        options = {
+            f"{edge_labels.get(e['source'], e['source'])} ↔ "
+            f"{edge_labels.get(e['target'], e['target'])}（{edge_types.get(e['type'], e['type'])}）": index
+            for index, e in enumerate(edges)
+        }
         choice = st.selectbox("选择要切断的双边关系:", list(options))
         if st.button("🚫 切断此关系", width="stretch"):
             index = options[choice]
@@ -370,6 +475,12 @@ def _render_intervention(profile: Profile) -> None:
     chosen = st.selectbox("选择节点:", list(node_map))
     node = node_map[chosen]
 
+    _label_with_help(
+        profile.power_label,
+        profile.power_desc,
+        extra="取值范围 1 – 100；填了 gdp_usd_tn 时会由 GDP 换算，此处滑块即为换算结果。",
+        key=f"help_power_{version}_{node['id']}",
+    )
     updates: dict[str, float] = {
         "power": st.slider(
             profile.power_label,
@@ -377,6 +488,7 @@ def _render_intervention(profile: Profile) -> None:
             100,
             int(round(float(node.get("power", 50)))),
             key=f"edit_power_{version}_{node['id']}",
+            label_visibility="collapsed",
         )
     }
     for field in profile.node_fields:
@@ -407,9 +519,57 @@ def _render_intervention(profile: Profile) -> None:
             st.warning("暂无原始情报可回归。")
 
 
+def _label_with_help(label: str, help_text: str, *, extra: str = "", key: str = "") -> None:
+    """字段标签 + 右侧问号：点开才解释，不占版面。
+
+    之前说明只藏在 tooltip 里（hover 才出现，触屏基本看不到）；
+    现在改成可点击的 popover——想了解的点一下，不想看的完全不打扰。
+    """
+    col_text, col_help = st.columns([12, 1], vertical_alignment="center")
+    with col_text:
+        st.markdown(
+            f"<div style='font-size:0.875rem;line-height:1.4;opacity:0.92;'>{label}</div>",
+            unsafe_allow_html=True,
+        )
+    with col_help:
+        with st.popover("❓", help="点击查看说明"):
+            st.markdown(f"**{label}**")
+            st.markdown(help_text or "暂无说明。")
+            if extra:
+                st.caption(extra)
+
+
+def _table(rows: list[dict[str, Any]], **kwargs: Any) -> None:
+    """渲染表格，并给已登记的列名挂上术语解释（列头出现问号，悬停/聚焦可看）。"""
+    config: dict[str, Any] = {}
+    if rows:
+        columns = set(rows[0].keys())
+        config = {
+            name: st.column_config.Column(name, help=text)
+            for name, text in glossary.TERMS.items()
+            if name in columns
+        }
+    st.dataframe(rows, hide_index=True, column_config=config, **kwargs)
+
+
 def _field_slider(field: NodeField, node: dict[str, Any], version: int) -> float:
     current = field.read(node)
-    label = f"{field.tooltip}（{field.unit}）" if field.unit else field.tooltip
+    unit = str(field.unit or "").strip()
+    # 单位本身带括号时（如「分（100 = 完全垄断）」）不再套一层，避免出现双重括号
+    if not unit:
+        label = field.tooltip
+    elif "（" in unit:
+        label = f"{field.tooltip} · {unit}"
+    else:
+        label = f"{field.tooltip}（{unit}）"
+    _label_with_help(
+        label,
+        field.description,
+        extra=f"取值范围 {field.slider_min} – {field.slider_max}"
+        + (f" {field.unit}" if field.unit else "")
+        + f"；量纲 {field.dimension}",
+        key=f"help_{field.name}_{version}_{node['id']}",
+    )
     if field.type == "int":
         return float(
             st.slider(
@@ -419,6 +579,7 @@ def _field_slider(field: NodeField, node: dict[str, Any], version: int) -> float
                 int(current),
                 int(field.slider_step),
                 key=f"edit_{field.name}_{version}_{node['id']}",
+                label_visibility="collapsed",
             )
         )
     return float(
@@ -429,6 +590,7 @@ def _field_slider(field: NodeField, node: dict[str, Any], version: int) -> float
             float(current),
             float(field.slider_step),
             key=f"edit_{field.name}_{version}_{node['id']}",
+            label_visibility="collapsed",
         )
     )
 
@@ -445,9 +607,12 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
     col_target, col_model = st.columns([1, 1])
     with col_target:
         # 不设 key：选项随新沙盘变化时自动归零，避免旧选中值不在候选集中
+        # 选项值仍是节点 id（下游要用），但显示中文名——原始 id（N1/N2）对使用者没有意义
+        node_labels = {node["id"]: node.get("label", node["id"]) for node in data["nodes"]}
         target = st.selectbox(
             "🎯 引爆危机的中心节点 (遭受极端制裁/断供/违约)",
             ["无"] + [node["id"] for node in data["nodes"]],
+            format_func=lambda value: "无（不推演）" if value == "无" else node_labels.get(value, value),
         )
     options = tx.available([field.name for field in profile.node_fields])
     labels = [option.label for option in options]
@@ -554,9 +719,9 @@ def _render_backtest() -> None:
                 st.session_state["backtest_report"] = backtest.run(backtest.load_cases())
         report = st.session_state.get("backtest_report")
         if isinstance(report, backtest.BacktestReport):
-            st.dataframe(report.rows(), hide_index=True)
+            _table(report.rows())
             st.markdown("**模型排行**")
-            st.dataframe(report.by_model(), hide_index=True)
+            _table(report.by_model())
             st.caption(report.verdict())
 
 
@@ -611,7 +776,7 @@ def _render_analogue_panel() -> None:
         target = by_key[key]
         v = target.values
         st.markdown("**本案例的机制坐标**")
-        st.dataframe(
+        _table(
             [
                 {
                     "价格份额": f"{v['price_share']:.3f}",
@@ -619,8 +784,7 @@ def _render_analogue_panel() -> None:
                     "缓冲（年）": f"{v['buffer']:.3f}",
                     "补偿供给": f"{v['substitute_rate']:.3f}",
                 }
-            ],
-            hide_index=True,
+            ]
         )
 
         hist = [fp for fp in pool if fp.key in analogue.PHENOMENON]
@@ -670,7 +834,7 @@ def _render_analogue_panel() -> None:
                     "超极差被截断": "、".join(clipped) or "",
                 }
             )
-        st.dataframe(rows, hide_index=True)
+        _table(rows)
         st.caption(
             "「超极差被截断」的行说明场景落在了历史包围盒之外：那几维的差异按 1.0 计，"
             "再大也不再增大，须回到差异项看原始数值。"
@@ -681,7 +845,7 @@ def _render_comparison(outcomes: list[Outcome] | None) -> None:
     if not outcomes:
         return
     st.markdown("##### 🧪 传导模型对照实验（同一张图 / 同一震中 / 同一种子）")
-    st.dataframe([outcome.as_row() for outcome in outcomes], hide_index=True)
+    _table([outcome.as_row() for outcome in outcomes])
     note = verdict(outcomes)
     if note:
         st.caption(note)
@@ -722,7 +886,9 @@ def _render_report(
             for row in damaged:
                 buffer = row.get("buffer") or {}
                 buffer_text = (
-                    f"，缓冲 {buffer['days']:.0f} 天（{buffer['kind']}/{buffer['basis']}）"
+                    f"，缓冲 {buffer['days']:.0f} 天（"
+                    f"{_BUFFER_KIND.get(str(buffer['kind']), buffer['kind'])}/"
+                    f"{_BUFFER_BASIS.get(str(buffer['basis']), buffer['basis'])}）"
                     if buffer
                     else ""
                 )
@@ -782,8 +948,15 @@ def _render_chat(
                     try:
                         context = build_context(model, graph, report, profile)
                         entities = [str(graph.nodes[node].get("label", node)) for node in list(graph.nodes)[:12]]
+                        # 手册回答「系统怎么用」，史料回答「世界上发生了什么」——两条道同时检索，分开编号
+                        manual_hits = manual_kb.search(question, limit=3)
                         answer = ask_xuanji(
-                            api_key, question, context, profile, evidence=_retrieve(question, entities)
+                            api_key,
+                            question,
+                            context,
+                            profile,
+                            evidence=_retrieve(question, entities),
+                            manual_hits=manual_hits,
                         )
                     except Exception as exc:
                         st.error(f"连接通讯网络失败：请检查 API Key 或网络连通性。错误详情: {exc}")
@@ -795,6 +968,52 @@ def _render_chat(
 # ==========================================
 # 待机屏
 # ==========================================
+def _quickstart_examples(profile: Profile) -> list[Any]:
+    """待机屏上的示例卡片：优先挑有代表性的，缺失时退化为该口径下的任意可用卡片。"""
+    preferred = ("1973_oil_crisis", "2022_europe_energy", "2021_chip_shortage", "2023_red_sea_shipping")
+    cards, _ = card_store.load_cards(card_store.CARDS_DIR, include_draft=True, kb=_active_kb())
+    usable = [card for card in cards if card.serves(profile.key) and card.usable]
+    picked = [card for key in preferred for card in usable if card.key == key][:2]
+    return picked or usable[:2]
+
+
+def _load_card_into_sandbox(card: Any, profile: Profile) -> None:
+    """载入卡片并与时间尺度对齐（与侧栏卡片面板共用同一套动作）。"""
+    st.session_state["_sim_epoch"] = int(st.session_state.get("_sim_epoch", 0)) + 1
+    st.session_state["_card_time"] = {
+        "steps": card.steps,
+        "step_days": card.step_days,
+        "label": card.label,
+    }
+    state.set_original(card_store.as_sandbox_data(card, profile), profile)
+
+
+def _render_quickstart(profile: Profile) -> None:
+    """第一次使用时的三步引导：点一下就跑到"看得见结果"的状态。"""
+    st.divider()
+    st.markdown("##### 👋 第一次使用？点一个示例，30 秒看到完整结果")
+    st.caption("不需要理解机制、不需要 API Key——只是把一条已经验证过的链路走完一遍。")
+
+    examples = _quickstart_examples(profile)
+    columns = st.columns(len(examples) + 1 if examples else 1)
+    for index, card in enumerate(examples):
+        with columns[index]:
+            if st.button(f"📥 {card.label}", key=f"quick_{card.key}", width="stretch"):
+                _load_card_into_sandbox(card, profile)
+                st.rerun()
+    with columns[len(examples)]:
+        if st.button("✍️ 自己描述一个情景", key="quick_custom", width="stretch"):
+            st.session_state["_quickstart_custom"] = True
+            st.rerun()
+
+    if st.session_state.get("_quickstart_custom"):
+        st.info(
+            "在左侧「📡 情报网络接入」里，把「战略搜集指令」改成你要的情景（例如"
+            "「红海航运中断对中国与欧洲汽车供应链的影响」），然后点「🔍 检索全网并生成图谱」。"
+        )
+    st.caption("载入后在主界面选「🎯 引爆危机的中心节点」，再点「▶ 运行平行宇宙沙盘」。")
+
+
 def _render_standby(profile: Profile) -> None:
     _, center, _ = st.columns([1, 2, 1])
     with center:
@@ -815,3 +1034,4 @@ def _render_standby(profile: Profile) -> None:
             unsafe_allow_html=True,
         )
         st.info(profile.standby_hint)
+        _render_quickstart(profile)

@@ -120,10 +120,12 @@ class Hit:
     published: str
     body: str
     score: float
+    #: 引用前缀：史料库用 E，系统手册用 M——两套证据不能混编号
+    prefix: str = "E"
 
     @property
     def ref(self) -> str:
-        return f"E{self.chunk_id}"
+        return f"{self.prefix}{self.chunk_id}"
 
     @property
     def snippet(self) -> str:
@@ -143,8 +145,9 @@ def format_evidence(hits: Sequence[Hit], limit_chars: int = 420) -> str:
 class KnowledgeBase:
     """本地史料库。每次操作开一个短连接并确保关闭，避免 Windows 下文件锁与连接泄漏。"""
 
-    def __init__(self, path: str | Path = DEFAULT_PATH):
+    def __init__(self, path: str | Path = DEFAULT_PATH, prefix: str = "E"):
         self.path = Path(path)
+        self.prefix = prefix
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._session() as con:
             con.executescript(SCHEMA)
@@ -245,6 +248,7 @@ class KnowledgeBase:
                 Hit(
                     chunk_id=int(row["id"]),
                     doc_id=int(row["doc_id"]),
+                    prefix=self.prefix,
                     title=row["title"],
                     source=row["source"] or "",
                     published=row["published"] or "",
@@ -272,6 +276,7 @@ class KnowledgeBase:
         return Hit(
             int(row["id"]), int(row["doc_id"]), row["title"],
             row["source"] or "", row["published"] or "", row["body"], 0.0,
+            self.prefix,
         )
 
     def stats(self) -> dict[str, object]:

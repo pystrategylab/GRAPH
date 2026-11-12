@@ -1265,6 +1265,40 @@ def test_llm_provider() -> None:
     assert llm.provider_label() in ("千问（DashScope）", "Gemini")
 
 
+def test_manual_kb() -> None:
+    """系统手册：独立库、M 前缀、可检索，且与史料库互不污染。"""
+    import tempfile
+    from pathlib import Path as _Path
+
+    from core import advisor, manual
+    from core.kb import Hit
+
+    tmp = _Path(tempfile.mkdtemp(prefix="manual_test_")) / "manual.sqlite3"
+    store = manual.kb(tmp)
+    if store.stats()["chunks"] == 0:
+        manual.refresh(tmp)
+
+    stats = manual.stats(tmp)
+    assert stats["documents"] >= 3, stats
+
+    hits = manual.search("稳定性 阈值", limit=2, path=tmp)
+    assert hits, "手册检索应命中"
+    assert all(hit.ref.startswith("M") for hit in hits), [hit.ref for hit in hits]
+
+    # 史料库仍然是 E 前缀，两套编号不混
+    from core.kb import KnowledgeBase
+
+    kb_hits = KnowledgeBase().search("油价", limit=1)
+    if kb_hits:
+        assert kb_hits[0].ref.startswith("E")
+
+    # 编造的 [M99] 必须被剔除并注明
+    fake = Hit(chunk_id=7, doc_id=1, title="手册样例", source="manual", published="", body="x", score=1.0, prefix="M")
+    answer = advisor.attach_citations("结论见 [M7]，另有 [M99] 与 [E5]。", [fake], prefix="M")
+    assert "[M99]" in answer and "已忽略无法溯源的引用" in answer
+    assert "M7" in answer
+
+
 def main() -> None:
     for test in (
         test_schemas,
@@ -1298,6 +1332,7 @@ def main() -> None:
         test_sensitivity,
         test_conflict_channel,
         test_net_exporter,
+        test_manual_kb,
     ):
         test()
         print(f"[ok] {test.__name__}")
