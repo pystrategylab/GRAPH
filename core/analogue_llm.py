@@ -2,11 +2,11 @@
 
 为什么这样设计：
     "像不像"不该由模型说了算——那是不可复现的判断。模型只做**转录**：
-    读史料 → 输出「冲击类型 / 传导通道 / 缓冲厚度 / 能否转单」，
+    读史料 → 输出「冲击类型 / 传导通道 / 能否转单」，
     然后由同一套确定性代码算最近邻。模型错了，人对一眼就能看出来。
 
 两项检验：
-    A. 条件标注：模型的四个标签 vs 代码从卡片算出的标签，逐项比一致率；
+    A. 条件标注：模型的标签 vs 代码从卡片算出的标签，逐项比一致率；
     B. 最近邻：模型从 9 个历史案例里挑一个最像的，与代码的最近邻比对。
 
 验收线：条件标注一致率 ≥ 75%，且最近邻一致率 ≥ 60%，才算它能参与判定。
@@ -16,6 +16,11 @@
     标注字段允许答 null——史料没写就弃答。弃答不计入一致率分母，单独报告作答率。
     理由：代码的标签来自卡片与仿真的量（如 buffer 天数、图里补偿性供给边占比），
     史料未必写得出这些量。逼模型猜出来的"一致"是运气，不是能力。
+
+缓冲厚度移出转录项（P3，2026-11-12）：
+    它本是 derive.py 用「外储 ÷ 进口」算出的卡片字段，9 篇史料里只有 7 篇提到库存线索，
+    2 篇零带单位数字。模型作答率长期停在 22–44%，那点一致率没有统计意义。
+    现在只比「冲击类型」与「补偿供给」两项；缓冲厚度仍参与距离计算与仿真，只是不转录。
 """
 
 from __future__ import annotations
@@ -41,7 +46,7 @@ _CONDITION_PROMPT = """你在做史料标注：只读下面这段史料，把它
 【史料】{title}
 {body}
 
-四个字段的判定依据。**必须按下面的刻度作答，不要凭行业印象放宽或收紧**：
+三个字段的判定依据。**必须按下面的刻度作答，不要凭行业印象放宽或收紧**：
 
 1. shock_type —— 冲击的性质。判据是**多数受损方是怎么受损的**，不是事件叫什么名字。
    先问：史料里**多数**受损的国家或企业，是因为什么而受损？
@@ -59,24 +64,19 @@ _CONDITION_PROMPT = """你在做史料标注：只读下面这段史料，把它
 2. channel —— 传导走哪条道，五选一：
    贸易条件 / 单点停产 / 材料管制 / 通道中断 / 关税准入
 
-3. buffer —— 受损方靠自有库存与外汇能撑多久，按天数分三档：
-   - thick  ≥ 110 天（约 3.7 个月以上）
-   - medium 55 — 110 天（约 2 个月左右）
-   - thin   < 55 天（不到 2 个月）
-   判据：史料若给出库存天数、储备量、进口依存度等**可折算的数字**，据此折算；
-   若只有「缺乏储备」「库存充足」这类定性描述而无数量，按定性方向取 thick 或 thin。
-   史料完全没提受损方的库存或外汇状况时，答 null。
-
-4. substitutable —— 史料是否记录了**可承接缺口的补偿性供给源**
+3. substitutable —— 史料是否记录了**可承接缺口的补偿性供给源**
    （其他国家增产补位、替代材料、承接转单的一方）
    - true  史料写出存在承接方，并说明其量级或作用；
    - false 史料写明无可替代、全球同步短缺，或承接方量级远不足；
    - null  史料未涉及此事。
    注意：这一项问的是"有没有人补上缺口"，不是"受损方主观上想不想换供应商"。
 
+缓冲厚度（buffer）**不需要你判断**：它由卡片字段按「外储 ÷ 进口」算出，
+史料里通常没有可折算的库存天数，硬答只会引入噪声。
+
 只输出 JSON：
 {{"shock_type": "price|physical|access", "channel": "...",
-  "buffer": "thick|medium|thin|null", "substitutable": true|false|null}}"""
+  "substitutable": true|false|null}}"""
 
 _NEAREST_PROMPT = """你在做历史同构判断。只看**机制**（冲击怎么传导、缓冲从哪来、能否转单），
 不要看行业名称或地理区域。
@@ -257,31 +257,25 @@ def run(
                 time.sleep(pause)
 
             shock, shock_stable = _majority([s.get("shock_type") for s in samples])
-            buffer_text, buffer_stable = _majority([s.get("buffer") for s in samples])
             sub_text, sub_stable = _majority([s.get("substitutable") for s in samples])
             channel, _ = _majority([s.get("channel") for s in samples])
             entry.llm_conditions = {
                 "shock_type": shock,
                 "channel": channel,
-                "buffer": buffer_text,
                 "substitutable": sub_text,
                 "samples": len(samples),
             }
             entry.stability = {
                 "冲击类型": shock_stable,
-                "缓冲厚度": buffer_stable,
                 "补偿供给": sub_stable,
             }
-            buffer_map = {"thick": "厚缓冲", "medium": "中缓冲", "thin": "薄缓冲"}
             # 三态：认不出的标签算弃答（None），不算判错
+            # 缓冲厚度已移出转录项（P3，2026-11-12）：它是 derive.py 用「外储 ÷ 进口」
+            # 算出的卡片字段，史料里几乎没有可折算的天数，作答率长期停在 22–44%。
             llm_shock = shock if shock in _SHOCK_TEXT else None
-            llm_buffer = buffer_map.get(buffer_text)
             llm_sub = _tri(sub_text)
             entry.matches = {
                 "冲击类型": None if llm_shock is None else llm_shock == fp.shock_type,
-                "缓冲厚度": (
-                    None if llm_buffer is None else llm_buffer == entry.code_conditions.get("buffer")
-                ),
                 "补偿供给": (
                     None
                     if llm_sub is None
@@ -328,15 +322,14 @@ def run(
     return rows
 
 
-FIELDS = ("冲击类型", "缓冲厚度", "补偿供给")
+#: 参与验收的字段。缓冲厚度不在其中——它已移出转录项（见 run() 内注释）
+FIELDS = ("冲击类型", "补偿供给")
 
 
 def _code_label(row: Row, name: str) -> str:
     """取代码侧标签的原始值，用于算多数类基线。"""
     if name == "冲击类型":
         return row.code_shock
-    if name == "缓冲厚度":
-        return row.code_conditions.get("buffer", "")
     return row.code_conditions.get("substitute_rate", "")
 
 
@@ -453,8 +446,8 @@ def to_markdown(rows: list[Row], summary: dict[str, Any], model: str) -> str:
         f"- 冲击类型一致率 {summary['per_field'].get('冲击类型', 0.0):.0%}（验收线 {SHOCK_PASS:.0%}）",
         f"- 最近邻同类命中 模型 {summary['llm_class']:.0%} / 代码 {summary['code_class']:.0%}"
         f"（验收线：不低于代码 − {CLASS_GAP:.0%}）",
-        f"- 缓冲厚度作答率仅 {summary['answered'].get('缓冲厚度', 0.0):.0%}：史料多数没写库存量，"
-        "这一项的缺席是数据问题，不是模型问题",
+        "- 缓冲厚度本轮**不在转录项内**：它由 `derive.py` 用「外储 ÷ 进口」算出，"
+        "史料里几乎无可折算天数，此前作答率长期停在 22–44%",
         "",
     ]
     lines += [
@@ -462,12 +455,12 @@ def to_markdown(rows: list[Row], summary: dict[str, Any], model: str) -> str:
         "",
         "（✅ 对 ／ ❌ 错 ／ — 史料无据、模型弃答，**不计入一致率分母**）",
         "",
-        "| 案例 | 冲击类型 | 缓冲厚度 | 补偿供给 | 代码判定 | 模型判定 |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| 案例 | 冲击类型 | 补偿供给 | 代码判定 | 模型判定 |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         if not row.matches:
-            lines.append(f"| {row.label} | — | — | — | 失败：{row.error} | — |")
+            lines.append(f"| {row.label} | — | — | 失败：{row.error} | — |")
             continue
         mark = lambda ok: "—" if ok is None else ("✅" if ok else "❌")  # noqa: E731
         code = row.code_conditions
@@ -475,15 +468,14 @@ def to_markdown(rows: list[Row], summary: dict[str, Any], model: str) -> str:
         shock_text = _SHOCK_TEXT.get(code.get("shock_type", ""), code.get("shock_type", ""))
         sub_text = "有承接" if code.get("substitute_rate") == "有承接" else "无承接"
         lines.append(
-            f"| {row.label} | {mark(row.matches['冲击类型'])} | {mark(row.matches['缓冲厚度'])} | "
-            f"{mark(row.matches['补偿供给'])} | {shock_text or row.code_shock} / {code.get('buffer', '')} / {sub_text} "
-            f"| {got.get('shock_type', '')} / {got.get('buffer', '')} / "
-            f"{got.get('substitutable', '')} |"
+            f"| {row.label} | {mark(row.matches['冲击类型'])} | "
+            f"{mark(row.matches['补偿供给'])} | {shock_text or row.code_shock} / {sub_text} "
+            f"| {got.get('shock_type', '')} / {got.get('substitutable', '')} |"
         )
     lines += [
         "",
-        f"- 三项全对：**{summary['conditions_exact']:.0%}**"
-        f"（分母是三项都作答的样本，占 {summary['fully_answered']:.0%}）",
+        f"- 两项全对：**{summary['conditions_exact']:.0%}**"
+        f"（分母是两项都作答的样本，占 {summary['fully_answered']:.0%}）",
         "",
         "| 字段 | 作答率 | 一致率 | 多数类基线 | 提升量 | 跨重复稳定率 |",
         "| --- | --- | --- | --- | --- | --- |",

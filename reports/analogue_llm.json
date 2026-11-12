@@ -12,13 +12,11 @@
     "llm_conditions": {
       "shock_type": "price",
       "channel": "贸易条件",
-      "buffer": "thin",
       "substitutable": "false",
       "samples": 3
     },
     "matches": {
       "冲击类型": true,
-      "缓冲厚度": true,
       "补偿供给": true
     },
     "code_nearest": "2022 欧洲能源危机",
@@ -28,7 +26,6 @@
     "llm_class": "能源价格",
     "stability": {
       "冲击类型": 1.0,
-      "缓冲厚度": 1.0,
       "补偿供给": 1.0
     },
     "nearest_stability": 1.0,
@@ -47,13 +44,11 @@
     "llm_conditions": {
       "shock_type": "price",
       "channel": "贸易条件",
-      "buffer": "null",
       "substitutable": "true",
       "samples": 3
     },
     "matches": {
       "冲击类型": true,
-      "缓冲厚度": null,
       "补偿供给": true
     },
     "code_nearest": "1973 第一次石油危机",
@@ -63,7 +58,6 @@
     "llm_class": "能源价格",
     "stability": {
       "冲击类型": 1.0,
-      "缓冲厚度": 1.0,
       "补偿供给": 1.0
     },
     "nearest_stability": 1.0,
@@ -82,13 +76,11 @@
     "llm_conditions": {
       "shock_type": "physical",
       "channel": "单点停产",
-      "buffer": "thin",
       "substitutable": "true",
       "samples": 3
     },
     "matches": {
       "冲击类型": true,
-      "缓冲厚度": true,
       "补偿供给": true
     },
     "code_nearest": "2021 全球芯片荒",
@@ -98,7 +90,6 @@
     "llm_class": "供应链断点",
     "stability": {
       "冲击类型": 1.0,
-      "缓冲厚度": 1.0,
       "补偿供给": 1.0
     },
     "nearest_stability": 1.0,
@@ -117,13 +108,11 @@
     "llm_conditions": {
       "shock_type": "physical",
       "channel": "单点停产",
-      "buffer": "null",
       "substitutable": "true",
       "samples": 3
     },
     "matches": {
       "冲击类型": true,
-      "缓冲厚度": null,
       "补偿供给": false
     },
     "code_nearest": "2019 日韩半导体材料管制",
@@ -133,7 +122,6 @@
     "llm_class": "供应链断点",
     "stability": {
       "冲击类型": 1.0,
-      "缓冲厚度": 1.0,
       "补偿供给": 1.0
     },
     "nearest_stability": 1.0,
@@ -152,13 +140,11 @@
     "llm_conditions": {
       "shock_type": "access",
       "channel": "关税准入",
-      "buffer": "null",
       "substitutable": "true",
       "samples": 3
     },
     "matches": {
       "冲击类型": true,
-      "缓冲厚度": null,
       "补偿供给": true
     },
     "code_nearest": "—（类型唯一，无候选）",
@@ -168,7 +154,6 @@
     "llm_class": "供应链断点",
     "stability": {
       "冲击类型": 1.0,
-      "缓冲厚度": 1.0,
       "补偿供给": 1.0
     },
     "nearest_stability": 1.0,
@@ -187,13 +172,11 @@
     "llm_conditions": {
       "shock_type": "physical",
       "channel": "材料管制",
-      "buffer": "medium",
       "substitutable": "true",
       "samples": 3
     },
     "matches": {
       "冲击类型": true,
-      "缓冲厚度": true,
       "补偿供给": false
     },
     "code_nearest": "2011 日本地震供应链中断",
@@ -203,10 +186,9 @@
     "llm_class": "贸易准入",
     "stability": {
       "冲击类型": 1.0,
-      "缓冲厚度": 1.0,
       "补偿供给": 1.0
     },
-    "nearest_stability": 1.0,
+    "nearest_stability": 0.6666666666666666,
     "repeat": 3
   },
   {
@@ -222,13 +204,11 @@
     "llm_conditions": {
       "shock_type": "physical",
       "channel": "单点停产",
-      "buffer": "null",
       "substitutable": "true",
       "samples": 3
     },
     "matches": {
       "冲击类型": true,
-      "缓冲厚度": null,
       "补偿供给": true
     },
     "code_nearest": "2011 泰国洪灾硬盘断供",
@@ -238,7 +218,6 @@
     "llm_class": "供应链断点",
     "stability": {
       "冲击类型": 1.0,
-      "缓冲厚度": 1.0,
       "补偿供给": 1.0
     },
     "nearest_stability": 1.0,
@@ -256,14 +235,12 @@
     "code_shock": "price",
     "llm_conditions": {
       "shock_type": "price",
-      "channel": "通道中断",
-      "buffer": "medium",
+      "channel": "贸易条件",
       "substitutable": "true",
       "samples": 3
     },
     "matches": {
       "冲击类型": true,
-      "缓冲厚度": false,
       "补偿供给": true
     },
     "code_nearest": "1973 第一次石油危机",
@@ -272,8 +249,7 @@
     "code_class": "能源价格",
     "llm_class": "能源价格",
     "stability": {
-      "冲击类型": 0.6666666666666666,
-      "缓冲厚度": 1.0,
+      "冲击类型": 1.0,
       "补偿供给": 1.0
     },
     "nearest_stability": 1.0,
@@ -292,13 +268,11 @@
     "llm_conditions": {
       "shock_type": "price",
       "channel": "通道中断",
-      "buffer": "null",
       "substitutable": "true",
       "samples": 3
     },
     "matches": {
       "冲击类型": false,
-      "缓冲厚度": null,
       "补偿供给": false
     },
     "code_nearest": "2019 日韩半导体材料管制",
@@ -308,7 +282,6 @@
     "llm_class": "供应链断点",
     "stability": {
       "冲击类型": 1.0,
-      "缓冲厚度": 1.0,
       "补偿供给": 1.0
     },
     "nearest_stability": 0.6666666666666666,

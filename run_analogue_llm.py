@@ -69,8 +69,8 @@ def main() -> None:
 
     print(f"案例数 {summary['cases']}（可评分 {summary['scored']}）")
     print(
-        f"条件三项全对 {summary['conditions_exact']:.0%}"
-        f"（三项均作答的样本占 {summary['fully_answered']:.0%}）"
+        f"条件两项全对 {summary['conditions_exact']:.0%}"
+        f"（两项均作答的样本占 {summary['fully_answered']:.0%}）"
     )
     for name, value in summary["per_field"].items():
         print(
