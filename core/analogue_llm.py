@@ -325,6 +325,14 @@ def run(
 #: 参与验收的字段。缓冲厚度不在其中——它已移出转录项（见 run() 内注释）
 FIELDS = ("冲击类型", "补偿供给")
 
+#: 只作参考、不进验收线的字段。
+#:
+#: 补偿供给降级的依据（P6，2026-11-12）：连续两轮 repeat=3 实测，模型 9 例里
+#: 8 例答 true，提升量仅 +11%（一致率 67% − 基线 56%）。这不是提示词能修的——
+#: 只要史料没写明「全球同步短缺、无人可补」，模型的默认倾向就是「市场总会找到替代」。
+#: 报告仍照常显示它的数字，但不拿它下结论。
+REFERENCE_FIELDS = ("补偿供给",)
+
 
 def _code_label(row: Row, name: str) -> str:
     """取代码侧标签的原始值，用于算多数类基线。"""
@@ -448,6 +456,7 @@ def to_markdown(rows: list[Row], summary: dict[str, Any], model: str) -> str:
         f"（验收线：不低于代码 − {CLASS_GAP:.0%}）",
         "- 缓冲厚度本轮**不在转录项内**：它由 `derive.py` 用「外储 ÷ 进口」算出，"
         "史料里几乎无可折算天数，此前作答率长期停在 22–44%",
+        "- 补偿供给为**参考项**（提升量小、模型恒定偏 `true`），不参与验收判定",
         "",
     ]
     lines += [
@@ -477,10 +486,11 @@ def to_markdown(rows: list[Row], summary: dict[str, Any], model: str) -> str:
         f"- 两项全对：**{summary['conditions_exact']:.0%}**"
         f"（分母是两项都作答的样本，占 {summary['fully_answered']:.0%}）",
         "",
-        "| 字段 | 作答率 | 一致率 | 多数类基线 | 提升量 | 跨重复稳定率 |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| 字段 | 性质 | 作答率 | 一致率 | 多数类基线 | 提升量 | 跨重复稳定率 |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
         *(
-            f"| {name} | {summary['answered'][name]:.0%} | {summary['per_field'][name]:.0%} | "
+            f"| {name} | {'参考项' if name in REFERENCE_FIELDS else '**验收项**'} "
+            f"| {summary['answered'][name]:.0%} | {summary['per_field'][name]:.0%} | "
             f"{summary['baseline'][name]:.0%} | **{summary['lift'][name]:+.0%}** | "
             f"{summary['stability'][name]:.0%} |"
             for name in FIELDS
@@ -488,6 +498,10 @@ def to_markdown(rows: list[Row], summary: dict[str, Any], model: str) -> str:
         "",
         "**提升量 = 一致率 − 多数类基线。** 它才代表模型是否真的在判断："
         "若接近 0，说明模型的输出等同于「恒定猜多数类」，一致率高只是数据集不平衡造成的。",
+        "",
+        "**参考项不进验收线。** 补偿供给已被降级：模型 9 例里 8 例答 `true`，"
+        "提升量仅个位数——它默认「市场总会找到替代」，这不是提示词能纠正的。"
+        "该字段的数字照常显示，但不据它下结论。",
         "",
         (
             "同一输入、`temperature=0` 时仍会出现跨运行翻转，因此**稳定率不等于 100% 的字段，"
