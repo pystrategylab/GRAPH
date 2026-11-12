@@ -1,0 +1,1297 @@
+"""核心链路冒烟测试（无需 pytest）。
+
+    python tests/smoke_test.py
+
+覆盖：Schema 生成、LLM 输出清洗、四种传导模型、多模型对比、拓扑指标、
+GDELT 解析与建图、混合赋权合并、渲染调用链、LLM 上下文结构。
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import networkx as nx  # noqa: E402
+
+from core import backtest  # noqa: E402
+from core import cards as card_store  # noqa: E402
+from core import kb as kb_mod  # noqa: E402
+from core import transmission as tx  # noqa: E402
+from core.advisor import attach_citations  # noqa: E402
+from core.compare import run_comparison, verdict  # noqa: E402
+from core.engine import StrategicSandboxModel  # noqa: E402
+from core.gdelt import build_graph, parse_events  # noqa: E402
+from core.intel import _normalize, merge_attributes  # noqa: E402
+from core.metrics import analyze  # noqa: E402
+from core.profiles import GEOPOLITICS, MACRO, MICRO  # noqa: E402
+from core.schema import build_attribute_schema, build_schemas  # noqa: E402
+
+SAMPLE = {
+    "nodes": [
+        {"id": "US", "label": "美国", "power": 95, "asset_multiplier": 2.0, "buffer_days": 90, "volatility": 0.2, "strategic_intent_group": 1},
+        {"id": "CN", "label": "中国", "power": 88, "asset_multiplier": 2.5, "buffer_days": 85, "volatility": 0.2, "strategic_intent_group": 2},
+        {"id": "TW", "label": "台积电", "power": 80, "asset_multiplier": 1.2, "buffer_days": 50, "volatility": 0.6, "strategic_intent_group": 1},
+        {"id": "NL", "label": "阿斯麦", "power": 70, "asset_multiplier": 1.8, "buffer_days": 40, "volatility": 0.5, "strategic_intent_group": 1},
+        {"id": "JP", "label": "日本", "power": 75, "asset_multiplier": 1.5, "buffer_days": 60, "volatility": 0.3, "strategic_intent_group": 1},
+        {"id": "KR", "label": "韩国", "power": 65, "asset_multiplier": 2.2, "buffer_days": 45, "volatility": 0.4, "strategic_intent_group": 2},
+    ],
+    "edges": [
+        {"source": "US", "target": "CN", "weight": 9, "type": "sanction"},
+        {"source": "US", "target": "TW", "weight": 8, "type": "alliance"},
+        {"source": "TW", "target": "CN", "weight": 10, "type": "trade"},
+        {"source": "NL", "target": "TW", "weight": 9, "type": "trade"},
+        {"source": "JP", "target": "TW", "weight": 7, "type": "trade"},
+        {"source": "KR", "target": "CN", "weight": 6, "type": "trade"},
+        {"source": "US", "target": "NL", "weight": 8, "type": "alliance"},
+    ],
+}
+
+
+def test_schemas() -> None:
+    for profile in (GEOPOLITICS, MACRO, MICRO):
+        schemas = build_schemas(profile)
+        assert "strategic_intent_group" in schemas.node.model_fields
+        assert set(schemas.relation_keys) == {relation.key for relation in profile.relations}
+    assert "asset_multiplier" in build_schemas(MACRO).node.model_fields
+    # 地缘版与宏观版共用国家口径字段
+    assert "asset_multiplier" in build_schemas(GEOPOLITICS).node.model_fields
+    assert "buffer_days" in build_schemas(GEOPOLITICS).node.model_fields
+
+
+def test_normalize() -> None:
+    dirty = {
+        "nodes": [
+            {"id": "US", "label": "美国", "power": 95.6, "asset_multiplier": 9.9, "buffer_days": -5, "volatility": 0.2, "strategic_intent_group": 1},
+            {"id": "CN", "label": "中国", "power": 88, "asset_multiplier": 2.0, "buffer_days": 90, "volatility": 0.2, "strategic_intent_group": 2},
+            {"id": "US", "label": "重复节点", "power": 1, "strategic_intent_group": 1},
+            {"id": "", "label": "空 id", "power": 1, "strategic_intent_group": 1},
+            {"id": "TW", "label": "台积电", "power": 80, "asset_multiplier": 1.2, "buffer_days": 70, "volatility": 0.6, "strategic_intent_group": 1},
+        ],
+        "edges": [
+            {"source": "US", "target": "CN", "weight": 12, "type": "sanction"},
+            {"source": "CN", "target": "US", "weight": 9, "type": "trade"},
+            {"source": "US", "target": "GHOST", "weight": 5, "type": "trade"},
+            {"source": "US", "target": "US", "weight": 5, "type": "trade"},
+            {"source": "CN", "target": "TW", "weight": 0, "type": "不存在的关系"},
+        ],
+        "analytical_summary": "  摘要  ",
+    }
+    clean = _normalize(dirty, MACRO)
+    assert [node["id"] for node in clean["nodes"]] == ["US", "CN", "TW"]
+    assert clean["nodes"][0]["power"] == 96  # 越界值收敛
+    assert clean["nodes"][0]["asset_multiplier"] == 6.0 and clean["nodes"][0]["buffer_days"] == 0
+    assert len(clean["edges"]) == 2  # 悬空边、自环、重复无向边被剔除
+    assert clean["edges"][0]["weight"] == 10
+    assert clean["edges"][1]["type"] == "sanction"  # 非法关系回落到默认值
+    assert clean["analytical_summary"] == "摘要"
+
+
+def test_engine() -> None:
+    model = StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=42)
+    model.run(6)
+    assert model.step_count == 6
+    assert model.agents["TW"].status == "Crisis"
+    assert abs(model.agents["TW"].power - 80 * 0.7) < 1e-6  # 震中只承受一次初始冲击
+
+    rows = {row["id"]: row for row in model.damage_report()}
+    assert rows["TW"]["damage_pct"] == 30.0
+    assert max(row["damage_pct"] for row in model.damage_report()) < 55  # 不再出现重复受击归零
+    assert rows["KR"]["damage_pct"] > 0  # 经中国二级传导受损，说明多跳有效
+
+    # 同种子可复现
+    left = StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=7)
+    right = StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=7)
+    left.run(5)
+    right.run(5)
+    assert [agent.power for agent in left.agents.values()] == [agent.power for agent in right.agents.values()]
+
+    # 脏数据与不存在的震中不应中断
+    broken = dict(SAMPLE, edges=SAMPLE["edges"] + [{"source": "US", "target": "NOPE", "weight": 3, "type": "trade"}])
+    tolerant = StrategicSandboxModel(broken, GEOPOLITICS, shock_target="NOPE", seed=1)
+    tolerant.run(3)
+    assert tolerant.graph.number_of_edges() == 7
+    assert tolerant.shock_active is False
+
+
+def test_metrics() -> None:
+    model = StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=42)
+    model.run(6)
+    graph = model.snapshot()
+    report = analyze(graph)
+    assert report.communities and len(report.communities) == 2
+    assert report.top_hubs(1)[0][0] == "TW"  # 强度=1/距离 后，枢纽确实是台积电
+
+    legacy = nx.betweenness_centrality(graph, weight="weight")  # 旧实现：强度当距离
+    assert legacy["TW"] < report.betweenness["TW"]
+
+    empty = analyze(nx.Graph())
+    assert empty.communities == () and empty.betweenness == {}
+
+
+def _install_pyvis_stub() -> None:
+    class FakeNetwork:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+            self.nodes: list = []
+            self.edges: list = []
+
+        def force_atlas_2based(self):
+            return None
+
+        def add_node(self, *args, **kwargs):
+            self.nodes.append((args, kwargs))
+
+        def add_edge(self, *args, **kwargs):
+            self.edges.append((args, kwargs))
+
+        def generate_html(self):
+            return "<html>ok</html>"
+
+    pyvis = types.ModuleType("pyvis")
+    network = types.ModuleType("pyvis.network")
+    network.Network = FakeNetwork
+    pyvis.network = network
+    sys.modules.setdefault("pyvis", pyvis)
+    sys.modules.setdefault("pyvis.network", network)
+
+
+def test_render_and_context() -> None:
+    _install_pyvis_stub()
+    from core.advisor import build_context
+    from core.render import render_network_html
+
+    model = StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=42)
+    model.run(4)
+    graph = model.snapshot()
+    report = analyze(graph)
+
+    assert render_network_html(graph, report, MACRO) == "<html>ok</html>"
+
+    context = build_context(model, graph, report, MACRO)
+    assert context["simulation"]["steps"] == 4
+    assert context["simulation"]["shock_target"] == "TW"
+    assert context["math_calculations"]["top_hubs"][0]["entity"] == "台积电"
+    assert all("strategic_intent_group" in node for node in context["nodes"])
+
+
+def _gdelt_rows() -> list[list[str]]:
+    """构造 export.CSV 形状的行（61 列），避免测试依赖网络。"""
+
+    def row(a1, a2, quad, goldstein, mentions, tone, root="19"):
+        cells = [""] * 61
+        cells[7], cells[17] = a1, a2
+        cells[28], cells[29] = root, str(quad)
+        cells[30], cells[31], cells[34] = str(goldstein), str(mentions), str(tone)
+        return cells
+
+    return [
+        row("USA", "CHN", 4, -7.5, 12, -3.2),
+        row("CHN", "USA", 4, -8.0, 8, -4.0),
+        row("CHN", "TWN", 3, -3.0, 5, -1.5),
+        row("USA", "GBR", 2, 6.0, 4, 1.1),
+        row("GOV", "USA", 1, 0.0, 2, 0.0),  # 非国家行为体，应剔除
+        row("USA", "USA", 1, 0.0, 2, 0.0),  # 自环，应剔除
+        ["too", "short"],
+    ]
+
+
+def test_transmission_models() -> None:
+    assert {"fixed", "economic", "sir", "threshold"} <= set(tx.REGISTRY)
+
+    for key in ("fixed", "economic", "sir", "threshold"):
+        model = StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=42, transmission_key=key)
+        model.run(6)
+        assert model.transmission.key == key, key
+        assert model.agents["TW"].status == "Crisis"
+        assert model.agents["TW"].power > 0
+
+    # SIR 有康复期：跑够步数后必须出现 Recovered，且康复节点不再传播
+    sir = StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=42, transmission_key="sir")
+    sir.run(10)
+    statuses = [agent.status for agent in sir.agents.values()]
+    assert "Recovered" in statuses, statuses
+
+    # 阈值级联是确定性的：同种子两次完全一致
+    left = StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=1, transmission_key="threshold")
+    right = StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=1, transmission_key="threshold")
+    left.run(4)
+    right.run(4)
+    assert [a.power for a in left.agents.values()] == [a.power for a in right.agents.values()]
+
+    # 三个档案都应具备完整的动力学字段，因此经济公式全部可选
+    for current in (GEOPOLITICS, MACRO, MICRO):
+        keys = {option.key for option in tx.available([f.name for f in current.node_fields])}
+        assert keys == {"fixed", "economic", "sir", "threshold"}, current.key
+
+
+def test_compare() -> None:
+    outcomes = run_comparison(SAMPLE, MACRO, "TW", 6, 42)
+    assert len(outcomes) == 4
+    assert {outcome.key for outcome in outcomes} == {"fixed", "economic", "sir", "threshold"}
+    assert all(0 <= outcome.max_damage <= 100 for outcome in outcomes)
+    assert all(outcome.depth >= 1 for outcome in outcomes)
+
+    again = run_comparison(SAMPLE, MACRO, "TW", 6, 42)
+    assert [outcome.avg_damage for outcome in outcomes] == [outcome.avg_damage for outcome in again]
+    assert verdict(outcomes)
+    assert set(outcomes[0].as_row()) == {
+        "传导模型", "受创节点", "已出清", "级联深度", "全网平均折损%", "最大折损%", "受损前三"
+    }
+    # 震中不参与"受损前三"（它按定义必然折损）
+    assert all(name != "源" for name, _ in outcomes[0].top)
+
+
+def test_gdelt_pipeline() -> None:
+    events = parse_events(_gdelt_rows(), watchlist=["USA", "CHN", "TWN", "GBR"])
+    assert len(events) == 4  # GOV / 自环 / 短行被剔除
+    assert all(event["a1"] != event["a2"] for event in events)
+
+    limited = parse_events(_gdelt_rows(), watchlist=["USA", "GBR"])
+    assert len(limited) == 1 and {limited[0]["a1"], limited[0]["a2"]} == {"USA", "GBR"}
+
+    result = build_graph(events, GEOPOLITICS, top_edges=10, max_nodes=10, min_events=1)
+    pairs = {frozenset((edge["source"], edge["target"])) for edge in result.edges}
+    assert frozenset(("USA", "CHN")) in pairs
+    assert frozenset(("GOV", "USA")) not in pairs
+
+    conflict = next(edge for edge in result.edges if frozenset(("USA", "CHN")) == frozenset((edge["source"], edge["target"])))
+    assert conflict["type"] == "sanction"
+    assert 1 <= conflict["weight"] <= 10
+    assert conflict["mentions"] == 20 and conflict["avg_tone"] < 0
+    assert all(1 <= node["power"] <= 100 for node in result.nodes)
+    assert {node["label"] for node in result.nodes} >= {"美国", "中国"}
+    assert "GDELT" in result.analytical_summary
+
+
+def test_merge_attributes() -> None:
+    schema = build_attribute_schema(MACRO)
+    assert "edges" not in schema.model_fields
+    assert "asset_multiplier" in schema.model_fields["nodes"].annotation.__args__[0].model_fields
+
+    base = {
+        "nodes": [
+            {"id": "USA", "label": "美国", "power": 40, "asset_multiplier": 1.0, "buffer_days": 50, "volatility": 0.2, "strategic_intent_group": 1},
+            {"id": "CHN", "label": "中国", "power": 40, "asset_multiplier": 1.0, "buffer_days": 50, "volatility": 0.2, "strategic_intent_group": 2},
+        ],
+        "edges": [{"source": "USA", "target": "CHN", "weight": 9, "type": "sanction", "mentions": 20}],
+        "analytical_summary": "事件库摘要",
+        "provenance": {"source": "GDELT"},
+    }
+    patch = {
+        "nodes": [
+            {"id": "USA", "label": "美国", "power": 96, "asset_multiplier": 2.6, "buffer_days": 88, "volatility": 0.25, "strategic_intent_group": 1},
+            {"id": "CHN", "label": "中国", "power": 90, "asset_multiplier": 2.0, "buffer_days": 82, "volatility": 0.2, "strategic_intent_group": 2},
+        ],
+        "analytical_summary": "赋权后摘要",
+    }
+    merged = merge_attributes(base, patch, MACRO)
+    assert [node["power"] for node in merged["nodes"]] == [96, 90]
+    assert merged["nodes"][0]["asset_multiplier"] == 2.6
+    assert merged["edges"] == base["edges"]  # 拓扑不允许被模型改动
+    assert merged["analytical_summary"] == "赋权后摘要"
+    assert merged["provenance"]["attribute_model"]
+
+
+def test_backtest() -> None:
+    cases = backtest.load_cases()
+    assert len(cases) == 9, len(cases)
+    for case in cases:
+        node_ids = {node["id"] for node in case.graph["nodes"]}
+        assert case.epicenter in node_ids
+        assert set(case.truth_ranked) <= node_ids
+        assert set(case.truth_beneficiaries) <= node_ids
+        assert case.graph["edges"] and case.steps >= 1
+        assert case.profile.key == case.profile_key
+
+    # 指标自检
+    assert backtest.overlap_at_k(["B", "C", "A"], ["A", "B", "C"]) == 1.0
+    assert abs(backtest.overlap_at_k(["B", "X", "Y"], ["A", "B", "C"]) - 1 / 3) < 1e-9
+    assert backtest.overlap_at_k(["X", "Y", "Z"], ["A", "B", "C"]) == 0.0
+    assert abs(backtest.spearman({"A": 3, "B": 2, "C": 1}, ("A", "B", "C")) - 1.0) < 1e-9
+    assert abs(backtest.spearman({"A": 1, "B": 2, "C": 3}, ("A", "B", "C")) + 1.0) < 1e-9
+
+    report = backtest.run(cases, seeds=(7,))
+    expected = sum(
+        len(tx.available([field.name for field in case.profile.node_fields])) for case in cases
+    )
+    assert len(report.scores) == expected
+    best = report.best_model()
+    assert best and 0.0 <= best["平均 overlap@3"] <= 1.0
+    assert report.verdict()
+
+    markdown = backtest.format_markdown(report)
+    assert "1973" in markdown and "已知框架缺陷" in markdown and "overlap@3" in markdown
+    assert "1973" in backtest.format_text(report)
+
+
+def test_kb_and_citations() -> None:
+    text_a = (
+        "1973 年 10 月，OAPEC 对美国和荷兰实施石油禁运，油价由约 3 美元升至约 12 美元。\n\n"
+        "日本石油几乎全部依赖进口，1974 年 CPI 同比上涨约 23%，工业产出明显下滑。\n\n"
+        "意大利受创同样严重，英国则因矿工罢工与通胀叠加而恶化。"
+    )
+    text_b = "2022 年俄罗斯管道气骤减，德国能源密集型工业减产，意大利次之，法国因核电基荷相对较轻。"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        kb = kb_mod.KnowledgeBase(Path(tmp) / "kb.sqlite3")
+        assert kb.stats()["chunks"] == 0
+
+        doc_id, added = kb.add_document("1973 石油危机史料", text_a, source="OECD", published="1974")
+        assert doc_id > 0 and added >= 1
+        kb.add_document("2022 欧洲能源", text_b, source="IEA")
+        assert kb.stats()["documents"] == 2
+
+        # 二字中文实体必须能命中（trigram 分词器做不到，这里靠 CJK 二元切分）
+        assert kb.search("德国")[0].title.startswith("2022")
+        assert kb.search("意大利")[0].title
+        assert kb.search("石油危机")[0].title.startswith("1973")
+        assert kb.search("OAPEC")[0].title.startswith("1973")
+
+        # 幂等：同内容重复入库不新增
+        _, again = kb.add_document("1973 石油危机史料", text_a, source="OECD", published="1974")
+        assert again == 0 and kb.stats()["documents"] == 2
+
+        hit = kb.search("日本")[0]
+        assert kb.get(hit.ref) is not None
+        assert kb.get(f"[{hit.ref}]") is not None
+        assert kb.get("E999999") is None
+        assert kb_mod.format_evidence([hit]).startswith(f"[{hit.ref}]")
+
+        # 引用校验：真实编号保留，编造编号剔除
+        answer = attach_citations(f"日本受创最重 [{hit.ref}]，另据 [E999999]。", [hit])
+        assert "**引用**" in answer and f"[{hit.ref}]" in answer
+        assert "忽略" in answer
+        # 完全未引用时降级提示
+        assert "未被引用" in attach_citations("结论如下。", [hit])
+
+        kb.clear()
+        assert kb.stats()["chunks"] == 0
+
+
+def test_cards() -> None:
+    cards, problems = card_store.load_cards()
+    assert not problems, problems
+    # 9 张已签核史料卡片 + 1 张情景卡（draft，不参与回测）
+    verified = [card for card in cards if card.usable]
+    assert len(verified) == 9, len(verified)
+    assert len(cards) == 10, len(cards)
+    scenario = next(card for card in cards if card.key == "2026_hormuz_closure")
+    assert scenario.status == "draft" and not scenario.ground_truth
+    assert scenario.impact_kind == "price"  # 有 price_shock，自动判为价格型
+
+    for card in verified:
+        assert card.status == "verified" and card.usable
+        assert card.ground_truth and card.ground_truth.ranked
+        graph = card_store.compile_graph(card, card.profile)
+        assert len(graph["nodes"]) == len(card.actors)
+        assert len(graph["edges"]) == len(card.relations)
+        ids = {node["id"] for node in graph["nodes"]}
+        assert card.epicenter in ids
+        assert set(card.ground_truth.ranked) <= ids
+        assert all(actor.evidence for actor in card.actors), card.key
+        assert all(relation.evidence for relation in card.relations), card.key
+        assert card.to_payload()["status"] == "verified"
+
+    # 多档案：国家口径的卡片同时服务地缘与宏观，不复制第二份真相
+    oil = next(card for card in cards if card.key == "1973_oil_crisis")
+    assert set(oil.profile_keys) == {"geo", "macro"}
+    assert oil.serves("geo") and not oil.serves("micro")
+    assert "profiles" in oil.to_payload()
+
+    # 冲击类型必须由数据推导，且推导结果与机制口径一致
+    kinds = {card.key: card.impact_kind for card in cards}
+    assert kinds["1973_oil_crisis"] == "price"
+    assert kinds["2022_europe_energy"] == "price"
+    assert kinds["2018_trade_war"] == "access"        # 无显式 buffer，走档案策略
+    assert kinds["2023_red_sea_shipping"] == "physical"  # 边显式声明了 physical
+    assert kinds["2019_japan_korea_materials"] == "physical"  # 材料断供，不是市场准入
+    # 只有价格型案例才可能报幅度；情景卡（无史料锚点）同样不报
+    for card in cards:
+        if card.impact_kind != "price":
+            assert not card.reports_magnitude, card.key
+    assert sum(1 for card in cards if card.reports_magnitude) == 3
+
+    payload = copy.deepcopy(cards[0].to_payload())
+    bad_profile = copy.deepcopy(payload)
+    bad_profile["profiles"] = ["geo", "nope"]
+    assert any("profiles" in issue for issue in card_store.validate(bad_profile)[0])
+
+    # 关系类型必须在所属档案里注册过，否则会静默降级成普通损害边
+    bad_type = copy.deepcopy(payload)
+    bad_type["relations"][0]["type"] = "foobar"
+    assert any("合法集合" in issue for issue in card_store.validate(bad_type)[0])
+    micro_payload = copy.deepcopy(next(card for card in cards if card.profile_key == "micro").to_payload())
+    micro_payload["relations"][0]["type"] = "sanction"  # 微观测没有制裁关系
+    assert any("合法集合" in issue for issue in card_store.validate(micro_payload)[0])
+
+    # 手填 shock_type 会被拒绝（只有 mixed 例外）
+    manual_type = copy.deepcopy(payload)
+    manual_type["shock_type"] = "price"
+    assert any("自动推导" in issue for issue in card_store.validate(manual_type)[0])
+    mixed_type = copy.deepcopy(payload)
+    mixed_type["shock_type"] = "mixed"
+    assert not any("自动推导" in issue for issue in card_store.validate(mixed_type)[0])
+
+    # 无证据的图谱必须被显式提示，避免把演示图当成分析结论
+    assert card_store.evidence_notice({})[0] == "warning"
+    assert card_store.evidence_notice({"evidence": ["E1"]})[0] == "info"
+    assert card_store.evidence_notice({"sourced_fields": ["buffer_days"]}) is None
+    scenario_notice = card_store.evidence_notice({"scenario": True})
+    assert scenario_notice and "情景卡" in scenario_notice[1]
+    # 已签核的 1973 卡片带 sourced 字段，不应再打扰
+    oil = next(card for card in cards if card.key == "1973_oil_crisis")
+    assert card_store.evidence_notice(card_store.as_sandbox_data(oil, oil.profile)["provenance"]) is None
+
+    # 排序里的「推断名次」必须显式标注，且必须是排序中的实体
+    inferred_card = next(card for card in cards if card.key == "2018_trade_war")
+    assert inferred_card.ground_truth.inferred == ("KOR", "DEU", "JPN", "TWN")
+    assert "CHN" not in inferred_card.ground_truth.inferred  # 中国是史料直陈
+    assert set(inferred_card.ground_truth.inferred) <= set(inferred_card.ground_truth.ranked)
+    bad_inferred = copy.deepcopy(inferred_card.to_payload())
+    bad_inferred["ground_truth"]["inferred"] = ["VNM"]  # 不在排序里
+    assert any("不在排序里" in issue for issue in card_store.validate(bad_inferred)[0])
+
+    # 非价格案例声明幅度锚点会被拒绝（路线 A）
+    no_price = copy.deepcopy(payload)
+    no_price.pop("price_shock", None)
+    no_price.setdefault("ground_truth", {})["magnitude"] = {"JPN": 4.0}
+    no_price["ground_truth"]["magnitude_basis"] = "测试用"
+    assert any("只对价格冲击给幅度" in issue for issue in card_store.validate(no_price)[0])
+
+    # 输入可信度标注：字段名必须在档案里定义过
+    bad_calibration = copy.deepcopy(payload)
+    bad_calibration["calibration"] = {"sourced": ["nope"], "judgment": ["power"]}
+    assert any("未定义字段" in issue for issue in card_store.validate(bad_calibration)[0])
+    assert all(card.calibration for card in verified)  # 史料卡片必须标明可信度
+
+    # 严格模式：缺证据必须拒绝
+    broken = copy.deepcopy(payload)
+    broken["actors"][0]["evidence"] = []
+    errors, _ = card_store.validate(broken, strict=True)
+    assert any("evidence" in issue for issue in errors), errors
+    lax_errors, lax_warnings = card_store.validate(broken, strict=False)
+    assert not any("evidence" in issue for issue in lax_errors)
+    assert any("evidence" in issue for issue in lax_warnings)
+
+    # 结构性错误在两种模式下都拒绝
+    bad_epicenter = copy.deepcopy(payload)
+    bad_epicenter["epicenter"] = "NOPE"
+    assert any("epicenter" in issue for issue in card_store.validate(bad_epicenter)[0])
+    bad_weight = copy.deepcopy(payload)
+    bad_weight["relations"][0]["weight"] = 0
+    assert any("weight" in issue for issue in card_store.validate(bad_weight)[0])
+    bad_ref = copy.deepcopy(payload)
+    bad_ref["actors"][0]["evidence"] = ["X9"]
+    assert any("无法识别" in issue for issue in card_store.validate(bad_ref)[0])
+    bad_source = copy.deepcopy(payload)
+    bad_source["actors"][0]["evidence"] = ["S99"]
+    assert any("超出 sources" in issue for issue in card_store.validate(bad_source)[0])
+
+    # 缺证据的卡片过不了签核
+    try:
+        card_store.verify_payload(broken)
+    except ValueError as exc:
+        assert "evidence" in str(exc)
+    else:
+        raise AssertionError("缺证据的卡片不应通过签核")
+
+    # 草稿可保存、载入沙盘被拒
+    with tempfile.TemporaryDirectory() as tmp:
+        draft = copy.deepcopy(payload)
+        draft.update({"key": "tmp_draft", "status": "draft", "version": 1})
+        draft["actors"][0]["evidence"] = []
+        path = card_store.save_card(draft, tmp)
+        assert path.exists()
+        reloaded, problems = card_store.load_cards(tmp)
+        assert not problems and reloaded and reloaded[0].status == "draft"
+        assert not reloaded[0].usable
+
+    # 起草：骨架来自沙盘，证据按实体名确定性挂接
+    hits = [
+        kb_mod.Hit(1, 1, "1973 材料", "OECD", "1974", "日本石油几乎全部依赖进口，美国对沙特施压。", 0.0),
+        kb_mod.Hit(2, 1, "1973 材料", "OECD", "1974", "意大利与英国同样受创。", 0.0),
+    ]
+    graph_data = {
+        "nodes": [
+            {"id": "JPN", "label": "日本", "power": 78, "asset_multiplier": 3.0, "buffer_days": 22,
+             "volatility": 0.6, "strategic_intent_group": 2},
+            {"id": "USA", "label": "美国", "power": 95, "asset_multiplier": 1.5, "buffer_days": 72,
+             "volatility": 0.35, "strategic_intent_group": 2},
+        ],
+        "edges": [{"source": "USA", "target": "JPN", "weight": 9, "type": "alliance"}],
+    }
+    draft = card_store.draft_from_graph(graph_data, MACRO, "1973 oil", hits, api_key="")
+    assert draft["status"] == "draft" and draft["profile"] == "macro"
+    assert draft["actors"][0]["evidence"] == ["E1"]
+    assert draft["relations"][0]["evidence"] == ["E1"]  # 两端同时出现才挂接
+    assert draft["sources"] == ["1973 材料"]
+    # 起草结果（无证据字段时）可宽松保存
+    with tempfile.TemporaryDirectory() as tmp:
+        assert card_store.save_card(draft, tmp).exists()
+
+
+def test_card_match() -> None:
+    cards, _ = card_store.load_cards()
+    cases = {
+        "1973 石油危机": "1973_oil_crisis",
+        "1973年第一次石油危机": "1973_oil_crisis",
+        "2021 芯片荒": "2021_chip_shortage",
+        "欧洲能源危机": "2022_europe_energy",
+        "台积电断供 汽车": "2021_chip_shortage",  # 靠卡片独有的参与方命中
+        "中美半导体断供": None,
+        "量子计算突破": None,
+        "宁德时代 供应链": None,
+    }
+    for query, expected in cases.items():
+        match = card_store.match_card(query, cards)
+        actual = match.card.key if match else None
+        assert actual == expected, f"{query} -> {actual}（期望 {expected}）"
+        if match:
+            assert match.score >= 0.45 and match.reason
+
+
+def test_dimensions() -> None:
+    """参数四要素：量纲/单位必须在，且经济公式对缓冲单调、折损有上限。"""
+    for profile in (GEOPOLITICS, MACRO, MICRO):
+        names = {item.name for item in profile.node_fields}
+        assert {"asset_multiplier", "buffer_days", "volatility"} <= names
+        for item in profile.node_fields:
+            assert item.unit and item.dimension, f"{profile.key}.{item.name} 缺少量纲或单位"
+        multiplier = next(item for item in profile.node_fields if item.name == "asset_multiplier")
+        assert multiplier.slider_min >= 1.0  # 权益乘数不可能小于 1
+
+    def damage_with(buffer_days: int) -> float:
+        data = {
+            "nodes": [
+                {"id": "S", "label": "源", "power": 95, "asset_multiplier": 1.5, "buffer_days": 200,
+                 "volatility": 0.2, "strategic_intent_group": 1},
+                {"id": "T", "label": "靶", "power": 80, "asset_multiplier": 2.5, "buffer_days": buffer_days,
+                 "volatility": 0.3, "strategic_intent_group": 2},
+            ],
+            "edges": [{"source": "S", "target": "T", "weight": 10, "type": "trade"}],
+        }
+        model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=5)
+        model.run(6)
+        return next(row["damage_pct"] for row in model.damage_report() if row["id"] == "T")
+
+    rich, poor = damage_with(300), damage_with(5)
+    assert rich < poor, (rich, poor)
+    assert 0 < poor <= 50.0, poor  # 折损上限 50%
+
+    # 旧卡片字段名（leverage / inventory）可通过别名读取
+    legacy = {
+        "nodes": [{"id": "A", "label": "甲", "power": 90, "leverage": 2.4, "inventory": 45,
+                   "volatility": 0.2, "strategic_intent_group": 1}],
+        "edges": [],
+    }
+    agent = StrategicSandboxModel(legacy, MACRO, seed=1).agents["A"]
+    assert agent.asset_multiplier == 2.4 and agent.buffer_days == 45
+    assert agent.volatility == 0.2
+
+
+def test_derivations() -> None:
+    from core import derive
+
+    # 物理口径 vs 金融口径：两者互不挪用
+    observed = derive.compute("physical", {"stock_days": 45})
+    assert observed and observed.basis == "observed" and observed.value == 45
+    assert derive.compute("physical", {"stock_days": 0}) is None
+    computed = derive.compute("import_cover", {"stock_days": 45, "reserves_usd_bn": 12.0, "monthly_import_usd_bn": 3.0})
+    assert computed and computed.basis == "computed" and computed.value == 120.0
+    assert "30 × 外储" in computed.formula
+    assert derive.compute("import_cover", {}) is None
+    assert derive.compute("cash_runway", {"cash_usd_bn": 30.0, "daily_opex_usd_bn": 1.0}).value == 30.0
+
+    # 引擎：buffer_days 由输入计算，并留下计算记录
+    data = {
+        "nodes": [
+            {"id": "S", "label": "源", "power": 95, "asset_multiplier": 1.5, "buffer_days": 10,
+             "volatility": 0.2, "strategic_intent_group": 1},
+            {"id": "T", "label": "靶", "power": 80, "asset_multiplier": 2.5,
+             "reserves_usd_bn": 12.0, "monthly_import_usd_bn": 3.0,
+             "volatility": 0.3, "strategic_intent_group": 2},
+        ],
+        "edges": [{"source": "S", "target": "T", "weight": 10, "type": "trade"}],
+    }
+    model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=5)
+    agent = model.agents["T"]
+    assert agent.buffer_days == 120  # 30 × 12 ÷ 3，覆盖了声明的 10 天
+    assert agent.derivations["buffer_days"]["basis"] == "computed"
+    assert agent.derivations["buffer_days"]["inputs"]["reserves_usd_bn"] == 12.0
+
+    # 卡片：编译时同样计算，并把过程写进 provenance
+    card = next(item for item in card_store.load_cards()[0] if item.key == "1973_oil_crisis")
+    assert card.derivations
+    graph = card_store.compile_graph(card, card.profile)
+    assert graph["derivations"]
+    jpn = next(node for node in graph["nodes"] if node["id"] == "JPN")
+    assert 100 <= jpn["buffer_days"] <= 130  # 30 × 12.2 ÷ 3.19 ≈ 115
+    sandbox = card_store.as_sandbox_data(card, card.profile)
+    assert sandbox["provenance"]["derivations"]
+
+
+def test_buffer_policy() -> None:
+    """同一条边上，缓冲口径随关系类型切换：物理断供看库存，金融信用看外储。"""
+    base = {
+        "nodes": [
+            {"id": "S", "label": "源", "power": 95, "asset_multiplier": 1.5, "buffer_days": 200,
+             "stock_days": 5, "volatility": 0.2, "reserves_usd_bn": 120.0, "monthly_import_usd_bn": 20.0,
+             "strategic_intent_group": 1},
+            {"id": "T", "label": "靶", "power": 80, "asset_multiplier": 2.0, "buffer_days": 200,
+             "stock_days": 5, "volatility": 0.3, "reserves_usd_bn": 120.0, "monthly_import_usd_bn": 20.0,
+             "strategic_intent_group": 2},
+        ],
+        "edges": [{"source": "S", "target": "T", "weight": 10, "type": "sanction"}],
+    }
+
+    def run_with(edge_type: str, stock_days: int, buffer_kind: str | None = None) -> dict:
+        data = copy.deepcopy(base)
+        data["nodes"][1]["stock_days"] = stock_days
+        data["edges"][0]["type"] = edge_type
+        if buffer_kind:
+            data["edges"][0]["buffer"] = buffer_kind
+        model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=3)
+        model.run(3)
+        return model.agents["T"].buffer_used
+
+    # 实物断供（边声明 physical）→ 用库存天数
+    physical = run_with("sanction", 5, buffer_kind="physical")
+    assert physical["kind"] == "physical" and physical["basis"] == "observed", physical
+    assert physical["days"] == 5
+
+    # 同盟（金融信用）→ 用外储覆盖 30 × 120 ÷ 20 = 180 天
+    financial = run_with("alliance", 5)
+    assert financial["kind"] == "import_cover" and financial["days"] == 180.0, financial
+
+    # 没有库存数据 → 物理口径回落声明值，并把 basis 标为 fallback
+    fallback = run_with("sanction", 0, buffer_kind="physical")
+    assert fallback["kind"] == "physical" and fallback["basis"] == "fallback", fallback
+    assert fallback["days"] == 180.0  # 声明值来自外储派生
+
+    # 库存越低，物理缓冲越弱 → 折损更高
+    def damage_for(stock_days: int) -> float:
+        data = copy.deepcopy(base)
+        data["nodes"][1]["stock_days"] = stock_days
+        data["edges"][0]["buffer"] = "physical"
+        model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=3)
+        model.run(3)
+        return next(row["damage_pct"] for row in model.damage_report() if row["id"] == "T")
+
+    assert damage_for(5) > damage_for(120)
+
+
+def test_time_horizon() -> None:
+    """时间尺度显式化：同一步数，步长越短 → 单次冲击折算的期间损失越小。"""
+    data = {
+        "nodes": [
+            {"id": "S", "label": "源", "power": 95, "asset_multiplier": 1.5, "buffer_days": 120,
+             "volatility": 0.2, "strategic_intent_group": 1},
+            {"id": "T", "label": "靶", "power": 80, "asset_multiplier": 2.0, "buffer_days": 120,
+             "volatility": 0.3, "strategic_intent_group": 2},
+        ],
+        "edges": [{"source": "S", "target": "T", "weight": 10, "type": "trade"}],
+    }
+
+    def damage_at(step_days: int) -> float:
+        model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=5, step_days=step_days)
+        model.run(8)
+        return next(row["damage_pct"] for row in model.damage_report() if row["id"] == "T")
+
+    short, long = damage_at(30), damage_at(365)
+    assert 0 < short < long <= 50, (short, long)
+    # 步长写进模型，用于复现与展示
+    assert StrategicSandboxModel(data, MACRO, seed=1, step_days=30).step_days == 30
+
+    # 卡片声明的步长会一路传到回测案例
+    oil = next(card for card in card_store.load_cards()[0] if card.key == "1973_oil_crisis")
+    assert oil.step_days == 40
+    assert backtest.card_to_case(oil).step_days == 40
+
+
+def test_market_access_buffer() -> None:
+    """关税型冲击看市场准入；边声明可覆盖档案默认策略。"""
+    from core import derive
+
+    wide = derive.compute("market_access", {"export_markets": 25, "export_to_shock_share": 0.05})
+    narrow = derive.compute("market_access", {"export_markets": 8, "export_to_shock_share": 0.5})
+    assert wide and narrow
+    assert wide.value > narrow.value  # 市场越多、对冲击源依赖越低 → 缓冲越大
+    assert derive.compute("market_access", {"export_markets": 0, "export_to_shock_share": 0.2}) is None
+    assert derive.TRANSFER_EFFICIENCY > 0
+
+    data = {
+        "nodes": [
+            {"id": "S", "label": "源", "power": 95, "asset_multiplier": 1.5, "buffer_days": 120,
+             "stock_days": 10, "export_markets": 20, "export_to_shock_share": 0.5,
+             "volatility": 0.2, "strategic_intent_group": 1},
+            {"id": "T", "label": "靶", "power": 80, "asset_multiplier": 2.0, "buffer_days": 120,
+             "stock_days": 10, "export_markets": 20, "export_to_shock_share": 0.5,
+             "volatility": 0.3, "strategic_intent_group": 2},
+        ],
+        "edges": [{"source": "S", "target": "T", "weight": 10, "type": "sanction"}],
+    }
+    model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=5)
+    model.run(6)
+    used = model.agents["T"].buffer_used
+    assert used["kind"] == "market_access", used
+    # 30 × (1-0.5) × (20-1) × 0.12 = 34.2 天
+    assert abs(used["days"] - 34.2) < 0.5, used
+
+    # 同一条边改成实物库存口径 → 用 stock_days
+    physical = copy.deepcopy(data)
+    physical["edges"][0]["buffer"] = "physical"
+    model = StrategicSandboxModel(physical, MACRO, shock_target="S", seed=5)
+    model.run(6)
+    assert model.agents["T"].buffer_used["kind"] == "physical"
+    assert model.agents["T"].buffer_used["days"] == 10
+
+    # 非法口径在卡片校验阶段就被拒绝
+    card_payload = copy.deepcopy(card_store.load_cards()[0][0].to_payload())
+    card_payload["relations"][0]["buffer"] = "nonsense"
+    assert any("buffer 非法" in issue for issue in card_store.validate(card_payload)[0])
+
+
+def test_substitution() -> None:
+    """替代边：一方受创时另一方获益，且替代边本身不传损害。"""
+    data = {
+        "nodes": [
+            {"id": "S", "label": "源", "power": 95, "asset_multiplier": 1.5, "buffer_days": 120,
+             "volatility": 0.2, "strategic_intent_group": 1},
+            {"id": "A", "label": "受损方", "power": 80, "asset_multiplier": 2.0, "buffer_days": 30,
+             "volatility": 0.3, "strategic_intent_group": 2},
+            {"id": "B", "label": "承接方", "power": 60, "asset_multiplier": 2.0, "buffer_days": 200,
+             "volatility": 0.3, "strategic_intent_group": 2},
+        ],
+        "edges": [
+            {"source": "S", "target": "A", "weight": 10, "type": "sanction"},
+            {"source": "A", "target": "B", "weight": 8, "type": "substitute"},
+        ],
+    }
+    model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=5)
+    model.run(5)
+    rows = {row["id"]: row for row in model.damage_report()}
+
+    assert rows["A"]["damage_pct"] > 0, rows["A"]           # 依赖方受损
+    assert rows["B"]["gain_pct"] > 0, rows["B"]             # 替代方获益
+    assert rows["B"]["damage_pct"] == 0, rows["B"]          # 未被传染
+    assert model.agents["B"].power > model.agents["B"].initial_power
+    assert model.agents["B"].damage_factor == 1.0           # 替代边不传损害
+    assert model.agents["B"].gain <= model.transmission.max_gain
+
+    # 回测：受益方命中（2018 的越南/墨西哥、2022 的美挪卡、2023 的南非）
+    report = backtest.run()
+    scores = {score.case_key: score for score in report.scores if score.model_key == "economic"}
+    assert scores["2018_trade_war"].benefit_overlap == 1.0, scores["2018_trade_war"].model_gainers
+    assert set(scores["2018_trade_war"].model_gainers) == {"VNM", "MEX"}
+    # 2022：三个替代供给方都应被判为受益（震中俄罗斯自己也会因涨价获益，排在其后）
+    assert {"USA", "NOR", "QAT"} <= set(scores["2022_europe_energy"].model_gainers)
+    assert scores["2022_europe_energy"].benefit_overlap == 1.0
+    assert scores["2023_red_sea_shipping"].benefit_overlap == 1.0
+    assert report.benefit_scores()
+
+
+def test_scarcity_rent() -> None:
+    """价格机制 + 时序：震中先受损，延迟若干步后靠涨价回补；替代边可带租金。"""
+    data = {
+        "nodes": [
+            {"id": "S", "label": "产油国", "power": 58, "asset_multiplier": 1.0, "buffer_days": 300,
+             "volatility": 0.5, "strategic_intent_group": 1},
+            {"id": "A", "label": "进口国", "power": 90, "asset_multiplier": 2.0, "buffer_days": 30,
+             "volatility": 0.4, "strategic_intent_group": 2},
+            {"id": "B", "label": "同行供给方", "power": 60, "asset_multiplier": 1.2, "buffer_days": 280,
+             "volatility": 0.5, "strategic_intent_group": 1},
+        ],
+        "edges": [
+            {"source": "S", "target": "A", "weight": 10, "type": "trade"},
+            {"source": "S", "target": "B", "weight": 6, "type": "substitute", "rent": 0.4},
+        ],
+        "epicenter_rent": {"after_steps": 2, "rate": 0.6},
+    }
+    early = StrategicSandboxModel(data, MACRO, shock_target="S", seed=5)
+    early.run(1)
+    assert early.agents["S"].gain == 0.0  # 窗口之前没有租金
+
+    late = StrategicSandboxModel(data, MACRO, shock_target="S", seed=5)
+    late.run(6)
+    rent = late.agents["S"].gain
+    assert rent > 0, late.agents["S"].gain
+    # 震中受损但被租金回补：净损失小于 30% 的初始冲击
+    shock_loss = 1 - late.agents["S"].power / late.agents["S"].initial_power
+    assert 0 <= shock_loss < 0.3, shock_loss
+    assert late.agents["S"].power > late.agents["S"].initial_power * 0.7
+
+    # 替代边带 rent：同行供给方既抢份额也吃租金
+    peer = late.agents["B"]
+    assert peer.gain > 0
+    volume_only = copy.deepcopy(data)
+    volume_only["edges"][1].pop("rent")
+    no_rent = StrategicSandboxModel(volume_only, MACRO, shock_target="S", seed=5)
+    no_rent.run(6)
+    assert peer.gain > no_rent.agents["B"].gain
+
+
+def test_rent_decay() -> None:
+    """「先亏、后赚、再回落」：租金在 decay_after 之后按几何衰减。"""
+    base = {
+        "nodes": [
+            {"id": "S", "label": "供给方", "power": 70, "asset_multiplier": 1.2, "buffer_days": 200,
+             "volatility": 0.4, "strategic_intent_group": 1},
+            {"id": "A", "label": "需求方", "power": 90, "asset_multiplier": 2.0, "buffer_days": 25,
+             "volatility": 0.4, "strategic_intent_group": 2},
+        ],
+        "edges": [{"source": "S", "target": "A", "weight": 10, "type": "trade"}],
+        "epicenter_rent": {"after_steps": 1, "rate": 0.8, "decay_after": 3, "decay_rate": 0.5},
+    }
+
+    def gain_at(steps: int, data=None) -> float:
+        model = StrategicSandboxModel(data or base, MACRO, shock_target="S", seed=5)
+        model.run(steps)
+        return model.agents["S"].gain
+
+    peak = max(gain_at(steps) for steps in (2, 3))
+    late = gain_at(8)
+    assert peak > 0
+    assert late < peak * 0.6, (late, peak)  # 衰减段生效
+
+    # 不配 decay_after 时不衰减（收益只随下游损失变化）
+    no_decay = copy.deepcopy(base)
+    no_decay["epicenter_rent"] = {"after_steps": 1, "rate": 0.8}
+    assert gain_at(8, no_decay) >= gain_at(3, no_decay) - 1e-9
+
+    # 卡片校验：decay_after 不能早于 after_steps
+    payload = copy.deepcopy(next(card for card in card_store.load_cards()[0] if card.epicenter_rent).to_payload())
+    payload["epicenter_rent"]["decay_after"] = 0
+    payload["epicenter_rent"]["after_steps"] = 2
+    assert any("decay_after" in issue for issue in card_store.validate(payload)[0])
+
+
+def test_net_import_cover() -> None:
+    """转口经济体用净进口做分母，避免把"进来再出去"算成消耗。"""
+    from core import derive
+
+    gross = derive.compute("import_cover", {"reserves_usd_bn": 70.0, "monthly_import_usd_bn": 58.0})
+    net = derive.compute(
+        "import_cover",
+        {"reserves_usd_bn": 70.0, "monthly_import_usd_bn": 58.0, "monthly_re_export_usd_bn": 30.0},
+    )
+    assert gross and net
+    assert net.value > gross.value * 1.5  # 净进口 28 → 缓冲显著上升
+    assert net.inputs["net_monthly_import_usd_bn"] == 28.0
+    assert "再出口" in net.formula
+
+    # 再出口给到与进口相等时，分母有下限保护，不会算出无穷大
+    extreme = derive.compute(
+        "import_cover",
+        {"reserves_usd_bn": 70.0, "monthly_import_usd_bn": 58.0, "monthly_re_export_usd_bn": 58.0},
+    )
+    assert extreme and extreme.value <= 30 * 70 / (58 * 0.1)
+
+    # 卡片里荷兰已按净进口重算
+    nl = next(card for card in card_store.load_cards()[0] if card.key == "2022_europe_energy")
+    actor = next(item for item in nl.actors if item.id == "NLD")
+    assert actor.attrs.get("monthly_re_export_usd_bn") == 300.0
+    assert actor.attrs["buffer_days"] > 300
+
+
+def test_geographic_risk() -> None:
+    """地理邻近风险放大同等冲击；默认 0 时行为不变。"""
+    def damage_for(risk: float) -> float:
+        data = {
+            "nodes": [
+                {"id": "S", "label": "源", "power": 90, "asset_multiplier": 1.5, "buffer_days": 150,
+                 "volatility": 0.2, "strategic_intent_group": 1},
+                {"id": "T", "label": "靶", "power": 80, "asset_multiplier": 2.0, "buffer_days": 150,
+                 "volatility": 0.3, "geographic_risk": risk, "strategic_intent_group": 2},
+            ],
+            "edges": [{"source": "S", "target": "T", "weight": 9, "type": "trade"}],
+        }
+        model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=5)
+        model.run(6)
+        return next(row["damage_pct"] for row in model.damage_report() if row["id"] == "T")
+
+    assert damage_for(0.0) > 0
+    assert damage_for(0.5) > damage_for(0.0)
+    assert damage_for(1.0) > damage_for(0.5)
+
+    # 卡片里波兰的地缘风险已落盘（2022 案例的修正依据）
+    poland = next(
+        actor
+        for card in card_store.load_cards()[0]
+        if card.key == "2022_europe_energy"
+        for actor in card.actors
+        if actor.id == "POL"
+    )
+    assert poland.attrs["geographic_risk"] == 0.5
+
+
+def test_power_anchor_and_rigidity() -> None:
+    """power 由 GDP 换算；成本刚性让价格回落后损失继续扩大。"""
+    # 1) power_anchor：2022 卡片用 GDP 标度
+    card = next(item for item in card_store.load_cards()[0] if item.key == "2022_europe_energy")
+    graph = card_store.compile_graph(card, card.profile)
+    assert graph["power_anchor"]["reference_usd_tn"] == 25.5
+    powers = {node["id"]: node["power"] for node in graph["nodes"]}
+    assert powers["USA"] == 100
+    assert powers["RUS"] == round(100 * 2.2 / 25.5)
+
+    model = StrategicSandboxModel(graph, card.profile, shock_target="RUS", seed=1, step_days=card.step_days)
+    # 编译时 power 取整用于展示，引擎保留原值，允许 0.5 以内差异
+    assert abs(model.agents["RUS"].initial_power - powers["RUS"]) < 0.5
+
+    # 2) 收入/成本分离：固定成本占比越高，同样的收入下滑吃掉越多利润
+    def power_after(share: float, steps: int) -> float:
+        data = {
+            "nodes": [
+                {"id": "S", "label": "供给方", "power": 90, "asset_multiplier": 1.5, "buffer_days": 120,
+                 "volatility": 0.3, "fixed_cost_share": share, "strategic_intent_group": 1},
+                {"id": "A", "label": "需求方", "power": 80, "asset_multiplier": 2.0, "buffer_days": 30,
+                 "volatility": 0.3, "strategic_intent_group": 2},
+            ],
+            "edges": [{"source": "S", "target": "A", "weight": 10, "type": "trade"}],
+            "epicenter_rent": {"after_steps": 0, "rate": 0.2, "decay_after": 2, "decay_rate": 0.5},
+        }
+        model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=3)
+        model.run(steps)
+        return model.agents["S"].power
+
+    rigid = power_after(0.6, 8)
+    flexible = power_after(0.0, 8)
+    assert rigid < flexible, (rigid, flexible)
+
+    # 会计恒等式：固定成本 60% + 收入掉到 70% → 利润率只剩 25%
+    data = {
+        "nodes": [
+            {"id": "S", "label": "供给方", "power": 100, "asset_multiplier": 1.0, "buffer_days": 30,
+             "volatility": 0.0, "fixed_cost_share": 0.6, "strategic_intent_group": 1},
+        ],
+        "edges": [],
+    }
+    model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=1)
+    agent = model.agents["S"]
+    agent.damage_factor = 0.7  # 收入掉 30%
+    model.transmission.settle_costs(model)
+    assert abs(agent.power - 100 * 0.25) < 1e-6, agent.power
+    # 收入只掉 30%，被固定成本放大后实力掉了 75%；额外的 64% 是"利润率压缩"
+    assert abs(agent.cost_penalty - (1 - 0.25 / 0.7)) < 1e-6, agent.cost_penalty
+
+    # 3) 自给率：只被切断进口那一部分，等效缓冲被放大
+    def damage_with(share: float) -> float:
+        data = {
+            "nodes": [
+                {"id": "S", "label": "禁运方", "power": 60, "control": 25, "asset_multiplier": 1.0,
+                 "buffer_days": 200, "volatility": 0.4, "strategic_intent_group": 1},
+                {"id": "A", "label": "依赖方", "power": 90, "asset_multiplier": 2.0, "buffer_days": 70,
+                 "volatility": 0.3, "self_sufficiency": share, "strategic_intent_group": 2},
+            ],
+            "edges": [{"source": "S", "target": "A", "weight": 10, "type": "trade"}],
+        }
+        model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=7)
+        model.run(5)
+        return next(row["damage_pct"] for row in model.damage_report() if row["id"] == "A")
+
+    assert damage_with(0.65) < damage_with(0.0)  # 自给率高 → 受损轻
+
+
+def test_mass_vs_control() -> None:
+    """体量与控制力分离：小体量 + 高控制力同样能造成重创。"""
+    def damage_with(control: int, mass: int = 50) -> float:
+        data = {
+            "nodes": [
+                {"id": "S", "label": "卡口方", "power": mass, "control": control,
+                 "asset_multiplier": 1.2, "buffer_days": 200, "volatility": 0.3,
+                 "strategic_intent_group": 1},
+                {"id": "A", "label": "依赖方", "power": 90, "asset_multiplier": 2.0,
+                 "buffer_days": 60, "volatility": 0.3, "strategic_intent_group": 2},
+            ],
+            "edges": [{"source": "S", "target": "A", "weight": 10, "type": "trade"}],
+        }
+        model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=5)
+        model.run(4)
+        return next(row["damage_pct"] for row in model.damage_report() if row["id"] == "A")
+
+    # 同样体量，控制力决定打击强度
+    assert damage_with(60) > damage_with(10)
+    # 体量小但控制力高 → 仍能打出可观伤害（1973 沙特、2011 瑞萨的情形）
+    powerful_small = damage_with(60, mass=5)
+    weak_large = damage_with(10, mass=95)
+    assert powerful_small > weak_large, (powerful_small, weak_large)
+
+    # 未声明 control 时沿用 power（向后兼容）
+    data = {
+        "nodes": [
+            {"id": "S", "label": "源", "power": 80, "asset_multiplier": 1.2, "buffer_days": 200,
+             "volatility": 0.2, "strategic_intent_group": 1},
+            {"id": "A", "label": "靶", "power": 80, "asset_multiplier": 2.0, "buffer_days": 60,
+             "volatility": 0.2, "strategic_intent_group": 2},
+        ],
+        "edges": [{"source": "S", "target": "A", "weight": 8, "type": "trade"}],
+    }
+    model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=1)
+    assert model.agents["S"].control == 80
+
+
+def test_price_channel() -> None:
+    """价格通道 = 消费占 GDP × 涨幅；自给率与指数化都不该进入这个乘积。"""
+    def run(share: float, indexation: float, multiple: float, self_suff: float = 0.0):
+        data = {
+            "nodes": [
+                {"id": "S", "label": "出口国", "power": 60, "control": 30, "asset_multiplier": 1.0,
+                 "buffer_days": 300, "volatility": 0.3, "strategic_intent_group": 1},
+                {"id": "A", "label": "进口国", "power": 90, "asset_multiplier": 2.0, "buffer_days": 400,
+                 "volatility": 0.2, "commodity_import_share": share, "indexation": indexation,
+                 "self_sufficiency": self_suff, "strategic_intent_group": 2},
+            ],
+            "edges": [{"source": "S", "target": "A", "weight": 10, "type": "trade"}],
+            "price_shock": {"multiple": multiple},
+        }
+        model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=1)
+        model.run(2)
+        return model.agents["A"]
+
+    # 手算：1.5% × (4−1) = 4.5%；指数化只进通胀压力，不进 GDP 损失
+    agent = run(0.015, 0.9, 4.0)
+    assert abs(agent.price_damage - 0.045) < 1e-9
+    assert abs(agent.inflation_pressure - 0.045 * 0.9) < 1e-9
+    assert abs(run(0.015, 0.0, 4.0).price_damage - 0.045) < 1e-9
+
+    # 关键断言：自己产油也照样按世界价格付钱，自给率不能减免价格损失
+    assert abs(run(0.015, 0.0, 4.0, self_suff=0.9).price_damage - 0.045) < 1e-9
+
+    # 单调性
+    assert run(0.02, 0.5, 4.0).price_damage > run(0.01, 0.5, 4.0).price_damage
+    assert run(0.015, 0.5, 5.0).price_damage > run(0.015, 0.5, 3.0).price_damage
+    # 价格没涨时通道关闭
+    assert run(0.015, 0.9, 1.0).price_damage == 0.0
+
+
+def test_historical_analogue() -> None:
+    """历史同构坐标：留一验证要能找回同类，且区分"无候选"与"配错"。"""
+    from core import analogue
+
+    rows = analogue.leave_one_out()
+    assert len(rows) == 9
+    assert analogue.accuracy(rows) >= 0.85, analogue.accuracy(rows)
+
+    by_case = {row["案例"]: row for row in rows}
+    # 1973 与 1979 必须互为最近邻（同类能源价格冲击）
+    assert by_case["1973 第一次石油危机"]["同构类别"] == "能源价格"
+    assert by_case["1979 第二次石油危机"]["同构类别"] == "能源价格"
+    # 2018 是唯一的「贸易准入」案例：应标为无候选，而不是算作配错
+    trade = next(row for key, row in by_case.items() if "贸易战" in key)
+    assert trade["命中"] is None and "无候选" in str(trade["最近同构"])
+    assert "无候选" in analogue.format_table(rows)
+
+    # 硬门槛：类型不同不互比
+    fps = analogue.fingerprints(include_scenario=False)
+    price = next(fp for fp in fps if fp.shock_type == "price")
+    physical = next(fp for fp in fps if fp.shock_type == "physical")
+    assert price.distance(physical) == 1.0
+
+
+def test_counterfactual() -> None:
+    """反事实检验：改一个字段，模型反应方向必须符合经济学直觉。"""
+    from core import counterfactual
+
+    results = counterfactual.run_suite()
+    assert len(results) >= 7, len(results)
+    failed = [item.key for item in results if not item.passed]
+    assert not failed, f"方向错误的检验：{failed}"
+    assert "7/7" in counterfactual.summary(results)
+
+    # 方向必须真的来自机制，而不是"不变"：每个扰动都要产生可观测的变化
+    for item in results:
+        assert abs(item.perturbed - item.baseline) > 1e-6, item.key
+
+
+def test_sensitivity() -> None:
+    """稳定性检验：判断值 ±30% 的扰动下，前三名的翻转率要可度量且有上界。"""
+    from core import sensitivity
+
+    results = sensitivity.run_suite()
+    assert len(results) == len(backtest.load_cases()) == 9
+    for item in results:
+        assert 0.0 <= item.stability <= 1.0
+        assert len(item.baseline) == 3
+        assert item.fields, item.case
+        for entry in item.fields:
+            assert entry.trials >= 1 and 0 <= entry.flips <= entry.trials
+
+    # 判断值少、结构清晰的案例应当更稳
+    by_case = {item.case: item for item in results}
+    macro_2018 = next(item for key, item in by_case.items() if "中美贸易战" in key)
+    assert macro_2018.stability >= 0.9, macro_2018.stability
+    assert macro_2018.reportable
+    assert "稳定性" in sensitivity.summary(results)
+
+    # 体量标度落地后，全部案例都应达到"可报排序"门槛
+    assert all(item.reportable for item in results), [
+        (item.case, item.stability) for item in results if not item.reportable
+    ]
+    # 但只要还有翻转，就必须能给出候选集与触发字段
+    flipping = [item for item in results if item.stability < 0.99]
+    assert flipping, "应至少有一个会翻转的案例"
+    for item in flipping:
+        candidates = item.candidates(0.5)
+        assert candidates, item.case
+        assert set(item.baseline) <= {node for node, _ in candidates}
+        assert item.drivers, "有翻转的案例必须能指出是哪个字段触发"
+
+
+def test_conflict_channel() -> None:
+    """分配冲突通道：只在有事件标注且存在指数化缺口时产生额外损失。"""
+
+    def run(indexation: float, sensitivity: float) -> tuple[float, float]:
+        data = {
+            "nodes": [
+                {"id": "S", "label": "产油国", "power": 60, "control": 30, "asset_multiplier": 1.0,
+                 "buffer_days": 300, "volatility": 0.3, "strategic_intent_group": 1},
+                {"id": "A", "label": "进口国", "power": 90, "asset_multiplier": 2.0, "buffer_days": 200,
+                 "volatility": 0.2, "commodity_import_share": 0.015, "indexation": indexation,
+                 "conflict_sensitivity": sensitivity, "strategic_intent_group": 2},
+            ],
+            "edges": [{"source": "S", "target": "A", "weight": 10, "type": "trade"}],
+            "price_shock": {"multiple": 4.0},
+        }
+        model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=1)
+        model.run(2)
+        agent = model.agents["A"]
+        return agent.conflict_cost, agent.price_damage
+
+    # 有事件标注 + 指数化只覆盖一部分 → 出现对峙成本
+    cost, gap_base = run(indexation=0.2, sensitivity=0.9)
+    assert 0 < cost <= 0.15, cost
+    # 1.5% × 3 = 4.5% 涨价；缺口 4.5%×0.8=3.6%；×0.9×15 → 触顶 15%
+    assert abs(gap_base - 0.045) < 1e-9
+
+    # 完全指数化 → 没有诉求缺口 → 无对峙成本
+    assert run(indexation=1.0, sensitivity=0.9)[0] == 0.0
+    # 没有事件标注 → 通道关闭（默认行为不变）
+    assert run(indexation=0.2, sensitivity=0.0)[0] == 0.0
+
+    # 1979 英国已标注，其余为 0
+    card = next(item for item in card_store.load_cards()[0] if item.key == "1979_second_oil_crisis")
+    rated = {actor.id: actor.attrs.get("conflict_sensitivity", 0.0) for actor in card.actors}
+    assert rated["GBR"] > 0.5 and all(value == 0 for key, value in rated.items() if key != "GBR")
+
+
+def test_net_exporter() -> None:
+    """净出口方跳过物理断供通道：只受价格影响，缓冲标记为 not_applicable。"""
+    data = {
+        "nodes": [
+            {"id": "S", "label": "出口国", "power": 60, "control": 30, "asset_multiplier": 1.2,
+             "stock_days": 90, "self_sufficiency": 1.0, "volatility": 0.3,
+             "strategic_intent_group": 1},
+            {"id": "A", "label": "进口国", "power": 90, "asset_multiplier": 2.0, "stock_days": 90,
+             "volatility": 0.3, "strategic_intent_group": 2},
+        ],
+        "edges": [{"source": "S", "target": "A", "weight": 10, "type": "trade"}],
+    }
+
+    # 未标记净出口方：会被物理断供伤害
+    model = StrategicSandboxModel(copy.deepcopy(data), MACRO, shock_target="S", seed=3)
+    model.run(4)
+    assert model.agents["A"].damage_factor < 1.0
+
+    # 标记后：物理通道直接跳过，只有价格通道（本例无 price_shock，故不受伤）
+    marked = copy.deepcopy(data)
+    marked["nodes"][1]["net_exporter"] = 1
+    model = StrategicSandboxModel(marked, MACRO, shock_target="S", seed=3)
+    model.run(4)
+    assert model.agents["A"].damage_factor == 1.0
+    assert model.agents["A"].buffer_used["kind"] == "not_applicable"
+    assert model.agents["A"].buffer_used["basis"] == "net_exporter"
+
+    # 情景卡：出口国已标注，进口国未标注
+    scenario = next(c for c in card_store.load_cards(include_draft=True)[0] if c.key == "2026_hormuz_closure")
+    flags = {actor.id: actor.attrs.get("net_exporter", 0) for actor in scenario.actors}
+    assert flags["SAU"] == 1 and flags["QAT"] == 1
+    assert flags["JPN"] == 0 and flags["IND"] == 0
+
+
+def test_llm_provider() -> None:
+    """模型可切换：provider 决定默认模型名与密钥来源，切换不改调用方代码。"""
+    import os
+
+    from core import config
+
+    original = {key: os.environ.get(key) for key in ("LLM_PROVIDER", "GRAPH_MODEL", "DASHSCOPE_API_KEY")}
+    try:
+        os.environ["LLM_PROVIDER"] = "qwen"
+        os.environ.pop("GRAPH_MODEL", None)
+        assert config.llm_provider() == "qwen"
+        assert config.model_name().startswith("qwen")
+        assert "dashscope" in config.llm_base_url()
+
+        os.environ["LLM_PROVIDER"] = "gemini"
+        assert config.llm_provider() == "gemini"
+        assert config.model_name().startswith("gemini")
+
+        # 显式指定的模型名优先于 provider 默认值
+        os.environ["GRAPH_MODEL"] = "custom-model"
+        assert config.model_name() == "custom-model"
+
+        # 没有显式 provider 时，按「有没有 DashScope key」自动判断
+        os.environ.pop("LLM_PROVIDER", None)
+        os.environ["DASHSCOPE_API_KEY"] = "sk-test"
+        assert config.llm_provider() == "qwen"
+    finally:
+        for key, value in original.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    # 适配层对外只暴露一个入口，四个调用点共用
+    from core import llm
+
+    assert callable(llm.generate)
+    assert llm.provider_label() in ("千问（DashScope）", "Gemini")
+
+
+def main() -> None:
+    for test in (
+        test_schemas,
+        test_normalize,
+        test_engine,
+        test_metrics,
+        test_render_and_context,
+        test_transmission_models,
+        test_compare,
+        test_gdelt_pipeline,
+        test_merge_attributes,
+        test_backtest,
+        test_kb_and_citations,
+        test_cards,
+        test_card_match,
+        test_dimensions,
+        test_derivations,
+        test_buffer_policy,
+        test_time_horizon,
+        test_market_access_buffer,
+        test_substitution,
+        test_scarcity_rent,
+        test_rent_decay,
+        test_net_import_cover,
+        test_geographic_risk,
+        test_power_anchor_and_rigidity,
+        test_mass_vs_control,
+        test_price_channel,
+        test_historical_analogue,
+        test_counterfactual,
+        test_sensitivity,
+        test_conflict_channel,
+        test_net_exporter,
+    ):
+        test()
+        print(f"[ok] {test.__name__}")
+    print("ALL CHECKS PASSED")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,480 @@
+"""可插拔传导模型。
+
+对齐 NDlib 的两种抽象：
+    compartmental（仓室模型，SIR）：易感 S → 感染 I → 康复 R，按边概率逐跳传播、有恢复期；
+    threshold（阈值级联，Watts）：邻居中已激活的加权占比超过阈值 θ 才被激活，无恢复、确定性。
+
+在本项目里"感染"被映射为"实力受损"：
+    S = Stable（未受波及） / I = Affected|Crisis（受创、是传染源） / R = Recovered（出清，不再传播）
+
+新增模型只需实现本模块的三个钩子并注册到 ``REGISTRY``：
+    on_step_start(model)         每步开始时（如恢复计时）
+    step_node(model, agent)      单个节点每步的行为（默认实现是按边逐条尝试）
+    assess(model, agent, source, weight)  给定一条边缘的（感染概率, 剩余实力系数）
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from . import derive
+
+STABLE = "Stable"
+CRISIS = "Crisis"
+AFFECTED = "Affected"
+RECOVERED = "Recovered"
+
+ACTIVE_STATES = (CRISIS, AFFECTED)
+
+
+class TransmissionModel:
+    """传导模型基类：所有具体模型都只描述"如何传播"，不碰图结构。"""
+
+    key: str = ""
+    label: str = ""
+    description: str = ""
+    requires: tuple[str, ...] = ()  # 依赖的节点字段，缺失该字段的业务档案不会出现在选项里
+
+    # ---- 生命周期钩子 ----
+    def on_step_start(self, model) -> None:  # noqa: D401 - 钩子
+        """每个时间步开始时的全局处理（默认无操作）。"""
+
+    def step_node(self, model, agent) -> None:
+        """默认实现：对每条"活跃邻居"的边独立掷骰，命中即感染并停止本步。"""
+        if agent.status != STABLE:
+            return
+        for neighbor_id, source, weight in self.active_neighbors(model, agent):
+            if model.edge_polarity(agent.unique_id, neighbor_id) < 0:
+                continue  # 替代边只传收益，不传损害
+            edge_type = model.edge_type(agent.unique_id, neighbor_id)
+            override = model.buffer_override(agent.unique_id, neighbor_id)
+            probability, remaining = self.assess(model, agent, source, weight, edge_type, override)
+            if model.rng.random() < probability:
+                self.infect(model, agent, remaining)
+                return
+
+    def assess(
+        self,
+        model,
+        agent,
+        source,
+        weight: float,
+        edge_type: str = "",
+        buffer_override: str = "",
+    ) -> tuple[float, float]:
+        """返回 (感染概率, 剩余实力系数)。子类必须实现。"""
+        raise NotImplementedError
+
+    # ---- 公共工具 ----
+    @staticmethod
+    def active_neighbors(model, agent):
+        for neighbor_id in model.neighbors(agent.unique_id):
+            source = model.agents.get(neighbor_id)
+            if source is not None and source.status in ACTIVE_STATES:
+                yield neighbor_id, source, model.edge_weight(agent.unique_id, neighbor_id)
+
+    @staticmethod
+    def infect(model, agent, remaining: float) -> None:
+        agent.damage_factor *= remaining
+        agent.power = agent.initial_power * agent.damage_factor * (1.0 + agent.gain)
+        agent.status = AFFECTED
+        agent.infected_at = model.step_count
+
+    def initial_shock(self, model, agent) -> None:
+        """震中结算：默认一次性地折损实力并标记为 Crisis。"""
+        agent.damage_factor = model.shock_damage
+        agent.power = agent.initial_power * agent.damage_factor
+        agent.status = CRISIS
+        agent.infected_at = model.step_count
+
+    # ---- 替代收益（全局结算，不走随机掷骰）----
+    substitution_rate = 0.5  # 受损方损失 100% 时，替代方最多获得的相对收益
+    max_gain = 0.5  # 累积收益上限（相对初始实力），防止越打越强
+
+    def settle_benefits(self, model) -> None:
+        """结算两种"正向收益"，都是确定性的（不掷骰）：
+
+        1. **份额转移**（量）：沿替代边，承接受损方让出的订单；
+        2. **稀缺租金**（价）：涨价带来的收益。它有两个来源——
+           替代边上的 ``rent`` 系数，以及震中作为价格制定者的延迟获益。
+
+        之所以把"价"单独拆出来：1979 年的产油国并没有承接谁的订单，
+        它只是卖了更贵的油。用份额机制去解释这种收益，方向就错了。
+        """
+        for agent in model.agents.values():
+            if not agent.initial_power:
+                continue
+            gain = 0.0
+            for neighbor_id in model.neighbors(agent.unique_id):
+                if model.edge_polarity(agent.unique_id, neighbor_id) >= 0:
+                    continue  # 只沿替代边
+                if model.edge_beneficiary(agent.unique_id, neighbor_id) != agent.unique_id:
+                    continue  # 替代边有方向：只有承接方获益
+                source = model.agents[neighbor_id]
+                loss = 1.0 - source.power / (source.initial_power or 1.0)
+                if loss <= 0:
+                    continue
+                weight = model.edge_weight(agent.unique_id, neighbor_id) / 10.0
+                gain += self.substitution_rate * loss * weight
+                gain += model.edge_rent(agent.unique_id, neighbor_id) * loss  # 价格租金
+
+            if agent.unique_id == model.shock_target:
+                gain += self._epicenter_rent(model, agent)
+
+            if gain <= 0:
+                continue
+            agent.gain = min(gain, self.max_gain)
+            agent.benefited = True
+            # 损害与收益分别记账后相乘：既能"受损"，也能"受损同时受益"
+            agent.power = agent.initial_power * agent.damage_factor * (1.0 + agent.gain)
+
+    #: 成本刚性每步侵蚀的强度系数（乘在"刚性 × 受损程度"上）
+    cost_rigidity_rate = 0.08
+
+    #: 边际利润率的绝对下限（防止固定成本吃掉全部利润后出现 0）
+    min_margin = 0.05
+
+    #: 劳资对峙的放大系数。**以 1979 年英国为唯一锚点标定（n=1）**，
+    #: 只用于量级判断，不具备外推能力——有第二个带明确罢工史料的国家时应当重估。
+    CONFLICT_AMPLIFY = 15.0
+    #: 对峙成本的绝对上限，防止单条通道把节点打穿
+    max_conflict = 0.15
+
+    def settle_politics(self, model) -> None:
+        """分配冲突通道：涨价未被工资指数化吸收 → 实际购买力受损 → 罢工/对峙 → 产出损失。
+
+        为什么单独一条通道：贸易条件损失衡量的是「国家变穷多少」，
+        而 1979 年英国的问题不是变穷，是**谁承担这个损失**——收入政策与工会谈崩，
+        产出因为停工而额外损失。这部分钱在 ToT 里看不见。
+
+        ``conflict_sensitivity`` 只在有明确史料时填写（罢工潮、收入政策对峙），
+        默认 0 —— 这条通道**不是**结构性推断，而是把已发生的事件写进模型。
+        """
+        for agent in model.agents.values():
+            sensitivity = min(max(float(getattr(agent, "conflict_sensitivity", 0.0) or 0.0), 0.0), 1.0)
+            if sensitivity <= 0:
+                continue
+            indexation = min(max(float(getattr(agent, "indexation", 0.0) or 0.0), 0.0), 1.0)
+            # 未被指数化吸收的那部分购买力损失，才是引发对峙的诉求缺口
+            gap = agent.price_damage * (1.0 - indexation)
+            if gap <= 0:
+                continue
+            agent.conflict_cost = min(sensitivity * gap * self.CONFLICT_AMPLIFY, self.max_conflict)
+            agent.power *= 1.0 - agent.conflict_cost
+
+    def settle_prices(self, model) -> None:
+        """价格通道：进口价格暴涨 → 贸易条件损失（这是**总量**损失的口径）。
+
+        两处关键修正（都对之前的实现构成否决）：
+
+        1. **不乘 (1 − 自给率)**。自给只挡"没货"，不挡"贵"——美国自己产油，
+           但国内油价同样跟随世界价格，它承受的是全额涨价。
+        2. **不乘 (1 + 指数化)**。工资螺旋体现在 CPI，不是 GDP 的直接损失；
+           硬乘上去会把幅度放大约两倍。指数化单独记为 ``inflation_pressure``，只做展示。
+
+        于是::
+
+            tot_loss = 该商品消费额(按冲击前价格) / GDP × (价格倍数 − 1)
+
+        1973 年日本：1.4% × 3 = 4.2%，与史料 4.0% 吻合——这才是有量纲的损失。
+        """
+        config = getattr(model, "price_shock", None) or {}
+        multiple = float(config.get("multiple") or 0.0)
+        if multiple <= 1.0:
+            return
+        for agent in model.agents.values():
+            share = min(max(float(getattr(agent, "commodity_import_share", 0.0) or 0.0), 0.0), 0.5)
+            if share <= 0:
+                continue
+            indexation = min(max(float(getattr(agent, "indexation", 0.0) or 0.0), 0.0), 1.0)
+
+            agent.price_damage = min(share * (multiple - 1.0), 0.6)
+            # 二轮螺旋（物价→工资）只影响通胀压力，不计入 GDP 损失
+            agent.inflation_pressure = min(agent.price_damage * indexation, 0.6)
+
+            base = (
+                agent.margin_factor
+                if float(getattr(agent, "fixed_cost_share", 0.0) or 0.0) > 0
+                else agent.damage_factor * (1.0 + agent.gain)
+            )
+            agent.power = agent.initial_power * base * (1.0 - agent.price_damage)
+
+    def settle_costs(self, model) -> None:
+        """收入/成本分离：固定成本降不下来时，收入下滑会被利润率放大。
+
+        这是把「成本刚性」从拍系数改成会计恒等式：
+
+            revenue = 初始 × 损害系数 × (1 + 租金/转单收益)
+            profit  = revenue − 固定成本占比
+            power   = 初始 × profit ÷ (1 − 固定成本占比)
+
+        举例：固定成本占 60%，收入掉到 70% → 利润率从 40% 掉到 10%（只剩四分之一）。
+        **同样 30% 的收入下滑，在重资产行业等于 75% 的实力蒸发**——这就是
+        「折价出口 + 替代产能建设」这种净损失扩大的来源，不需要额外拍参数。
+
+        默认 ``fixed_cost_share = 0``，等价于纯收入口径，不影响既有案例。
+        """
+        for agent in model.agents.values():
+            share = float(getattr(agent, "fixed_cost_share", 0.0) or 0.0)
+            if share <= 0 or share >= 0.95:
+                continue
+            margin = 1.0 - share
+            revenue = agent.damage_factor * (1.0 + agent.gain)
+            net = (revenue - share) / margin
+            agent.margin_factor = max(net, self.min_margin)
+            # 利润率被压缩的幅度（0-1）：收入没跌那么多，实力却跌了这么多
+            agent.cost_penalty = max(0.0, 1.0 - agent.margin_factor / max(revenue, 1e-9))
+            agent.power = agent.initial_power * agent.margin_factor
+
+    @staticmethod
+    def _epicenter_rent(model, agent) -> float:
+        """震中延迟获得的稀缺租金：冲击源是价格制定者，涨价收益滞后到账。
+
+        ``epicenter_rent = {after_steps, rate, decay_after?, decay_rate?}``
+
+        时间形状（这就是「先亏、后赚、再回落」）::
+
+            after_steps 之前：0            —— 冲击刚发生，只有损失
+            after_steps ~ decay_after：全额租金 —— 涨价收益到账
+            decay_after 之后：几何衰减       —— 高价引来替代供给/需求破坏，租金回落
+        """
+        config = getattr(model, "epicenter_rent", None) or {}
+        if not config:
+            return 0.0
+        after = int(config.get("after_steps", 0) or 0)
+        if model.step_count < after:
+            return 0.0
+
+        factor = 1.0
+        decay_after = config.get("decay_after")
+        if decay_after is not None and model.step_count >= int(decay_after):
+            decay_rate = min(max(float(config.get("decay_rate", 0.5) or 0.0), 0.0), 1.0)
+            factor = (1.0 - decay_rate) ** (model.step_count - int(decay_after))
+
+        downstream = 0.0
+        count = 0
+        for neighbor_id in model.neighbors(agent.unique_id):
+            other = model.agents[neighbor_id]
+            loss = 1.0 - other.power / (other.initial_power or 1.0)
+            downstream += max(loss, 0.0)
+            count += 1
+        if not count:
+            return 0.0
+        return float(config.get("rate", 0.0) or 0.0) * (downstream / count) * factor
+
+
+class FixedCascade(TransmissionModel):
+    """固定概率级联（原版行为）：作为"无差别扩散"的朴素基线。"""
+
+    key = "fixed"
+    label = "固定概率级联（朴素基线）"
+    description = "每条活跃边以固定 35% 概率传播，受创节点实力一次性 ×0.9，二级传播衰减 50%。"
+
+    probability = 0.35
+    damage = 0.9
+    attenuation = 0.5
+
+    def assess(
+        self,
+        model,
+        agent,
+        source,
+        weight: float,
+        edge_type: str = "",
+        buffer_override: str = "",
+    ) -> tuple[float, float]:
+        probability = self.probability * (self.attenuation if source.status == AFFECTED else 1.0)
+        return probability, self.damage
+
+
+class EconomicCascade(TransmissionModel):
+    """PHSL 经济传导（量纲化版）。
+
+    旧公式 ``P·(ssc_d·L)/(I·(1+vol)+P)`` 的每一项都是裸数字：
+    ``I`` 是"缓冲分"、``P`` 是"实力分"，两者相加在量纲上合法、在语义上无意义，
+    而且结果 E 没有单位，导致 ``E/10`` 里的 10 只能拍脑袋。
+
+    现在全部化为有定义的无量纲比值：
+
+        pressure = power / 100                        冲击源强度        [0,1]
+        exposure = (ssc_d / 10) × asset_multiplier    敞口 = 依赖×杠杆   [0,∞)
+        hit      = exposure × pressure × (1 + vol)    冲击对缓冲的需求   [0,∞)
+        buffer   = buffer_days / 365                  可支撑能力（以年计）[0,1]
+        E        = hit / (buffer + hit)               冲击/缓冲比        [0,1)
+
+    ``E = 0.7`` 的含义是"冲击规模相当于可用缓冲的 0.7 倍"，可以直接向决策者解释；
+    概率直接取 E，折损系数上限 50%，不再出现任何魔数。
+
+    缓冲按「边的关系类型」选择口径（``Profile.buffer_policy``）：
+        物理断供（sanction / trade / supply_chain）→ 优先实物库存天数 ``stock_days``；
+        金融信用（alliance / capital_flow）        → 外储覆盖或现金跑道。
+    没有实物数据时回落到金融缓冲，并在 basis 里标记 fallback，避免假装精确。
+    """
+
+    key = "economic"
+    label = "经济公式（PHSL·量纲化）"
+    description = "冲击按步长时间折算成「期间损失流量」，与缓冲相除得到无量纲比值；缓冲按关系类型选口径：物理断供看库存天数，金融冲击看外储/现金覆盖。"
+    requires = ("asset_multiplier", "buffer_days", "volatility")
+
+    days_per_year = 365.0
+    power_scale = 100.0
+    max_damage = 0.5
+
+    def assess(
+        self,
+        model,
+        agent,
+        source,
+        weight: float,
+        edge_type: str = "",
+        buffer_override: str = "",
+    ) -> tuple[float, float]:
+        # 打击强度看「控制力」，不看体量：沙特 GDP 占世界 1%，却能翻动油价四倍
+        attacker = float(getattr(source, "control", source.power) or source.power)
+        pressure = min(max(attacker / self.power_scale, 0.0), 1.0)
+        depth = min(max(float(weight) / 10.0, 0.0), 1.0)
+        multiplier = max(float(getattr(agent, "asset_multiplier", 1.0)), 1.0)
+        volatility = min(max(float(getattr(agent, "volatility", 0.25)), 0.0), 1.0)
+
+        # 地理邻近：同一场冲击，紧邻战区的实体承担难民、安全与物流外溢成本
+        proximity = min(max(float(getattr(agent, "geographic_risk", 0.0)), 0.0), 1.0)
+
+        exposure = depth * multiplier
+        rate = exposure * pressure * (1.0 + volatility) * (1.0 + proximity)  # 每单位时间的流量损失份额（1/年）
+        horizon = max(float(getattr(model, "step_days", self.days_per_year)), 1.0) / self.days_per_year
+        hit = rate * horizon  # 折算成"这段时间内损失的流量"，与缓冲同量纲
+        days, kind, basis = self.buffer_days(model, agent, edge_type, buffer_override)
+
+        # 净出口方不存在「买不到」的问题：物理断供对它不产生伤害，只受价格影响
+        if kind == "physical" and int(getattr(agent, "net_exporter", 0) or 0) == 1:
+            agent.buffer_used = {
+                "edge_type": edge_type,
+                "kind": "not_applicable",
+                "days": None,
+                "basis": "net_exporter",
+            }
+            return 0.0, 1.0
+
+        buffer = max(days, 0.0) / self.days_per_year
+        denominator = buffer + hit
+        impact = hit / denominator if denominator else 0.0
+
+        agent.buffer_used = {"edge_type": edge_type, "kind": kind, "days": round(days, 1), "basis": basis}
+        probability = min(impact, 0.95)
+        if source.status == AFFECTED:
+            probability *= 0.5
+        return probability, 1.0 - self.max_damage * impact
+
+    def buffer_days(self, model, agent, edge_type: str, override: str = "") -> tuple[float, str, str]:
+        """取缓冲天数，返回 (天数, 口径名, 依据)。
+
+        优先级：边上的显式声明（``buffer``）> 档案的关系类型策略 > 档案默认口径。
+        这样同一条「制裁」边，实物禁运用库存天数、关税用市场准入，不再一刀切。
+        """
+        kind = override or model.profile.buffer_kind(edge_type)
+        computed = derive.compute(kind, agent.raw)
+        if computed is not None:
+            days, basis = computed.value, computed.basis
+        else:
+            # 该口径没有输入（如没填库存天数）：退回节点已解析的声明值
+            days, basis = float(getattr(agent, "buffer_days", 60)), "fallback"
+        return self._with_self_sufficiency(agent, days), kind, basis
+
+    @staticmethod
+    def _with_self_sufficiency(agent, days: float) -> float:
+        """自给率放大有效缓冲：只被切断进口那一部分，才不会伤到自给的份额。
+
+        1973 年美国石油自给约七成，禁运只影响三成消费，等效缓冲被放大三倍多；
+        日本几乎全部依赖进口，自给率接近 0，缓冲原样不变。
+        """
+        share = min(max(float(getattr(agent, "self_sufficiency", 0.0) or 0.0), 0.0), 0.98)
+        if share <= 0:
+            return days
+        return min(days / max(1.0 - share, 0.02), 1460.0)
+
+
+class SIRCascade(TransmissionModel):
+    """SIR 仓室模型：β 为单次接触传播率，D 为康复期步数。
+
+    权重通过 ``1 - (1 - β)^weight`` 转成多条接触的累积概率，这与 NDlib 里
+    按边独立掷骰的语义一致；感染节点在 D 步后转为 Recovered，不再传播也不再被波及。
+    """
+
+    key = "sir"
+    label = "SIR 仓室传播"
+    description = "纯流行病学扩散：β=0.35，康复期 3 步；不区分强弱、忽略国力与杠杆，用作无差别传染的对照组。"
+
+    beta = 0.35
+    recovery_steps = 3
+    damage = 0.85
+
+    def assess(
+        self,
+        model,
+        agent,
+        source,
+        weight: float,
+        edge_type: str = "",
+        buffer_override: str = "",
+    ) -> tuple[float, float]:
+        probability = 1.0 - (1.0 - self.beta) ** max(float(weight), 0.0)
+        return min(probability, 0.95), self.damage
+
+    def on_step_start(self, model) -> None:
+        for agent in model.agents.values():
+            if agent.status != AFFECTED or agent.infected_at is None:
+                continue
+            if model.step_count - agent.infected_at >= self.recovery_steps:
+                agent.status = RECOVERED
+
+
+class ThresholdCascade(TransmissionModel):
+    """阈值级联（Watts 2002）：已激活邻居的加权占比 ≥ θ 时整体激活，确定性、无恢复。"""
+
+    key = "threshold"
+    label = "阈值级联（Watts）"
+    description = "当已受创邻居的加权占比超过 50% 时节点才被拖入，强调体系性捆绑，一次冲击可能整片翻红。"
+
+    theta = 0.5
+    damage = 0.9
+
+    def step_node(self, model, agent) -> None:
+        if agent.status != STABLE:
+            return
+        total = 0.0
+        active = 0.0
+        for neighbor_id in model.neighbors(agent.unique_id):
+            weight = model.edge_weight(agent.unique_id, neighbor_id)
+            total += weight
+            source = model.agents.get(neighbor_id)
+            if source is not None and source.status in ACTIVE_STATES:
+                active += weight
+        if total > 0 and active / total >= self.theta:
+            self.infect(model, agent, self.damage)
+
+
+REGISTRY: dict[str, type[TransmissionModel]] = {
+    model.key: model for model in (FixedCascade, EconomicCascade, SIRCascade, ThresholdCascade)
+}
+DEFAULT_KEY = EconomicCascade.key
+
+
+def build(key: str | None) -> TransmissionModel:
+    return REGISTRY.get(key or DEFAULT_KEY, REGISTRY[DEFAULT_KEY])()
+
+
+@dataclass(frozen=True)
+class ModelOption:
+    key: str
+    label: str
+    description: str
+
+
+def available(field_names: tuple[str, ...] | list[str]) -> list[ModelOption]:
+    """筛出当前业务档案可用的模型（依赖字段必须齐备）。"""
+    names = set(field_names)
+    options: list[ModelOption] = []
+    for model in REGISTRY.values():
+        if set(model.requires) <= names:
+            options.append(ModelOption(model.key, model.label, model.description))
+    return options

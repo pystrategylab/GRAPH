@@ -1,0 +1,541 @@
+key: 2022_europe_energy
+label: 2022 欧洲能源危机
+profile: macro
+epicenter: RUS
+steps: 6
+step_days: 55
+time_window: 2022年2月—2023年1月
+narrative: 俄乌冲突后俄罗斯对欧管道气骤减、北溪管线停运，TTF 气价一度冲高至战前 10 倍，能源密集型工业被迫减产外迁。
+status: verified
+version: 1
+reviewer: PHSL 史料校订
+updated_at: '2026-11-08'
+sources:
+- IEA Gas Market Report 2023Q1
+- Eurostat 工业产出指数 2022
+- Bruegel 欧洲能源成本跟踪 2022—2023
+profiles:
+- geo
+- macro
+notes: 俄罗斯 2022 年油气收入因价格上涨短期冲高、长期受制裁与出口转向折价拖累，属'先受益后受损'，本框架无法表达这种时序反转。 荷兰为转口经济体，缓冲天数按「进口
+  − 再出口」的净进口计算（362 天），避免毛进口高估其脆弱性。 净出口方标记：俄、挪、卡、美均为能源净出口国，物理断供对其不产生伤害，只保留价格通道——此前美国自给率
+  1.0 却仍按 27 天进口缓冲计算，属自相矛盾。
+actors:
+- id: RUS
+  label: 俄罗斯
+  role: 施压方
+  power: 88
+  volatility: 0.55
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 1.1
+  buffer_days: 365
+  reserves_usd_bn: 580.0
+  monthly_import_usd_bn: 23.0
+  stock_days: 0
+  geographic_risk: 0.3
+  gdp_usd_tn: 2.2
+  control: 40
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.6
+  commodity_import_share: 0.0
+  indexation: 0.0
+  net_exporter: 1
+- id: DEU
+  label: 德国
+  role: 受害方
+  power: 86
+  volatility: 0.45
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: high
+  asset_multiplier: 2.6
+  buffer_days: 67
+  reserves_usd_bn: 295.0
+  monthly_import_usd_bn: 133.0
+  stock_days: 0
+  geographic_risk: 0.15
+  gdp_usd_tn: 4.1
+  self_sufficiency: 0.05
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.015
+  indexation: 0.35
+  net_exporter: 0
+- id: ITA
+  label: 意大利
+  role: 受害方
+  power: 74
+  volatility: 0.5
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: high
+  asset_multiplier: 2.7
+  buffer_days: 116
+  reserves_usd_bn: 225.0
+  monthly_import_usd_bn: 58.0
+  stock_days: 0
+  geographic_risk: 0.05
+  gdp_usd_tn: 2.1
+  self_sufficiency: 0.05
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.013
+  indexation: 0.35
+  net_exporter: 0
+- id: POL
+  label: 波兰
+  role: 受害方
+  power: 68
+  volatility: 0.45
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 2.4
+  buffer_days: 150
+  reserves_usd_bn: 160.0
+  monthly_import_usd_bn: 32.0
+  stock_days: 0
+  geographic_risk: 0.5
+  gdp_usd_tn: 0.69
+  self_sufficiency: 0.2
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.016
+  indexation: 0.3
+  net_exporter: 0
+- id: NLD
+  label: 荷兰
+  role: 受害方
+  power: 72
+  volatility: 0.45
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 2.5
+  buffer_days: 362
+  reserves_usd_bn: 70.0
+  monthly_import_usd_bn: 58.0
+  stock_days: 0
+  monthly_re_export_usd_bn: 300.0
+  geographic_risk: 0.05
+  gdp_usd_tn: 1.0
+  self_sufficiency: 0.05
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.01
+  indexation: 0.3
+  net_exporter: 0
+- id: FRA
+  label: 法国
+  role: 受害方
+  power: 80
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 2.2
+  buffer_days: 107
+  reserves_usd_bn: 240.0
+  monthly_import_usd_bn: 67.0
+  stock_days: 0
+  geographic_risk: 0.05
+  gdp_usd_tn: 2.8
+  self_sufficiency: 0.05
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.01
+  indexation: 0.3
+  net_exporter: 0
+- id: NOR
+  label: 挪威
+  role: 受益方
+  power: 62
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 1.3
+  buffer_days: 240
+  reserves_usd_bn: 80.0
+  monthly_import_usd_bn: 10.0
+  stock_days: 0
+  geographic_risk: 0.15
+  gdp_usd_tn: 0.58
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.0
+  indexation: 0.0
+  net_exporter: 1
+- id: USA
+  label: 美国
+  role: 受益方
+  power: 96
+  volatility: 0.35
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 1.4
+  buffer_days: 27
+  reserves_usd_bn: 250.0
+  monthly_import_usd_bn: 275.0
+  stock_days: 0
+  geographic_risk: 0.0
+  gdp_usd_tn: 25.5
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.004
+  indexation: 0.3
+  net_exporter: 1
+- id: QAT
+  label: 卡塔尔
+  role: 受益方
+  power: 58
+  volatility: 0.45
+  strategic_intent_group: 4
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 1.0
+  buffer_days: 365
+  reserves_usd_bn: 60.0
+  monthly_import_usd_bn: 3.5
+  stock_days: 0
+  geographic_risk: 0.1
+  gdp_usd_tn: 0.24
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.0
+  indexation: 0.0
+  net_exporter: 1
+relations:
+- source: RUS
+  target: DEU
+  type: trade
+  weight: 10
+  evidence:
+  - S1
+  note: ''
+- source: RUS
+  target: ITA
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: RUS
+  target: POL
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: RUS
+  target: NLD
+  type: trade
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: RUS
+  target: FRA
+  type: trade
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: NOR
+  target: DEU
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: DEU
+  type: alliance
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: POL
+  type: alliance
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: QAT
+  target: DEU
+  type: trade
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: RUS
+  target: USA
+  type: substitute
+  weight: 7
+  evidence:
+  - S1
+  note: 美国 LNG 替代俄管道气
+  rent: 0.2
+  semantics: relief
+- source: RUS
+  target: NOR
+  type: substitute
+  weight: 6
+  evidence:
+  - S1
+  note: 挪威管道气填补缺口
+  rent: 0.2
+  semantics: relief
+- source: RUS
+  target: QAT
+  type: substitute
+  weight: 4
+  evidence:
+  - S1
+  note: 卡塔尔 LNG 增供
+  rent: 0.2
+  semantics: relief
+indicators:
+- entity: DEU
+  name: TTF 气价峰值相对战前
+  value: 10
+  unit: 倍
+  evidence:
+  - S1
+  confidence: medium
+- entity: DEU
+  name: 能源密集型产出同比
+  value: -15
+  unit: '%'
+  evidence:
+  - S2
+  confidence: medium
+ground_truth:
+  ranked:
+  - DEU
+  - ITA
+  - POL
+  - NLD
+  - FRA
+  beneficiaries:
+  - NOR
+  - USA
+  - QAT
+  basis: 按 2022 年工业产出与能源成本冲击排序：德国对俄气依赖最高且能源密集型制造业占比最大，意大利、波兰次之，荷兰转口枢纽受价格冲击，法国因核电基荷受影响相对小。
+  evidence:
+  - S1
+  magnitude:
+    DEU: 2.5
+    ITA: 3.0
+    POL: 3.5
+  magnitude_basis: 能源进口账单增量占 GDP 的比重（%，与模型的贸易条件损失同口径，置信度中等）：德国约 2.5、意大利约 3.0、波兰约 3.5。2022
+    年欧洲工业总产出降幅很小（服务业对冲、财政补贴），用 IP 会严重低估能源冲击。
+  magnitude_kind: gdp
+epicenter_rent:
+  after_steps: 1
+  rate: 0.3
+  decay_after: 3
+  decay_rate: 0.45
+derivations:
+- entity: RUS
+  field: buffer_days
+  value: 365.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 580.0
+    monthly_import_usd_bn: 23.0
+- entity: DEU
+  field: buffer_days
+  value: 66.5
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 295.0
+    monthly_import_usd_bn: 133.0
+- entity: ITA
+  field: buffer_days
+  value: 116.4
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 225.0
+    monthly_import_usd_bn: 58.0
+- entity: POL
+  field: buffer_days
+  value: 150.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 160.0
+    monthly_import_usd_bn: 32.0
+- entity: FRA
+  field: buffer_days
+  value: 107.5
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 240.0
+    monthly_import_usd_bn: 67.0
+- entity: NOR
+  field: buffer_days
+  value: 240.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 80.0
+    monthly_import_usd_bn: 10.0
+- entity: USA
+  field: buffer_days
+  value: 27.3
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 250.0
+    monthly_import_usd_bn: 275.0
+- entity: QAT
+  field: buffer_days
+  value: 365.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 60.0
+    monthly_import_usd_bn: 3.5
+- entity: NLD
+  field: buffer_days
+  value: 362.1
+  unit: 天
+  formula: 30 × 外储 ÷（月度进口 − 月度再出口）
+  basis: computed
+  inputs:
+    reserves_usd_bn: 70.0
+    monthly_import_usd_bn: 58.0
+    monthly_re_export_usd_bn: 300.0
+    net_monthly_import_usd_bn: 5.8
+- entity: RUS
+  field: power
+  value: 8.6
+  unit: 分（100 = 基准经济体）
+  formula: 100 × GDP ÷ 基准 GDP（25.5 万亿美元）
+  basis: computed
+  inputs:
+    gdp: 2.2
+    reference: 25.5
+    unit: 万亿美元
+- entity: DEU
+  field: power
+  value: 16.1
+  unit: 分（100 = 基准经济体）
+  formula: 100 × GDP ÷ 基准 GDP（25.5 万亿美元）
+  basis: computed
+  inputs:
+    gdp: 4.1
+    reference: 25.5
+    unit: 万亿美元
+- entity: ITA
+  field: power
+  value: 8.2
+  unit: 分（100 = 基准经济体）
+  formula: 100 × GDP ÷ 基准 GDP（25.5 万亿美元）
+  basis: computed
+  inputs:
+    gdp: 2.1
+    reference: 25.5
+    unit: 万亿美元
+- entity: POL
+  field: power
+  value: 2.7
+  unit: 分（100 = 基准经济体）
+  formula: 100 × GDP ÷ 基准 GDP（25.5 万亿美元）
+  basis: computed
+  inputs:
+    gdp: 0.69
+    reference: 25.5
+    unit: 万亿美元
+- entity: NLD
+  field: power
+  value: 3.9
+  unit: 分（100 = 基准经济体）
+  formula: 100 × GDP ÷ 基准 GDP（25.5 万亿美元）
+  basis: computed
+  inputs:
+    gdp: 1.0
+    reference: 25.5
+    unit: 万亿美元
+- entity: FRA
+  field: power
+  value: 11.0
+  unit: 分（100 = 基准经济体）
+  formula: 100 × GDP ÷ 基准 GDP（25.5 万亿美元）
+  basis: computed
+  inputs:
+    gdp: 2.8
+    reference: 25.5
+    unit: 万亿美元
+- entity: NOR
+  field: power
+  value: 2.3
+  unit: 分（100 = 基准经济体）
+  formula: 100 × GDP ÷ 基准 GDP（25.5 万亿美元）
+  basis: computed
+  inputs:
+    gdp: 0.58
+    reference: 25.5
+    unit: 万亿美元
+- entity: USA
+  field: power
+  value: 100.0
+  unit: 分（100 = 基准经济体）
+  formula: 100 × GDP ÷ 基准 GDP（25.5 万亿美元）
+  basis: computed
+  inputs:
+    gdp: 25.5
+    reference: 25.5
+    unit: 万亿美元
+- entity: QAT
+  field: power
+  value: 1.0
+  unit: 分（100 = 基准经济体）
+  formula: 100 × GDP ÷ 基准 GDP（25.5 万亿美元）
+  basis: computed
+  inputs:
+    gdp: 0.24
+    reference: 25.5
+    unit: 万亿美元
+calibration:
+  sourced:
+  - buffer_days
+  - commodity_import_share
+  - gdp_usd_tn
+  - monthly_re_export_usd_bn
+  judgment:
+  - asset_multiplier
+  - control
+  - fixed_cost_share
+  - geographic_risk
+  - indexation
+  - self_sufficiency
+  - volatility
+  note: sourced = 可由公式或公开口径复算；judgment = 领域判断值，无外部数据支撑。
+power_anchor:
+  reference_usd_tn: 25.5
+  note: 2022 年名义 GDP（万亿美元），基准取图中最大值（美国 25.5）
+price_shock:
+  multiple: 3.0
+  basis: 欧洲 TTF 年均价 2022 年约为 2021 年的 3 倍（峰值更高，按年均口径）

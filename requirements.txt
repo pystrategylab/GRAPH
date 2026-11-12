@@ -1,0 +1,13 @@
+# 界面（st.iframe / width="stretch" 需要 1.49+）
+streamlit>=1.49
+# 图论计算
+networkx>=3.0
+# 网络可视化
+pyvis>=0.3.2
+# LLM 结构化输出契约
+pydantic>=2.7
+google-genai>=1.0
+# 事件卡片（YAML）
+pyyaml>=6.0
+# 注 1：仿真引擎已自包含，不再需要 mesa
+# 注 2：GDELT 事件库与史料库（SQLite FTS5）均使用标准库，无需额外依赖

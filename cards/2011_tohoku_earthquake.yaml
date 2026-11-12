@@ -1,0 +1,232 @@
+key: 2011_tohoku_earthquake
+label: 2011 日本地震供应链中断
+profile: micro
+epicenter: RENESAS
+steps: 5
+step_days: 30
+time_window: 2011年3月—2011年8月
+narrative: 东日本大地震致瑞萨那珂工厂停产（全球车用 MCU 约三成份额），信越、胜高硅片同步减产，整车厂因缺芯被迫限产。
+status: verified
+version: 1
+reviewer: PHSL 史料校订
+updated_at: '2026-11-08'
+sources:
+- Renesas 2011 Q1-Q2 财报与复产公告
+- IHS iSuppli 2011 汽车半导体供应报告
+- Toyota / GM / VW 2011 年生产公告
+profiles:
+- micro
+notes: 单点断链的教科书案例：瑞萨一家停产即可让全球整车厂限产，但影响集中在 2 个季度内，库存与复产速度决定恢复曲线。
+actors:
+- id: RENESAS
+  label: 瑞萨电子
+  role: 震中
+  power: 62
+  asset_multiplier: 2.0
+  stock_days: 45
+  volatility: 0.6
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  buffer_days: 45
+  control: 30
+  gdp_usd_tn: 0.012
+- id: SHINETSU
+  label: 信越化学
+  role: 受害方
+  power: 70
+  asset_multiplier: 1.6
+  stock_days: 60
+  volatility: 0.5
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  buffer_days: 45
+  control: 30
+  gdp_usd_tn: 0.03
+- id: SUMCO
+  label: 胜高
+  role: 受害方
+  power: 58
+  asset_multiplier: 1.9
+  stock_days: 55
+  volatility: 0.55
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  buffer_days: 45
+  control: 25
+  gdp_usd_tn: 0.005
+- id: TOYOTA
+  label: 丰田
+  role: 受害方
+  power: 86
+  asset_multiplier: 2.0
+  stock_days: 25
+  volatility: 0.4
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  buffer_days: 45
+  gdp_usd_tn: 0.22
+- id: NISSAN
+  label: 日产
+  role: 受害方
+  power: 74
+  asset_multiplier: 2.3
+  stock_days: 20
+  volatility: 0.45
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  buffer_days: 45
+  gdp_usd_tn: 0.09
+- id: GM
+  label: 通用汽车
+  role: 受害方
+  power: 72
+  asset_multiplier: 2.6
+  stock_days: 18
+  volatility: 0.5
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  buffer_days: 45
+  gdp_usd_tn: 0.135
+- id: VW
+  label: 大众
+  role: 受害方
+  power: 80
+  asset_multiplier: 2.4
+  stock_days: 22
+  volatility: 0.45
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  buffer_days: 45
+  gdp_usd_tn: 0.16
+- id: BOSCH
+  label: 博世
+  role: 受害方
+  power: 66
+  asset_multiplier: 2.2
+  stock_days: 30
+  volatility: 0.45
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  buffer_days: 45
+  gdp_usd_tn: 0.06
+relations:
+- source: RENESAS
+  target: TOYOTA
+  type: supply_chain
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+- source: RENESAS
+  target: NISSAN
+  type: supply_chain
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+- source: RENESAS
+  target: GM
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: RENESAS
+  target: VW
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: RENESAS
+  target: BOSCH
+  type: supply_chain
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: SHINETSU
+  target: RENESAS
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: SUMCO
+  target: RENESAS
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: BOSCH
+  target: TOYOTA
+  type: supply_chain
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: BOSCH
+  target: VW
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - TOYOTA
+  - NISSAN
+  - GM
+  - VW
+  - BOSCH
+  beneficiaries: []
+  basis: 2011 年日本车企减产最重（丰田全球产量同比约 -9%，日产 -8%），通用因缺芯停产数周，大众受影响相对较小，一级供应商博世随整车厂波动。
+  evidence:
+  - S1
+  magnitude_gap: 企业层面缺乏同口径的产出损失数据：2011 年通用与大众销量均为正增长，与「受损排序」中的位置冲突，说明该案例的 ground_truth
+    需要复核，在复核完成前不设幅度锚点，避免用一个可疑的数去校准模型。
+indicators:
+- entity: RENESAS
+  name: 那珂工厂车用 MCU 全球份额
+  value: 0.3
+  unit: ratio
+  evidence:
+  - S1
+  confidence: medium
+- entity: TOYOTA
+  name: 2011 年全球产量同比
+  value: -9.0
+  unit: '%'
+  evidence:
+  - S1
+  confidence: medium
+calibration:
+  sourced:
+  - gdp_usd_tn
+  - stock_days
+  judgment:
+  - asset_multiplier
+  - buffer_days
+  - control
+  - volatility
+  note: sourced = 可由公式或公开口径复算；judgment = 领域判断值，无外部数据支撑。
+power_anchor:
+  reference_usd_tn: 0.22
+  note: 2010 财年营收（万亿美元），基准取图中最大值（丰田 0.22）

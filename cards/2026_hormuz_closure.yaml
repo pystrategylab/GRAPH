@@ -1,0 +1,345 @@
+key: 2026_hormuz_closure
+label: 霍尔木兹海峡关闭情景（2026）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: IRN
+steps: 6
+step_days: 30
+time_window: 情景假设：封锁 6 个月
+narrative: 假设霍尔木兹海峡通行中断半年（约 2000 万桶/日受影响，占全球石油消费约 20%），油价按年均 2.5 倍计。用伊朗作为代理震中，control
+  = 其可施加的通行阻断份额。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-11-08'
+sources:
+- IMF WEO 2023
+- BP Statistical Review 2023
+- EIA Hormuz 通行量估计
+notes: 情景卡，非史料案例：无 ground_truth，不参与回测，只给排序与幅度。假设：霍尔木兹通行中断 6 个月；油价年均 2.2 倍（无绕行约 2.5
+  倍，扣除绕行后折到 2.2）。数据口径（2023—2024 公开统计近似，置信度中等）：储备天数取「政府 + 民间可用天数」——日本 190、韩国 130、德国
+  100、中国 70、印度 66、美国 45；石油自给率——美国 0.70、中国 0.30、印度 0.14、日韩接近 0；边权按实际进口来源结构——日本约九成原油来自中东，其中沙特与阿联酋各约四成。已建模的缓解：沙特东西管道与阿联酋富查伊拉合计可绕行约
+  260 万桶/日（占通行量 13%），物理层据此把可阻断份额从 20% 折到 17.4%。出口方（伊朗、沙特、阿联酋、卡塔尔）标记为 net_exporter=1，物理断供对其不产生伤害，只保留价格通道；其余国家仍按库存天数计。未建模：绕行管道本身可能成为袭击目标；富余产能爬坡需要时间。出口方的**涨价收益未计入**——沙特、阿联酋、卡塔尔只记了按世界价格计的消费成本，出口收入端的增益没有对应项，因此它们的结果**偏悲观**。之所以不补这一项：海峡真正关闭的历史上从未发生，收益弹性没有锚点可校准，硬填一个系数只会把「拍一个数」换成「拍两个数」。敏感性：日本折损
+  2.9%、排第 4；若储备按 1973 年水平（约 30 天）则升至第 1（14.0%）——储备口径是日本排名的决定变量，不宜报确定名次。
+actors:
+- id: IRN
+  label: 伊朗
+  power: 1
+  control: 17.4
+  gdp_usd_tn: 0.4
+  asset_multiplier: 2.0
+  stock_days: 60
+  volatility: 0.6
+  strategic_intent_group: 1
+  commodity_import_share: 0.02
+  indexation: 0.3
+  evidence:
+  - S1
+  confidence: medium
+  self_sufficiency: 1.0
+  net_exporter: 1
+- id: SAU
+  label: 沙特阿拉伯
+  power: 4
+  control: 12
+  gdp_usd_tn: 1.07
+  asset_multiplier: 1.6
+  stock_days: 90
+  volatility: 0.5
+  strategic_intent_group: 1
+  commodity_import_share: 0.02
+  indexation: 0.3
+  evidence:
+  - S1
+  confidence: medium
+  self_sufficiency: 1.0
+  net_exporter: 1
+- id: UAE
+  label: 阿联酋
+  power: 2
+  control: 8
+  gdp_usd_tn: 0.5
+  asset_multiplier: 1.8
+  stock_days: 90
+  volatility: 0.5
+  strategic_intent_group: 1
+  commodity_import_share: 0.02
+  indexation: 0.3
+  evidence:
+  - S1
+  confidence: medium
+  self_sufficiency: 1.0
+  net_exporter: 1
+- id: QAT
+  label: 卡塔尔
+  power: 1
+  control: 10
+  gdp_usd_tn: 0.24
+  asset_multiplier: 1.5
+  stock_days: 60
+  volatility: 0.5
+  strategic_intent_group: 1
+  commodity_import_share: 0.01
+  indexation: 0.3
+  evidence:
+  - S1
+  confidence: medium
+  self_sufficiency: 1.0
+  net_exporter: 1
+- id: CHN
+  label: 中国
+  power: 65
+  control: 15
+  gdp_usd_tn: 17.8
+  asset_multiplier: 2.6
+  stock_days: 70
+  volatility: 0.4
+  strategic_intent_group: 2
+  commodity_import_share: 0.023
+  indexation: 0.3
+  evidence:
+  - S1
+  confidence: medium
+  self_sufficiency: 0.3
+  net_exporter: 0
+- id: JPN
+  label: 日本
+  power: 15
+  control: 10
+  gdp_usd_tn: 4.2
+  asset_multiplier: 2.2
+  stock_days: 190
+  volatility: 0.4
+  strategic_intent_group: 2
+  commodity_import_share: 0.024
+  indexation: 0.3
+  evidence:
+  - S1
+  confidence: medium
+  self_sufficiency: 0.005
+  net_exporter: 0
+- id: KOR
+  label: 韩国
+  power: 6
+  control: 8
+  gdp_usd_tn: 1.7
+  asset_multiplier: 2.4
+  stock_days: 130
+  volatility: 0.4
+  strategic_intent_group: 2
+  commodity_import_share: 0.041
+  indexation: 0.3
+  evidence:
+  - S1
+  confidence: medium
+  self_sufficiency: 0.005
+  net_exporter: 0
+- id: IND
+  label: 印度
+  power: 13
+  control: 10
+  gdp_usd_tn: 3.6
+  asset_multiplier: 2.3
+  stock_days: 66
+  volatility: 0.45
+  strategic_intent_group: 2
+  commodity_import_share: 0.041
+  indexation: 0.3
+  evidence:
+  - S1
+  confidence: medium
+  self_sufficiency: 0.14
+  net_exporter: 0
+- id: DEU
+  label: 德国
+  power: 16
+  control: 12
+  gdp_usd_tn: 4.5
+  asset_multiplier: 2.0
+  stock_days: 100
+  volatility: 0.35
+  strategic_intent_group: 3
+  commodity_import_share: 0.013
+  indexation: 0.3
+  evidence:
+  - S1
+  confidence: medium
+  self_sufficiency: 0.02
+  net_exporter: 0
+- id: USA
+  label: 美国
+  power: 100
+  control: 30
+  gdp_usd_tn: 27.4
+  asset_multiplier: 1.6
+  stock_days: 45
+  volatility: 0.3
+  strategic_intent_group: 3
+  commodity_import_share: 0.02
+  indexation: 0.3
+  evidence:
+  - S1
+  confidence: medium
+  self_sufficiency: 0.7
+  net_exporter: 0
+relations:
+- source: IRN
+  target: CHN
+  type: sanction
+  weight: 9
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: JPN
+  type: sanction
+  weight: 3
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: KOR
+  type: sanction
+  weight: 3
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: IND
+  type: sanction
+  weight: 4
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: DEU
+  type: sanction
+  weight: 2
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: USA
+  type: sanction
+  weight: 2
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: SAU
+  target: CHN
+  type: trade
+  weight: 9
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: SAU
+  target: JPN
+  type: trade
+  weight: 9
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: SAU
+  target: KOR
+  type: trade
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: SAU
+  target: IND
+  type: trade
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: SAU
+  target: USA
+  type: trade
+  weight: 4
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: SAU
+  target: DEU
+  type: trade
+  weight: 4
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: UAE
+  target: JPN
+  type: trade
+  weight: 9
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: UAE
+  target: KOR
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: UAE
+  target: CHN
+  type: trade
+  weight: 5
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: UAE
+  target: IND
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: QAT
+  target: KOR
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: QAT
+  target: JPN
+  type: trade
+  weight: 4
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: QAT
+  target: DEU
+  type: trade
+  weight: 3
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+price_shock:
+  multiple: 2.2
+  basis: 封锁半年情景：无绕行时油价可达年均 2.5 倍；扣除约 13% 的绕行产能后取 2.2 倍（价格对稀缺度的弹性略低于 1，此折减为简化假设）
+power_anchor:
+  reference_usd_tn: 27.4
+  note: 2023 年名义 GDP，基准取美国 27.4 万亿

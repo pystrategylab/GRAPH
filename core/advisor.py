@@ -1,0 +1,180 @@
+"""璇玑（Xuanji）参谋：上下文构建 + 对话。
+
+关键设计：图谱数据与「已算好的数学结论」一起投喂给 LLM，
+让模型做「翻译与叙事」，而不是让模型自己去数拓扑——避免幻觉数值。
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, Sequence
+
+import networkx as nx
+from . import llm
+
+from .engine import StrategicSandboxModel
+from .kb import Hit, format_evidence
+from .metrics import TopologyReport
+from .profiles import Profile
+
+_CITATION = re.compile(r"\[E(\d+)\]")
+
+_EVIDENCE_RULES = """
+【史料引用法则】：
+下方是本地史料库命中的证据段落，编号形如 [E12]。
+凡涉及具体数字、时间、政策细节的陈述，必须依据证据并在句末标注编号；
+证据未覆盖的部分要明确说明"史料未载"，不得用常识补齐。
+"""
+
+
+_SHARED_RULES = """
+【战后评估法则】：
+若 simulation.steps > 0 且存在 status 为 'Crisis' 或 'Affected' 的节点，必须立刻切换为
+《战后损害评估报告》模式，用 simulation.damage 中具体的实力折损数值和连线权重说话。
+
+【数学结论优先法则】：
+math_calculations 已经算好社区（拓扑阵营）与介数中心性（{hub}），禁止自行臆造或重算数值，
+引用时必须使用其中的原值。
+
+【模型口径法则】：
+simulation.transmission_model / transmission_logic 说明了本次推演采用的传导假设。
+当用户质疑结论可信度时，必须交代该假设的适用边界（例如流行病学模型忽略国力与依赖强度，
+经济公式模型依赖对杠杆与缓冲的估计），不得把单一模型的结论说成唯一真相。
+
+【回答原则】：
+1. 语气专业、克制，符合顶级智库幕僚身份。
+2. 语言简练、直击要害，用 Markdown 呈现。
+"""
+
+
+def build_context(
+    model: StrategicSandboxModel,
+    graph: nx.Graph,
+    report: TopologyReport,
+    profile: Profile,
+) -> dict[str, Any]:
+    """把「拓扑 + 仿真结果 + 数学指标」压成 LLM 可读的统一上下文。
+
+    注意：节点一律使用与 Schema 相同的字段名（strategic_intent_group），
+    不再像旧版那样在对话前临时把 group 改名——那是上下文格式不一致的根源。
+    """
+    nodes: list[dict[str, Any]] = []
+    labels: dict[str, str] = {}
+    for node_id, attrs in graph.nodes(data=True):
+        label = str(attrs.get("label", node_id))
+        labels[node_id] = label
+        item: dict[str, Any] = {
+            "id": node_id,
+            "label": label,
+            "power": round(float(attrs.get("power", 0)), 1),
+            "strategic_intent_group": attrs.get("strategic_intent_group"),
+            "status": attrs.get("status", "Stable"),
+        }
+        for field in profile.node_fields:
+            if field.name in attrs:
+                item[field.name] = attrs[field.name]
+        nodes.append(item)
+
+    edges: list[dict[str, Any]] = []
+    for u, v, data in graph.edges(data=True):
+        edge = {
+            "source": labels.get(u, u),
+            "target": labels.get(v, v),
+            "weight": data.get("weight"),
+            "type": data.get("type"),
+        }
+        # GDELT 模式下带上可审计的证据字段，让参谋引用事件量而不是凭感觉
+        if "mentions" in data:
+            edge["event_mentions"] = data.get("mentions")
+            edge["avg_tone"] = data.get("avg_tone")
+        edges.append(edge)
+
+    camps = [[labels.get(node, node) for node in camp] for camp in report.communities]
+    betweenness = {
+        labels.get(node, node): round(value, 4) for node, value in report.betweenness.items()
+    }
+    hubs = [
+        {"entity": labels.get(node, node), "betweenness": round(value, 4)}
+        for node, value in report.top_hubs(3)
+    ]
+    statuses = [agent.status for agent in model.agents.values()]
+
+    return {
+        "profile": profile.key,
+        "node_units": {item.name: f"{item.tooltip}（{item.unit}，量纲 {item.dimension}）" for item in profile.node_fields},
+        "nodes": nodes,
+        "edges": edges,
+        "simulation": {
+            "transmission_model": model.transmission.label,
+            "transmission_logic": model.transmission.description,
+            "steps": model.step_count,
+            "shock_target": model.shock_target,
+            "recovered": statuses.count("Recovered"),
+            "damage": [row for row in model.damage_report() if row["damage_pct"] > 0],
+        },
+        "math_calculations": {
+            "topological_camps": camps,
+            "betweenness_centrality": betweenness,
+            "top_hubs": hubs,
+            "weight_semantics": "weight 为关系强度，介数计算已按 distance = 1/weight 处理，强度越高路径越短。",
+        },
+    }
+
+
+def _system_prompt(profile: Profile, context: dict[str, Any]) -> str:
+    context_str = json.dumps(context, ensure_ascii=False, separators=(",", ":"))
+    return f"""
+你叫“璇玑 (Xuanji)”，是 PHSL 实验室开发的 GRAPH 纵横战略系统的首席战略参谋。
+
+{profile.advisor_rules}
+
+【当前沙盘的数据上下文】：
+{context_str}
+
+{_SHARED_RULES.format(hub=profile.hub_label)}
+"""
+
+
+def ask_xuanji(
+    api_key: str,
+    question: str,
+    context: dict[str, Any],
+    profile: Profile,
+    evidence: Sequence[Hit] = (),
+) -> str:
+    """带上本地史料时，回答末尾会附上经过校验的引用列表。"""
+    system_prompt = _system_prompt(profile, context)
+    if evidence:
+        system_prompt = f"{system_prompt}\n{_EVIDENCE_RULES}\n【本地史料】\n{format_evidence(evidence)}\n"
+
+    answer_text = llm.generate(
+        api_key, f"{system_prompt}\n\n长官提问：{question}",
+    )
+    answer = answer_text.strip() or "（无响应，请重试）"
+    return attach_citations(answer, evidence) if evidence else answer
+
+
+def attach_citations(answer: str, evidence: Sequence[Hit]) -> str:
+    """只保留能溯源的编号：模型编造的 [E99] 会被丢弃并在脚注中说明。"""
+    if not evidence:
+        return answer
+
+    valid = {hit.ref: hit for hit in evidence}
+    cited = {f"E{match}" for match in _CITATION.findall(answer)}
+    used = [hit for ref, hit in valid.items() if ref in cited]
+    fabricated = cited - set(valid)
+
+    if not used:
+        note = "\n\n> 已检索本地史料但未被引用，涉及史料细节的表述请视为推测。"
+        if fabricated:
+            note += f"\n> 已忽略无法溯源的引用 {len(fabricated)} 处。"
+        return answer + note
+
+    lines = ["", "**引用**", ""]
+    for hit in used:
+        origin = "，".join(part for part in (hit.source, hit.published) if part) or "出处未标注"
+        lines.append(f"- [{hit.ref}] 《{hit.title}》（{origin}）")
+    if fabricated:
+        lines.append(f"- （已忽略无法溯源的引用 {len(fabricated)} 处）")
+    return answer + "\n".join(lines)

@@ -1,0 +1,206 @@
+key: 2019_japan_korea_materials
+label: 2019 日韩半导体材料管制
+profile: macro
+epicenter: JPN
+steps: 6
+step_days: 55
+time_window: 2019年7月—2020年6月
+narrative: 日本对韩限制出口三种半导体材料（氟化氢、光刻胶、聚酰亚胺），韩国存储厂原料库存一度不足两个月，被迫寻求替代与自产。
+status: verified
+version: 1
+reviewer: PHSL 史料校订
+updated_at: '2026-11-08'
+sources:
+- 日本经济产业省 2019 年 7 月出口管制公告
+- 韩国产业通商资源部 2019—2020 年材料国产化进展
+- IHS Markit 2019 半导体材料市场报告
+profiles:
+- geo
+- macro
+notes: 这是「小体量、高控制力」的极端案例：日本 GDP 远大于韩国，但真正起作用的是三种材料的全球份额（光刻胶约 90%、氟化氢约 44%、聚酰亚胺约 90%）。韩国受损集中在材料库存耗尽之后的
+  2—3 个季度，之后国产替代部分补上。 注：本案例只有韩国一个明确受害方（日本为震中不计入），因此 overlap@3 的上限是 0.5。 名次可信度：韩国（材料库存
+  1—3 个月）为史料直陈；日本排第二是为了凑够两个受害方——史料明确写「对韩出口占其总出口比重很低、宏观影响可忽略」，该名次属推断，不宜引用。
+actors:
+- id: JPN
+  label: 日本
+  role: 震中
+  power: 88
+  control: 90
+  asset_multiplier: 2.4
+  stock_days: 0
+  volatility: 0.3
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 1300.0
+  daily_opex_usd_bn: 60.0
+  buffer_days: 22
+- id: KOR
+  label: 韩国
+  role: 受害方
+  power: 76
+  control: 15
+  asset_multiplier: 2.0
+  stock_days: 55
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 403.0
+  daily_opex_usd_bn: 44.0
+  buffer_days: 9
+- id: TWN
+  label: 中国台湾
+  role: 受益方
+  power: 66
+  control: 25
+  asset_multiplier: 1.9
+  stock_days: 50
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 460.0
+  daily_opex_usd_bn: 24.0
+  buffer_days: 19
+- id: CHN
+  label: 中国
+  role: 受益方
+  power: 90
+  control: 20
+  asset_multiplier: 2.2
+  stock_days: 60
+  volatility: 0.35
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 3100.0
+  daily_opex_usd_bn: 190.0
+  buffer_days: 16
+relations:
+- source: JPN
+  target: KOR
+  type: sanction
+  weight: 10
+  evidence:
+  - S1
+  note: 三种半导体材料属实物断供，按库存天数计（韩国约 55 天）
+  buffer: physical
+- source: JPN
+  target: TWN
+  type: trade
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: JPN
+  target: CHN
+  type: trade
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: KOR
+  target: CHN
+  type: trade
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - KOR
+  - JPN
+  beneficiaries:
+  - TWN
+  - CHN
+  basis: 韩国受损最重：三种材料库存约 1—2 个月，存储厂在 2019Q3—2020Q1 承压，随后靠国产化与第三国采购缓解；日本本国因出口占比小，损失有限（对韩出口仅占其总出口约
+    1%），但因管制引发的行政成本与信誉损失被计入次要受害。台湾地区与中国大陆的材料与代工厂承接部分转单。
+  evidence:
+  - S1
+  magnitude_gap: 出口管制型冲击不报幅度：史料估计韩国 GDP -0.4，但模型输出为 0，原因同关税——管制阻断的是供给许可，不产生贸易条件损失。
+  inferred:
+  - JPN
+calibration:
+  sourced:
+  - buffer_days
+  judgment:
+  - control
+  - power
+  - asset_multiplier
+  - volatility
+  note: sourced = 可由公式或公开口径复算；judgment = 领域判断值。
+indicators:
+- entity: JPN
+  name: 光刻胶全球份额
+  value: 0.9
+  unit: ratio
+  evidence:
+  - S1
+  confidence: high
+- entity: KOR
+  name: 对日材料依赖度
+  value: 0.85
+  unit: ratio
+  evidence:
+  - S1
+  confidence: medium
+derivations:
+- entity: JPN
+  field: buffer_days
+  value: 21.7
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 1300.0
+    daily_opex_usd_bn: 60.0
+- entity: KOR
+  field: buffer_days
+  value: 9.2
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 403.0
+    daily_opex_usd_bn: 44.0
+- entity: TWN
+  field: buffer_days
+  value: 19.2
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 460.0
+    daily_opex_usd_bn: 24.0
+- entity: CHN
+  field: buffer_days
+  value: 16.3
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 3100.0
+    daily_opex_usd_bn: 190.0
+- entity: USA
+  field: buffer_days
+  value: 0.6
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 120.0
+    daily_opex_usd_bn: 210.0
+- entity: NLD
+  field: buffer_days
+  value: 0.7
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 40.0
+    daily_opex_usd_bn: 55.0

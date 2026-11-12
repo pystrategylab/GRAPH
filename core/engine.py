@@ -1,0 +1,272 @@
+"""危机传导仿真引擎（自包含调度器 + 可插拔传导模型）。
+
+为什么不再依赖 Mesa：
+    原实现用 ``mesa.time.RandomActivation`` + ``mesa.space.NetworkGrid``。
+    但 Mesa 3.x 已删除 ``mesa.time`` 命名空间，而 ``NetworkGrid.get_neighbors()``
+    返回的是节点 id 而不是 Agent 对象，原代码不得不在每次 Agent 行动时 O(N) 扫描
+    ``schedule.agents`` 反查对象（三份脚本里都留着这句注释）。
+
+现在改为等价的随机激活调度：每个步长内所有 Agent 各行动一次、顺序随机，
+并显式维护 ``id -> Agent`` 索引。收益：
+    - 零第三方依赖，跨 Mesa 版本稳定；
+    - 支持 ``seed`` 复现同一场推演（决策/复盘必需）；
+    - 无反查开销，O(E) 每步。
+
+传导规则由 ``transmission.py`` 中的可插拔模型决定，本模块只负责：
+拓扑构建、激活顺序、随机源、冲击点结算、状态快照。
+"""
+
+from __future__ import annotations
+
+import random
+from typing import Any
+
+import networkx as nx
+
+from . import derive
+from . import transmission as tx
+from .profiles import Profile
+from .transmission import AFFECTED, CRISIS, RECOVERED, STABLE
+
+__all__ = [
+    "NationAgent",
+    "StrategicSandboxModel",
+    "STABLE",
+    "CRISIS",
+    "AFFECTED",
+    "RECOVERED",
+]
+
+
+class NationAgent:
+    """网络上的一个实体（国家 / 企业）。状态机由传导模型驱动。"""
+
+    def __init__(self, unique_id: str, model: "StrategicSandboxModel", power: float, attrs: dict[str, Any]):
+        self.unique_id = unique_id
+        self.model = model
+        self.power = float(power)
+        self.initial_power = float(power)
+        self.status = STABLE
+        self.infected_at: int | None = None  # 用于 SIR 恢复计时
+        self.raw = dict(attrs)  # 保留原始属性：按关系类型切换缓冲口径时要重算
+        self.derivations: dict[str, Any] = {}  # 派生字段的计算过程（buffer_days 等）
+        self.buffer_used: dict[str, Any] = {}  # 最近一次受创时实际采用的缓冲
+        self.gain = 0.0  # 替代转单带来的相对收益（0-0.5）
+        self.benefited = False
+        self.cost_penalty = 0.0  # 利润率被固定成本压缩的幅度（0-1）
+        self.margin_factor = 1.0  # 收入→利润的折算系数（固定成本占比为 0 时恒等）
+        self.price_damage = 0.0  # 贸易条件损失（占体量的比例，由价格冲击算出）
+        self.inflation_pressure = 0.0  # 二轮螺旋压力（CPI 口径，不计入 GDP 损失）
+        self.conflict_cost = 0.0  # 劳资对峙造成的额外产出损失（事件标注驱动）
+        #: 累积损害系数（1 = 未受损）。与收益分开记账，
+        #: 才能表达「一边被断供、一边接到转单」这种同时发生的现实。
+        self.damage_factor = 1.0
+        for field in model.node_fields:
+            value, derived = field.resolve(attrs)  # 有输入按公式算，否则回落声明值
+            raw = int(float(value)) if field.type == "int" else float(value)
+
+            setattr(self, field.name, raw)
+            if derived is not None:
+                self.derivations[field.name] = derived.record(unique_id, field.name)
+
+        # 未单独声明控制力时，默认「能造成多大伤害」等于「自身承受基数」
+        if not attrs.get("control"):
+            self.control = float(power)
+
+    def step(self) -> None:
+        self.model.transmission.step_node(self.model, self)
+
+
+class StrategicSandboxModel:
+    """一次推演会话的全部状态：拓扑、Agent、随机源、冲击点、传导模型。"""
+
+    def __init__(
+        self,
+        graph_data: dict[str, Any],
+        profile: Profile,
+        shock_target: str | None = None,
+        seed: int | None = None,
+        shock_damage: float = 0.7,
+        shock_once: bool = True,
+        transmission_key: str | None = None,
+        step_days: int | None = None,
+    ):
+        self.profile = profile
+        self.node_fields = profile.node_fields
+        self.transmission = tx.build(transmission_key or profile.transmission)
+        self.rng = random.Random(seed)
+        self.seed = seed
+        self.shock_damage = shock_damage
+        self.shock_once = shock_once
+        #: 震中的稀缺租金配置 {after_steps, rate}：供给冲击的价格制定者在延迟后开始获益
+        rent = graph_data.get("epicenter_rent") if isinstance(graph_data, dict) else None
+        self.epicenter_rent: dict[str, float] = dict(rent) if isinstance(rent, dict) else {}
+        #: 国力标度：有基准时 power 由 GDP 换算，幅度才有物理含义
+        anchor = graph_data.get("power_anchor") if isinstance(graph_data, dict) else None
+        self.power_anchor: dict[str, Any] = dict(anchor) if isinstance(anchor, dict) else {}
+        #: 价格冲击：{multiple, basis}——油价/气价翻几倍，决定贸易条件损失
+        price = graph_data.get("price_shock") if isinstance(graph_data, dict) else None
+        self.price_shock: dict[str, Any] = dict(price) if isinstance(price, dict) else {}
+        #: 一个仿真步长代表多少天。冲击与缓冲按同一时间尺度折算，换步长不必改公式。
+        self.step_days = int(step_days or getattr(profile, "step_days", 365))
+        self.step_count = 0
+        self._shock_applied = False
+
+        self.graph = nx.Graph()
+        self.agents: dict[str, NationAgent] = {}
+        self.initial_power: dict[str, float] = {}
+        self._neighbors: dict[str, list[str]] = {}
+
+        self._build(graph_data)
+
+        # 震中不存在时静默降级为「无冲击」，避免 KeyError 中断整页渲染
+        self.shock_target = shock_target if shock_target in self.agents else None
+        self.shock_active = self.shock_target is not None
+
+    # ---- 构建 ----
+    def _build(self, graph_data: dict[str, Any]) -> None:
+        for node in graph_data.get("nodes", []):
+            node_id = str(node.get("id") or "").strip()
+            if not node_id:
+                continue
+            attrs = {k: v for k, v in node.items() if k != "id"}
+            attrs.setdefault("label", node_id)
+            self.graph.add_node(node_id, **attrs)
+
+        for edge in graph_data.get("edges", []):
+            source, target = str(edge.get("source")), str(edge.get("target"))
+            if source not in self.graph or target not in self.graph or source == target:
+                continue  # 丢弃悬空/自环边，防止脏数据导致崩溃
+            # 透传证据字段（GDELT 的 mentions/avg_tone 等），供 tooltip 与参谋引用
+            attrs = {k: v for k, v in edge.items() if k not in ("source", "target", "weight", "type")}
+            attrs["weight"] = float(edge.get("weight", 1) or 1)
+            attrs["type"] = edge.get("type", "unknown")
+            # 极性由档案的关系类型决定：替代/竞品边传"收益"，其余传"损害"
+            attrs.setdefault("polarity", self.profile.relation_polarity(attrs["type"]))
+            if attrs["polarity"] < 0:
+                # 替代边是有方向的：source 被替代，target 承接份额
+                attrs.setdefault("beneficiary", target)
+            self.graph.add_edge(source, target, **attrs)
+
+        self._neighbors = {node_id: list(self.graph.neighbors(node_id)) for node_id in self.graph.nodes()}
+        reference = float(self.power_anchor.get("reference_usd_tn") or 0) if self.power_anchor else 0.0
+        for node_id, attrs in self.graph.nodes(data=True):
+            power = attrs.get("power", 50)
+            gdp = attrs.get("gdp_usd_tn")
+            if gdp and reference:
+                computed = derive.power_from_gdp(float(gdp), reference)
+                if computed is not None:
+                    power = computed.value
+            agent = NationAgent(node_id, self, power, attrs)
+            self.agents[node_id] = agent
+            self.initial_power[node_id] = agent.power
+
+    # ---- 查询 ----
+    def neighbors(self, node_id: str) -> list[str]:
+        return self._neighbors.get(node_id, [])
+
+    def edge_weight(self, u: str, v: str) -> float:
+        data = self.graph.get_edge_data(u, v) or {}
+        return float(data.get("weight", 1) or 1)
+
+    def edge_type(self, u: str, v: str) -> str:
+        data = self.graph.get_edge_data(u, v) or {}
+        return str(data.get("type") or "")
+
+    def buffer_override(self, u: str, v: str) -> str:
+        """边级缓冲口径覆盖（卡片里逐条关系声明）；空串表示沿用档案策略。"""
+        data = self.graph.get_edge_data(u, v) or {}
+        return str(data.get("buffer") or "")
+
+    def edge_polarity(self, u: str, v: str) -> int:
+        data = self.graph.get_edge_data(u, v) or {}
+        return int(data.get("polarity", 1) or 1)
+
+    def edge_beneficiary(self, u: str, v: str) -> str:
+        """替代边的受益方 id（边的 target）。无向图里靠这个字段保方向。"""
+        data = self.graph.get_edge_data(u, v) or {}
+        return str(data.get("beneficiary") or "")
+
+    def edge_rent(self, u: str, v: str) -> float:
+        """替代边上的价格租金传导系数（0-1）：份额之外，涨价也会让承接方获益。"""
+        data = self.graph.get_edge_data(u, v) or {}
+        return float(data.get("rent", 0) or 0)
+
+    @property
+    def model_label(self) -> str:
+        return self.transmission.label
+
+    def active_count(self) -> int:
+        """受创节点数（Crisis + Affected）。"""
+        return sum(1 for agent in self.agents.values() if agent.status in (CRISIS, AFFECTED))
+
+    # ---- 推进 ----
+    def step(self) -> None:
+        self._apply_shock()
+        self.transmission.on_step_start(self)
+        order = list(self.agents.values())
+        self.rng.shuffle(order)
+        for agent in order:
+            agent.step()
+        # 损害结算完再结算替代收益：受益方是"因别人受创而获单"，天然滞后一步
+        self.transmission.settle_benefits(self)
+        self.transmission.settle_costs(self)
+        self.transmission.settle_prices(self)
+        self.transmission.settle_politics(self)
+        self.step_count += 1
+
+    def run(self, steps: int) -> int:
+        for _ in range(max(int(steps), 0)):
+            self.step()
+        return self.step_count
+
+    def _apply_shock(self) -> None:
+        if not self.shock_active:
+            return
+        if self._shock_applied and self.shock_once:
+            return
+        self.transmission.initial_shock(self, self.agents[self.shock_target])  # type: ignore[index]
+        self._shock_applied = True
+
+    # ---- 导出 ----
+    def snapshot(self) -> nx.Graph:
+        """返回拓扑 + 当前实力的副本（原实现直接改写 self.G，导致状态难以回滚）。"""
+        graph = self.graph.copy()
+        for node_id, agent in self.agents.items():
+            graph.nodes[node_id]["power"] = agent.power
+            graph.nodes[node_id]["status"] = agent.status
+            graph.nodes[node_id]["gain_pct"] = round(agent.gain * 100, 1)
+        return graph
+
+    def damage_report(self) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for node_id, agent in self.agents.items():
+            before = self.initial_power.get(node_id, agent.power) or 0.0
+            if before <= 0:
+                continue
+            delta = (agent.power - before) / before * 100  # 负数 = 受损，正数 = 受益
+            rows.append(
+                {
+                    "id": node_id,
+                    "entity": self.graph.nodes[node_id].get("label", node_id),
+                    "power_initial": round(before, 1),
+                    "power_now": round(agent.power, 1),
+                    "status": agent.status,
+                    "delta_pct": round(delta, 1),
+                    "damage_pct": round(max(0.0, -delta), 1),
+                    # 收益单独记账：可以同时"受损 -20%、受益 +12%"
+                    "gain_pct": round(agent.gain * 100, 1),
+                    "cost_pct": round(agent.cost_penalty * 100, 1),
+                    "price_pct": round(agent.price_damage * 100, 1),
+                    "inflation_pct": round(agent.inflation_pressure * 100, 1),
+                    "conflict_pct": round(agent.conflict_cost * 100, 1),
+                    # 有量纲的总量损失：贸易条件损失 + 对峙停产损失（两者都是占体量的百分比）
+                    "gdp_loss_pct": round(
+                        (1.0 - (1.0 - agent.price_damage) * (1.0 - agent.conflict_cost)) * 100, 1
+                    ),
+                    "buffer": agent.buffer_used or None,
+                }
+            )
+        # 受损者在前（按伤害降序），受益者在后（按收益降序）
+        rows.sort(key=lambda row: (-row["damage_pct"], -row["gain_pct"]))
+        return rows

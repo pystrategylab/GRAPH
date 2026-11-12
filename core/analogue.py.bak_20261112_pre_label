@@ -1,0 +1,287 @@
+"""历史同构坐标：用「机制向量」给案例找同类，并用留一法评估它是否可信。
+
+为什么要机制向量，而不是图同构：
+    1979 石油危机与 2023 红海在拓扑上都是"一个中心 + 多个三跳受害方"的星形结构，
+    但一个是价格冲击、一个是航运中断。按形状比会把它们错配成同一类。
+    本模块只比较**模型自己的一等量**：损失来自哪条通道、余粮多厚、能否转单。
+
+坐标（全部无量纲，可直接比）：
+    price_share      贸易条件损失 / 总折损
+    conflict_share   劳资对峙损失 / 总折损
+    buffer           受损方缓冲天数的中位数（年）
+    substitute_rate  替代/竞品边占全部边的比例
+
+硬门槛：冲击类型（price / physical / access）不同不互比——这一刀能砍掉大部分错配。
+"""
+
+from __future__ import annotations
+
+import statistics
+from dataclasses import dataclass
+from typing import Iterable, Sequence
+
+from . import backtest
+from .engine import StrategicSandboxModel
+
+FEATURES = ("price_share", "conflict_share", "buffer", "substitute_rate")
+
+#: 用于评估的「现象类别」标签（人工标注，只服务留一验证，不进入产品逻辑）
+PHENOMENON = {
+    "1973_oil_crisis": "能源价格",
+    "1979_second_oil_crisis": "能源价格",
+    "2022_europe_energy": "能源价格",
+    "2011_thai_flood": "供应链断点",
+    "2011_tohoku_earthquake": "供应链断点",
+    "2021_chip_shortage": "供应链断点",
+    "2019_japan_korea_materials": "供应链断点",
+    "2018_trade_war": "贸易准入",
+    "2023_red_sea_shipping": "航运通道",
+}
+
+
+@dataclass(frozen=True)
+class Fingerprint:
+    key: str
+    label: str
+    shock_type: str
+    values: dict[str, float]
+
+    def distance(self, other: "Fingerprint", ranges: dict[str, float] | None = None) -> float:
+        """按各维极差归一化后的平均绝对差（Gower 距离）。类型不同返回 1.0。
+
+        必须按极差归一化：否则 buffer（0.07—0.42 年）会压过 price_share（0—0.19），
+        距离看起来"很近"，实际却由单一维度主导。
+        """
+        if self.shock_type != other.shock_type:
+            return 1.0
+        spans = ranges or {name: 1.0 for name in FEATURES}
+        parts = [
+            min(abs(self.values[name] - other.values[name]) / (spans.get(name) or 1.0), 1.0)
+            for name in FEATURES
+        ]
+        return sum(parts) / len(parts)
+
+
+def fingerprint(card, seed: int = 7) -> Fingerprint:
+    """跑一遍该卡片的基准情景，把损失拆成机制占比。"""
+    case = backtest.card_to_case(card)
+    model = StrategicSandboxModel(
+        case.graph,
+        card.profile,
+        shock_target=case.epicenter,
+        seed=seed,
+        step_days=case.step_days,
+    )
+    model.run(case.steps)
+    rows = [row for row in model.damage_report() if row["id"] != case.epicenter]
+
+    total = sum(row["damage_pct"] for row in rows) or 1.0
+    price_share = sum(row.get("price_pct", 0.0) for row in rows) / total
+    conflict_share = sum(row.get("conflict_pct", 0.0) for row in rows) / total
+    buffers = [
+        row["buffer"]["days"] / 365.0
+        for row in rows
+        if row.get("buffer") and row["buffer"].get("days")
+    ]
+    subs = sum(1 for rel in card.relations if rel.type in ("substitute", "competition"))
+
+    return Fingerprint(
+        key=card.key,
+        label=card.label,
+        shock_type=card.impact_kind,
+        values={
+            "price_share": round(price_share, 4),
+            "conflict_share": round(conflict_share, 4),
+            "buffer": round(statistics.median(buffers), 4) if buffers else 0.5,
+            "substitute_rate": round(subs / max(len(card.relations), 1), 4),
+        },
+    )
+
+
+def fingerprints(include_scenario: bool = True, seed: int = 7) -> list[Fingerprint]:
+    from . import cards as card_store
+
+    cards, _ = card_store.load_cards(include_draft=include_scenario)
+    return [fingerprint(card, seed=seed) for card in cards]
+
+
+#: 把连续量翻译成「条件」，用于给人看的同构/差异比对。
+#: 阈值是显式假设：改这里等于改判定口径，应当与案例集一起版本化。
+CONDITION_RULES = {
+    "price_share": (
+        "价格主导",
+        lambda v: "价格主导" if v >= 0.5 else ("价格次要" if v >= 0.1 else "价格可忽略"),
+    ),
+    "buffer": (
+        "缓冲厚度",
+        lambda v: "厚缓冲" if v >= 0.3 else ("中缓冲" if v >= 0.15 else "薄缓冲"),
+    ),
+    "substitute_rate": (
+        "替代能力",
+        lambda v: "有替代" if v >= 0.1 else "无替代",
+    ),
+    "conflict_share": (
+        "对峙成本",
+        lambda v: "有对峙" if v >= 0.01 else "无对峙",
+    ),
+}
+
+
+def conditions(fp: Fingerprint) -> dict[str, str]:
+    """把机制向量翻译成可读标签（只用于描述，不用于判同异）。"""
+    return {name: rule[1](fp.values[name]) for name, rule in CONDITION_RULES.items()}
+
+
+def feature_ranges(pool: Sequence[Fingerprint]) -> dict[str, float]:
+    """各维极差，用于归一化距离与判定阈值。"""
+    out: dict[str, float] = {}
+    for name in FEATURES:
+        values = [fp.values[name] for fp in pool]
+        span = max(values) - min(values)
+        out[name] = span if span > 1e-9 else 1.0
+    return out
+
+
+#: 同一维归一到极差后，差异小于这个比例才算「同构」。
+#: 取 0.25 是个显式约定：四分之一的极差之内视为同类，超过就算差异。
+SAME_TOLERANCE = 0.25
+
+
+def compare(
+    target: Fingerprint,
+    neighbour: Fingerprint,
+    ranges: dict[str, float] | None = None,
+) -> tuple[list[str], list[str]]:
+    """返回 (同构项, 差异项)，判定与距离用同一套归一化，保证两者不矛盾。"""
+    spans = ranges or feature_ranges([target, neighbour])
+    left, right = conditions(target), conditions(neighbour)
+    same: list[str] = []
+    diff: list[str] = []
+    for name in FEATURES:
+        unit = "年" if name == "buffer" else ""
+        span = spans.get(name) or 1.0
+        ratio = abs(target.values[name] - neighbour.values[name]) / span
+        if ratio <= SAME_TOLERANCE:
+            same.append(f"{left[name]}")
+            continue
+        if left[name] == right[name]:
+            # 标签相同但幅度差得多：说清是"同类不同强度"，避免读者以为标签打架
+            text = (
+                f"{CONDITION_RULES[name][0]}：双方都属「{left[name]}」，但强度 "
+                f"{target.values[name]:.2f}{unit} vs {neighbour.values[name]:.2f}{unit}"
+            )
+        else:
+            text = (
+                f"{CONDITION_RULES[name][0]}：本案例 {left[name]}（{target.values[name]:.2f}{unit}）"
+                f" / 对方 {right[name]}（{neighbour.values[name]:.2f}{unit}）"
+            )
+        diff.append(text)
+    return same, diff
+
+
+def analogue_for(key: str, seed: int = 7, k: int = 3) -> list[tuple[float, Fingerprint]]:
+    """给定案例（可以是情景卡），返回同类型的历史同构候选。"""
+    pool = fingerprints(include_scenario=True, seed=seed)
+    target = next((fp for fp in pool if fp.key == key), None)
+    if target is None:
+        return []
+    historical = [fp for fp in pool if fp.key in PHENOMENON]
+    same_type = [fp for fp in historical if fp.shock_type == target.shock_type]
+    return neighbours(target, same_type, k=k, ranges=feature_ranges(historical))
+
+
+def neighbours(
+    target: Fingerprint,
+    pool: Sequence[Fingerprint],
+    k: int = 3,
+    ranges: dict[str, float] | None = None,
+) -> list[tuple[float, Fingerprint]]:
+    """极差必须取自**全库**：候选集只有两个案例时，任何与目标不同的值都会被算成 1.0。"""
+    spans = ranges or feature_ranges(pool)
+    scored = [(target.distance(other, spans), other) for other in pool if other.key != target.key]
+    scored.sort(key=lambda item: item[0])
+    return scored[:k]
+
+
+def leave_one_out(seed: int = 7) -> list[dict[str, object]]:
+    """留一验证：把每个案例从库中拿掉，看机制坐标能否找回同类。
+
+    判定标准不是"相似度高低"，而是**找回的最近邻是否属于同一现象类别**。
+    这样才能被证伪——标签是人事先定的，不是模型给的。
+    """
+    pool = [fp for fp in fingerprints(include_scenario=False, seed=seed) if fp.key in PHENOMENON]
+    rows: list[dict[str, object]] = []
+    for target in pool:
+        others = [fp for fp in pool if fp.key != target.key]
+        same_type = [fp for fp in others if fp.shock_type == target.shock_type]
+        if not same_type:
+            # 硬门槛下没有候选：这不是"配错"，而是"库里没有同类"——必须单独报告
+            rows.append(
+                {
+                    "案例": target.label,
+                    "现象类别": PHENOMENON.get(target.key, "—"),
+                    "最近同构": "—（类型唯一，无候选）",
+                    "同构类别": "—",
+                    "距离": None,
+                    "命中": None,
+                }
+            )
+            continue
+        dist, neighbour = neighbours(target, same_type, k=1, ranges=feature_ranges(pool))[0]
+        rows.append(
+            {
+                "案例": target.label,
+                "现象类别": PHENOMENON.get(target.key, "—"),
+                "最近同构": neighbour.label,
+                "同构类别": PHENOMENON.get(neighbour.key, "—"),
+                "距离": round(dist, 3),
+                "命中": PHENOMENON.get(target.key) == PHENOMENON.get(neighbour.key),
+            }
+        )
+    return rows
+
+
+def accuracy(rows: Iterable[dict[str, object]]) -> float:
+    """只统计有候选的案例；"库里没有同类"不算错。"""
+    scored = [row for row in rows if row["命中"] is not None]
+    if not scored:
+        return 0.0
+    return sum(1 for row in scored if row["命中"]) / len(scored)
+
+
+def format_table(rows: Sequence[dict[str, object]]) -> str:
+    lines = ["| 案例 | 现象类别 | 最近同构 | 同构类别 | 距离 | 命中 |", "| --- | --- | --- | --- | --- | --- |"]
+    for row in rows:
+        if row["命中"] is None:
+            mark = "—"
+        else:
+            mark = "✅" if row["命中"] else "❌"
+        dist = "—" if row["距离"] is None else f"{row['距离']}"
+        lines.append(
+            f"| {row['案例']} | {row['现象类别']} | {row['最近同构']} | "
+            f"{row['同构类别']} | {dist} | {mark} |"
+        )
+    return "\n".join(lines)
+
+
+#: LLM 支路（只在有 API key 时使用）：把史料转成结构化条件，**不给结论**。
+#: 输出必须逐字段带 [E#] 引用，无引用的字段由调用方丢弃。
+CONDITION_SCHEMA = {
+    "shock_type": "price | physical | access",
+    "channel": "贸易条件 | 单点停产 | 材料管制 | 通道中断 | 关税准入",
+    "buffer_measured": "true | false（缓冲是否有实测值，还是估计值）",
+    "substitutable": "true | false（是否存在可转移的替代供给）",
+    "evidence": "每个字段对应的 [E#] 引用列表",
+}
+
+
+def condition_prompt(document: str) -> str:
+    """构造让 LLM 只做"条件标注"的提示词（结论一律由代码算）。"""
+    return (
+        "你是史料标注员，只做一件事：把下面这段史料转成结构化条件。\n"
+        "禁止给出任何相似度、排名或结论性判断。\n"
+        f"字段定义：{CONDITION_SCHEMA}\n"
+        "每个字段都必须附 [E#] 引用；无法从原文得出的字段填 null 并在 evidence 里说明。\n"
+        "只输出 JSON，不要输出解释。\n\n"
+        f"史料：\n{document}"
+    )

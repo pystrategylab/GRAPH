@@ -1,0 +1,305 @@
+key: 2011_thai_flood
+label: 2011 泰国洪灾硬盘断供
+profile: micro
+epicenter: WDC
+steps: 5
+step_days: 40
+time_window: 2011年7月—2012年1月
+narrative: 泰国大城府工业区被淹，西部数据（WD）主要硬盘厂与日本电产（NIDEC）马达厂停产，全球硬盘出货量当季下滑约三成，PC 厂商被迫涨价与推迟出货。
+status: verified
+version: 1
+reviewer: PHSL 史料校订
+updated_at: '2026-11-08'
+sources:
+- IHS iSuppli 2011 Q4 HDD 出货统计
+- Western Digital 2012 Q1 财报（泰国洪水影响说明）
+- Nidec 2011 年灾害损失公告
+profiles:
+- micro
+notes: 单点断链：WD 与 NIDEC（主轴马达全球份额约七成）同时停产，硬盘价格翻倍。史实里 PC 厂商受损取决于其硬盘库存与长约覆盖，这也是「库存天数」字段最直接的一次检验。
+  已按史料把 STX 从受损改为受益，并补 WDC→STX 替代边（竞争对手停产→承接份额）。
+actors:
+- id: WDC
+  label: 西部数据
+  role: 震中
+  power: 70
+  control: 45
+  asset_multiplier: 2.4
+  stock_days: 15
+  volatility: 0.55
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 0.9
+  daily_opex_usd_bn: 0.05
+  buffer_days: 18
+- id: NIDEC
+  label: 日本电产
+  role: 受害方
+  power: 62
+  control: 70
+  asset_multiplier: 1.9
+  stock_days: 20
+  volatility: 0.5
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 0.6
+  daily_opex_usd_bn: 0.04
+  buffer_days: 15
+- id: STX
+  label: 希捷
+  role: 受害方
+  power: 72
+  control: 35
+  asset_multiplier: 2.3
+  stock_days: 45
+  volatility: 0.5
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 1.1
+  daily_opex_usd_bn: 0.05
+  buffer_days: 22
+- id: HPQ
+  label: 惠普
+  role: 受害方
+  power: 84
+  control: 20
+  asset_multiplier: 2.2
+  stock_days: 30
+  volatility: 0.45
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 4.0
+  daily_opex_usd_bn: 0.3
+  buffer_days: 13
+- id: DELL
+  label: 戴尔
+  role: 受害方
+  power: 78
+  control: 18
+  asset_multiplier: 2.6
+  stock_days: 25
+  volatility: 0.45
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 3.0
+  daily_opex_usd_bn: 0.2
+  buffer_days: 15
+- id: LENOVO
+  label: 联想
+  role: 受害方
+  power: 74
+  control: 15
+  asset_multiplier: 2.4
+  stock_days: 35
+  volatility: 0.45
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 2.0
+  daily_opex_usd_bn: 0.15
+  buffer_days: 13
+- id: TOSHIBA
+  label: 东芝
+  role: 受害方
+  power: 66
+  control: 30
+  asset_multiplier: 2.1
+  stock_days: 40
+  volatility: 0.5
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  cash_usd_bn: 1.2
+  daily_opex_usd_bn: 0.06
+  buffer_days: 20
+relations:
+- source: WDC
+  target: HPQ
+  type: supply_chain
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+- source: WDC
+  target: DELL
+  type: supply_chain
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+- source: WDC
+  target: LENOVO
+  type: supply_chain
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: NIDEC
+  target: WDC
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: NIDEC
+  target: STX
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: NIDEC
+  target: TOSHIBA
+  type: supply_chain
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: STX
+  target: HPQ
+  type: supply_chain
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: STX
+  target: DELL
+  type: supply_chain
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: STX
+  target: LENOVO
+  type: supply_chain
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: TOSHIBA
+  target: LENOVO
+  type: supply_chain
+  weight: 5
+  evidence:
+  - S1
+  note: ''
+- source: WDC
+  target: STX
+  type: substitute
+  weight: 8
+  evidence:
+  - S1
+  note: WD 停产期间，希捷承接份额
+ground_truth:
+  ranked:
+  - NIDEC
+  - HPQ
+  - DELL
+  - LENOVO
+  beneficiaries:
+  - STX
+  basis: WD 是震中不计入排名。日本电产（马达）与 PC 厂商受损最重：2011Q4 全球硬盘出货下滑约 30%、价格翻倍，惠普与戴尔因库存低被迫推迟出货并上调售价；希捷自有产线未受淹，靠库存与涨价部分对冲；联想因库存策略较稳、受影响相对靠后。
+    希捷（STX）自有产线未受淹，凭库存与产能份额上升，是受益方而非受损方，故从受损排序中移除并列入受益名单。
+  evidence:
+  - S1
+  magnitude_gap: 供应链型冲击不报幅度：曾用 PC 出货降幅（惠普 -8、戴尔 -10、联想 -3）对账，模型给 40%，相差 4—6 倍。原因是分配层折损（谁先断货）与产出损失（少了多少货）不是同一个量，倍数不具解释力，故撤回该锚点，本案例只判方向。
+calibration:
+  sourced:
+  - buffer_days
+  judgment:
+  - control
+  - power
+  - asset_multiplier
+  - volatility
+  note: sourced = 可由公式或公开口径复算；judgment = 领域判断值。
+indicators:
+- entity: WDC
+  name: 2011Q4 全球硬盘出货环比
+  value: -30.0
+  unit: '%'
+  evidence:
+  - S1
+  confidence: medium
+- entity: NIDEC
+  name: 主轴马达全球份额
+  value: 0.7
+  unit: ratio
+  evidence:
+  - S1
+  confidence: medium
+derivations:
+- entity: WDC
+  field: buffer_days
+  value: 18.0
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 0.9
+    daily_opex_usd_bn: 0.05
+- entity: NIDEC
+  field: buffer_days
+  value: 15.0
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 0.6
+    daily_opex_usd_bn: 0.04
+- entity: STX
+  field: buffer_days
+  value: 22.0
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 1.1
+    daily_opex_usd_bn: 0.05
+- entity: HPQ
+  field: buffer_days
+  value: 13.3
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 4.0
+    daily_opex_usd_bn: 0.3
+- entity: DELL
+  field: buffer_days
+  value: 15.0
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 3.0
+    daily_opex_usd_bn: 0.2
+- entity: LENOVO
+  field: buffer_days
+  value: 13.3
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 2.0
+    daily_opex_usd_bn: 0.15
+- entity: TOSHIBA
+  field: buffer_days
+  value: 20.0
+  unit: 天
+  formula: 现金 ÷ 日均运营支出
+  basis: computed
+  inputs:
+    cash_usd_bn: 1.2
+    daily_opex_usd_bn: 0.06

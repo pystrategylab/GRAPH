@@ -1,0 +1,360 @@
+key: 2018_trade_war
+label: 2018 中美贸易战
+profile: macro
+epicenter: USA
+steps: 7
+step_days: 90
+time_window: 2018年3月—2019年12月
+narrative: 美国依据 301 条款对约 3600 亿美元中国商品加征关税，中国对等反制；全球中间品贸易与投资信心受挫，供应链开始向越南、墨西哥转移。
+status: verified
+version: 1
+reviewer: PHSL 史料校订
+updated_at: '2026-11-08'
+sources:
+- USITC 与 USTR 301 关税清单 2018—2019
+- 中国海关总署 2019 年进出口统计
+- UNCTAD Trade and Development Report 2019
+profiles:
+- geo
+- macro
+notes: 本卡用于暴露口径缺陷：关税打击的是市场准入与订单，不消耗库存，因此用「库存/外储」做缓冲会低估受损，预期方向分偏低属于已知问题而非 bug。 名次可信度：中国（对美出口依赖）为史料直陈；韩国、德国、日本、中国台湾属**供应链连带推断**，史料并未直接给出它们的受损名次，其顺序只宜作参考。
+actors:
+- id: USA
+  label: 美国
+  role: 震中
+  power: 96
+  asset_multiplier: 1.7
+  stock_days: 0
+  volatility: 0.35
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 120.0
+  monthly_import_usd_bn: 210.0
+  buffer_days: 17
+  export_markets: 20
+  export_to_shock_share: 0.08
+  geographic_risk: 0.0
+- id: CHN
+  label: 中国
+  role: 受害方
+  power: 90
+  asset_multiplier: 2.2
+  stock_days: 0
+  volatility: 0.35
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 3160.0
+  monthly_import_usd_bn: 200.0
+  buffer_days: 365
+  export_markets: 20
+  export_to_shock_share: 0.19
+  geographic_risk: 0.05
+- id: JPN
+  label: 日本
+  role: 受害方
+  power: 82
+  asset_multiplier: 1.9
+  stock_days: 0
+  volatility: 0.3
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 1270.0
+  monthly_import_usd_bn: 63.0
+  buffer_days: 365
+  export_markets: 22
+  export_to_shock_share: 0.19
+  geographic_risk: 0.0
+- id: KOR
+  label: 韩国
+  role: 受害方
+  power: 76
+  asset_multiplier: 2.0
+  stock_days: 0
+  volatility: 0.35
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 403.0
+  monthly_import_usd_bn: 44.0
+  buffer_days: 275
+  export_markets: 18
+  export_to_shock_share: 0.12
+  geographic_risk: 0.05
+- id: DEU
+  label: 德国
+  role: 受害方
+  power: 84
+  asset_multiplier: 1.8
+  stock_days: 0
+  volatility: 0.3
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 180.0
+  monthly_import_usd_bn: 105.0
+  buffer_days: 51
+  export_markets: 25
+  export_to_shock_share: 0.09
+  geographic_risk: 0.0
+- id: TWN
+  label: 中国台湾
+  role: 受害方
+  power: 66
+  asset_multiplier: 1.9
+  stock_days: 0
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 460.0
+  monthly_import_usd_bn: 24.0
+  buffer_days: 365
+  export_markets: 15
+  export_to_shock_share: 0.12
+  geographic_risk: 0.1
+- id: VNM
+  label: 越南
+  role: 受益方
+  power: 55
+  asset_multiplier: 2.4
+  stock_days: 0
+  volatility: 0.45
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 60.0
+  monthly_import_usd_bn: 20.0
+  buffer_days: 90
+  export_markets: 12
+  export_to_shock_share: 0.2
+  geographic_risk: 0.05
+- id: MEX
+  label: 墨西哥
+  role: 受益方
+  power: 62
+  asset_multiplier: 2.1
+  stock_days: 0
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 175.0
+  monthly_import_usd_bn: 38.0
+  buffer_days: 138
+  export_markets: 10
+  export_to_shock_share: 0.8
+  geographic_risk: 0.0
+relations:
+- source: USA
+  target: CHN
+  type: sanction
+  weight: 10
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: JPN
+  type: alliance
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: KOR
+  type: alliance
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: DEU
+  type: alliance
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: MEX
+  type: trade
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: VNM
+  type: trade
+  weight: 4
+  evidence:
+  - S1
+  note: ''
+- source: CHN
+  target: JPN
+  type: trade
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: CHN
+  target: KOR
+  type: trade
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: CHN
+  target: TWN
+  type: trade
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+- source: CHN
+  target: DEU
+  type: trade
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: CHN
+  target: VNM
+  type: substitute
+  weight: 6
+  evidence:
+  - S1
+  note: 越南承接中国让出的对美出口份额；同时仍依赖中国中间品，此处按净效应取替代语义
+- source: CHN
+  target: MEX
+  type: substitute
+  weight: 5
+  evidence:
+  - S1
+  note: 墨西哥承接转单与近岸外包
+ground_truth:
+  ranked:
+  - CHN
+  - KOR
+  - DEU
+  - JPN
+  - TWN
+  beneficiaries:
+  - VNM
+  - MEX
+  basis: 2019 年中国对美出口同比下滑约 -12%，韩国对华中间品出口下滑、半导体库存高企，德国汽车与机械对华销售受挫；日本因对华设备出口下滑但分散度高，台湾地区受转单支撑。
+  evidence:
+  - S1
+  magnitude_gap: 关税率冲击不报幅度：史料有估计（中国 GDP -0.5、美国 -0.2），但模型在无价格通道时输出为 0，无法对账。这不是数据缺失，是机制缺口（关税不消耗库存、不改变进口价格指数）。
+  inferred:
+  - KOR
+  - DEU
+  - JPN
+  - TWN
+indicators:
+- entity: CHN
+  name: 2019 年对美出口同比
+  value: -12.5
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+- entity: USA
+  name: 对华加征关税覆盖商品额
+  value: 3600.0
+  unit: 亿美元
+  evidence:
+  - S1
+  confidence: high
+derivations:
+- entity: USA
+  field: buffer_days
+  value: 17.1
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 120.0
+    monthly_import_usd_bn: 210.0
+- entity: CHN
+  field: buffer_days
+  value: 365.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 3160.0
+    monthly_import_usd_bn: 200.0
+- entity: JPN
+  field: buffer_days
+  value: 365.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 1270.0
+    monthly_import_usd_bn: 63.0
+- entity: KOR
+  field: buffer_days
+  value: 274.8
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 403.0
+    monthly_import_usd_bn: 44.0
+- entity: DEU
+  field: buffer_days
+  value: 51.4
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 180.0
+    monthly_import_usd_bn: 105.0
+- entity: TWN
+  field: buffer_days
+  value: 365.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 460.0
+    monthly_import_usd_bn: 24.0
+- entity: VNM
+  field: buffer_days
+  value: 90.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 60.0
+    monthly_import_usd_bn: 20.0
+- entity: MEX
+  field: buffer_days
+  value: 138.2
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 175.0
+    monthly_import_usd_bn: 38.0
+calibration:
+  sourced:
+  - buffer_days
+  - export_markets
+  - export_to_shock_share
+  judgment:
+  - asset_multiplier
+  - geographic_risk
+  - power
+  - volatility
+  note: sourced = 可由公式或公开口径复算；judgment = 领域判断值，无外部数据支撑。

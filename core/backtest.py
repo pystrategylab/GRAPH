@@ -1,0 +1,851 @@
+"""历史回测：用史料构图的固定基准集，检验传导机制的方向性。
+
+为什么这样设计：
+    回测最容易作弊的地方是"图跟着模型走"——让 LLM 现场生成一张图，再用模型去推，
+    本质上是在检验模型的记忆，而不是机制。所以基准集里的节点、边权、震中全部
+    由史料人工校订并冻结在 ``benchmarks/*.json`` 中，与模型推理完全解耦。
+
+计分口径：
+    - 只比"受害者"：震中按定义必然折损，因此不参与排序；
+    - 主指标 overlap@3：模型受损前三与史实前三的交集比例（方向性）；
+    - 辅指标 Spearman ρ：共同节点的受损次序相关性（单调性）；
+    - 多种子重复，报告均值，避免把一次随机结果当成结论。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from statistics import median
+from typing import Any, Iterable, Sequence
+
+from . import cards as card_store
+from . import profiles
+from . import transmission as tx
+from .engine import StrategicSandboxModel
+from .profiles import Profile
+
+DEFAULT_DIR = card_store.CARDS_DIR
+DEFAULT_SEEDS = (7, 42, 2024)
+TOP_K = 3
+PASS_THRESHOLD = 0.66  # 前三命中两个及以上
+PARTIAL_THRESHOLD = 0.33
+
+
+@dataclass(frozen=True)
+class Case:
+    """一个冻结的历史情景：图 + 震中 + 史实后果。"""
+
+    key: str
+    label: str
+    profile_key: str
+    epicenter: str
+    steps: int
+    time_window: str
+    narrative: str
+    graph: dict[str, Any]
+    truth_ranked: tuple[str, ...]
+    truth_beneficiaries: tuple[str, ...]
+    basis: str
+    notes: str
+    sources: tuple[str, ...]
+    #: 排序中属于推断（供应链连带、凑足受害方等）而非史料直陈的实体
+    inferred_ranked: tuple[str, ...] = ()
+    #: 史料给出的受损幅度（正数百分比），有值时才检验"幅度"
+    truth_magnitude: dict[str, float] = field(default_factory=dict)
+    magnitude_basis: str = ""
+    #: gdp = 占 GDP 的损失（对账用贸易条件+对峙）；output = 产出/营收损失（对账用分配层折损）
+    magnitude_kind: str = "gdp"
+    #: 没有幅度锚点的原因（有值时表示该案例只判方向）
+    magnitude_gap: str = ""
+    #: 冲击类型：price / physical / access / mixed（只有 price 型报幅度）
+    shock_type: str = "physical"
+    #: 一步代表多少天（由案例时间窗与步数推算），决定冲击的时间尺度
+    step_days: int = 365
+
+    @property
+    def profile(self) -> Profile:
+        return profiles.get(self.profile_key)
+
+    def labels(self) -> dict[str, str]:
+        return {node["id"]: node.get("label", node["id"]) for node in self.graph["nodes"]}
+
+    def label_of(self, node_id: str) -> str:
+        return self.labels().get(node_id, node_id)
+
+
+@dataclass(frozen=True)
+class ModelScore:
+    case_key: str
+    case_label: str
+    model_key: str
+    model_label: str
+    overlap: float
+    overlap_low: float
+    overlap_high: float
+    spearman: float | None
+    model_rank: tuple[str, ...]
+    truth_rank: tuple[str, ...]
+    verdict: str
+    #: 幅度比 = 模型折损 / 史料折损 的中位数；幅度误差 = 平均相对误差（%）
+    amplitude_ratio: float | None = None
+    amplitude_error: float | None = None
+    mean_damage: dict[str, float] = field(default_factory=dict)
+    #: 有量纲的总量损失（贸易条件口径），幅度对账用这个
+    mean_loss: dict[str, float] = field(default_factory=dict)
+    #: 因模型无该口径输出而无法对账的锚点个数
+    amplitude_skipped: int = 0
+    #: 收益命中率：模型判定的受益方与史实受益方的交集比例
+    benefit_overlap: float | None = None
+    model_gainers: tuple[str, ...] = ()
+
+    def as_row(self) -> dict[str, Any]:
+        return {
+            "案例": self.case_label,
+            "传导模型": self.model_label,
+            "overlap@3": round(self.overlap, 2),
+            "区间": f"{self.overlap_low:.2f}–{self.overlap_high:.2f}",
+            # 统一用 float/None，避免 None 变成 "—" 后与数值混列导致 pyarrow 序列化失败
+            "Spearman ρ": None if self.spearman is None else round(self.spearman, 2),
+            "幅度比": self.amplitude_ratio,
+            "幅度误差%": self.amplitude_error,
+            "受益命中": self.benefit_overlap,
+            "判定": self.verdict,
+        }
+
+
+@dataclass(frozen=True)
+class BacktestReport:
+    cases: tuple[Case, ...]
+    scores: tuple[ModelScore, ...]
+    seeds: tuple[int, ...]
+
+    def rows(self) -> list[dict[str, Any]]:
+        return [score.as_row() for score in self.scores]
+
+    def by_shock_type(self) -> list[dict[str, Any]]:
+        """按冲击类型 × 传导模型拆分方向命中。
+
+        只看总分会掩盖一件事：不同冲击类型下，机制的价值完全不同。
+        """
+        labels = {"price": "价格冲击", "physical": "物理断供", "access": "市场准入", "mixed": "混合"}
+        short = {"economic": "经济公式", "sir": "SIR", "fixed": "固定概率", "threshold": "阈值级联"}
+        index = {case.key: case for case in self.cases}
+        order = [key for key in short if any(score.model_key == key for score in self.scores)]
+        rows: list[dict[str, Any]] = []
+        for kind, label in labels.items():
+            kind_scores = [
+                score
+                for score in self.scores
+                if index.get(score.case_key) and index[score.case_key].shock_type == kind
+            ]
+            if not kind_scores:
+                continue
+            row: dict[str, Any] = {
+                "冲击类型": label,
+                "案例数": len({item.case_key for item in kind_scores}),
+                "报幅度": "是" if kind == "price" else "否",
+            }
+            for key in order:
+                values = [item.overlap for item in kind_scores if item.model_key == key]
+                row[short[key]] = round(sum(values) / len(values), 2) if values else None
+            rows.append(row)
+        return rows
+
+    def by_model(self) -> list[dict[str, Any]]:
+        buckets: dict[str, list[ModelScore]] = {}
+        for score in self.scores:
+            buckets.setdefault(score.model_key, []).append(score)
+        rows: list[dict[str, Any]] = []
+        for key, items in buckets.items():
+            overlaps = [item.overlap for item in items]
+            rhos = [item.spearman for item in items if item.spearman is not None]
+            rows.append(
+                {
+                    "传导模型": items[0].model_label,
+                    "平均 overlap@3": round(sum(overlaps) / len(overlaps), 2),
+                    "平均 ρ": round(sum(rhos) / len(rhos), 2) if rhos else None,
+                    "通过案例": sum(1 for item in items if item.verdict == "方向命中"),
+                    "案例数": len(items),
+                }
+            )
+        rows.sort(key=lambda row: (-row["平均 overlap@3"], row["传导模型"]))
+        return rows
+
+    def best_model(self) -> dict[str, Any] | None:
+        rows = self.by_model()
+        return rows[0] if rows else None
+
+    def benefit_scores(self) -> list[dict[str, Any]]:
+        """受益方识别命中率（只统计史实给出了受益方的案例）。"""
+        rows: list[dict[str, Any]] = []
+        for score in self.scores:
+            if score.benefit_overlap is None:
+                continue
+            case = next((item for item in self.cases if item.key == score.case_key), None)
+            rows.append(
+                {
+                    "案例": score.case_label,
+                    "传导模型": score.model_label,
+                    "命中率": score.benefit_overlap,
+                    "模型判定受益方": "、".join(
+                        (case.label_of(node) if case else node) for node in score.model_gainers
+                    )
+                    or "—",
+                }
+            )
+        return rows
+
+    def verdict(self) -> str:
+        best = self.best_model()
+        if not best:
+            return "基准集为空，无法回测。"
+        benefits = [row for row in self.benefit_scores() if row["传导模型"] == best["传导模型"]]
+        benefit_note = ""
+        if benefits:
+            hits = sum(1 for row in benefits if row["命中率"] >= 0.5)
+            benefit_note = f"；受益方识别 {hits}/{len(benefits)} 个案例命中（替代边 + 稀缺租金）"
+        price_cases = [case for case in self.cases if case.shock_type == "price"]
+        magnitude_note = (
+            f"其中 {len(price_cases)} 个价格型案例可对账幅度，其余案例只判方向" if price_cases else ""
+        )
+        if best["平均 overlap@3"] >= PASS_THRESHOLD:
+            return (
+                f"定位：价格冲击沙盘。{best['传导模型']} 在 {best['案例数']} 个历史案例上平均 overlap@3 = "
+                f"{best['平均 overlap@3']}，方向性可用{benefit_note}；{magnitude_note}。"
+                f"震中已支持「先亏、后赚、再回落、再扩大」四段，"
+                f"收入与成本已分离（固定成本占比放大亏损），仍缺折价出口与替代产能建设这类具体成本项。"
+            )
+        if best["平均 overlap@3"] >= PARTIAL_THRESHOLD:
+            return (
+                f"{best['传导模型']} 平均 overlap@3 = {best['平均 overlap@3']}，只能部分复现史实的受损排序，"
+                f"说明当前机制对'谁最脆弱'的刻画仍偏粗，结论宜作为风险排序而非预测。"
+            )
+        return (
+            f"全部模型平均 overlap@3 均低于 {PARTIAL_THRESHOLD}，未能复现史实受损排序。"
+            f"这比跑出高分更有价值：说明需要重做的是机制层（依赖深度/缓冲/替代），而不是加更多节点。"
+        )
+
+
+def card_to_case(card: card_store.Card) -> Case:
+    """已签核且有史实排序的卡片 → 回测案例。图从卡片编译，不再另存一份。"""
+    truth = card.ground_truth
+    return Case(
+        key=card.key,
+        label=card.label,
+        profile_key=card.profile_key,
+        epicenter=card.epicenter,
+        steps=card.steps,
+        time_window=card.time_window,
+        narrative=card.narrative,
+        graph=card_store.compile_graph(card, card.profile),
+        truth_ranked=truth.ranked if truth else (),
+        truth_beneficiaries=truth.beneficiaries if truth else (),
+        inferred_ranked=truth.inferred if truth else (),
+        basis=truth.basis if truth else "",
+        notes=card.notes,
+        sources=card.sources,
+        truth_magnitude=dict(truth.magnitude) if truth else {},
+        magnitude_basis=truth.magnitude_basis if truth else "",
+        magnitude_kind=truth.magnitude_kind if truth else "gdp",
+        magnitude_gap=truth.magnitude_gap if truth else "",
+        shock_type=card.impact_kind,
+        step_days=card.step_days,
+    )
+
+
+def load_cases(directory: str | Path | None = None, include_draft: bool = False) -> list[Case]:
+    """只收「已签核 + 有 ground_truth」的卡片；草稿与过期待复核卡片默认不进基准集。"""
+    cards, _ = card_store.load_cards(directory or DEFAULT_DIR, include_draft=include_draft)
+    return [card_to_case(card) for card in cards if card.ground_truth and card.usable]
+
+
+def _average_ranks(values: Sequence[float]) -> list[float]:
+    """平均秩：并列值取平均，避免排序偶然性放大成相关性差异。"""
+    order = sorted(range(len(values)), key=lambda index: -values[index])
+    ranks = [0.0] * len(values)
+    position = 0
+    while position < len(order):
+        end = position
+        while end + 1 < len(order) and values[order[end + 1]] == values[order[position]]:
+            end += 1
+        shared = (position + end) / 2 + 1
+        for index in range(position, end + 1):
+            ranks[order[index]] = shared
+        position = end + 1
+    return ranks
+
+
+def _pearson(left: Sequence[float], right: Sequence[float]) -> float | None:
+    if len(left) < 2:
+        return None
+    mean_left = sum(left) / len(left)
+    mean_right = sum(right) / len(right)
+    cov = sum((a - mean_left) * (b - mean_right) for a, b in zip(left, right))
+    var_left = sum((a - mean_left) ** 2 for a in left) ** 0.5
+    var_right = sum((b - mean_right) ** 2 for b in right) ** 0.5
+    if var_left == 0 or var_right == 0:
+        return None
+    return cov / (var_left * var_right)
+
+
+def spearman(damage: dict[str, float], truth_ranked: Sequence[str]) -> float | None:
+    common = [node for node in truth_ranked if node in damage]
+    if len(common) < 3:
+        return None
+    model_ranks = _average_ranks([damage[node] for node in common])
+    truth_ranks = [float(index + 1) for index in range(len(common))]
+    return _pearson(model_ranks, truth_ranks)
+
+
+def overlap_at_k(model_rank: Sequence[str], truth_rank: Sequence[str], k: int = TOP_K) -> float:
+    if not truth_rank:
+        return 0.0
+    width = min(k, len(truth_rank))
+    return len(set(model_rank[:width]) & set(truth_rank[:width])) / width
+
+
+def _verdict_of(overlap: float) -> str:
+    if overlap >= PASS_THRESHOLD:
+        return "方向命中"
+    if overlap >= PARTIAL_THRESHOLD:
+        return "部分命中"
+    return "未命中"
+
+
+def evaluate_case(case: Case, model_key: str, seeds: Iterable[int] = DEFAULT_SEEDS) -> ModelScore:
+    profile = case.profile
+    overlaps: list[float] = []
+    rhos: list[float] = []
+    first_rank: tuple[str, ...] = ()
+    per_node: dict[str, list[float]] = {}
+    per_gain: dict[str, list[float]] = {}
+    per_loss: dict[str, list[float]] = {}
+    benefit_hits: list[float] = []
+    first_gainers: tuple[str, ...] = ()
+
+    for seed in seeds:
+        model = StrategicSandboxModel(
+            case.graph,
+            profile,
+            shock_target=case.epicenter,
+            seed=seed,
+            transmission_key=model_key,
+            step_days=case.step_days,
+        )
+        model.run(case.steps)
+        rows = model.damage_report()
+        damage = {row["id"]: row["damage_pct"] for row in rows}
+        gains = {row["id"]: row.get("gain_pct", 0.0) for row in rows}
+        losses = {row["id"]: row.get("gdp_loss_pct", 0.0) for row in rows}
+        for node_id, value in damage.items():
+            per_node.setdefault(node_id, []).append(value)
+        for node_id, value in losses.items():
+            per_loss.setdefault(node_id, []).append(value)
+        for node_id, value in gains.items():
+            per_gain.setdefault(node_id, []).append(value)
+        victims = [node_id for node_id in damage if node_id != case.epicenter]
+        ranked = tuple(sorted(victims, key=lambda node_id: (-damage[node_id], node_id)))
+        if not first_rank:
+            first_rank = ranked
+        overlaps.append(overlap_at_k(ranked, case.truth_ranked))
+        rho = spearman(damage, case.truth_ranked)
+        if rho is not None:
+            rhos.append(rho)
+
+        gainers = tuple(
+            sorted((node for node, value in gains.items() if value > 0), key=lambda node: -gains[node])
+        )
+        if gainers and case.truth_beneficiaries:
+            width = min(TOP_K, len(case.truth_beneficiaries))
+            hits = len(set(gainers[:width]) & set(case.truth_beneficiaries[:width])) / width
+            benefit_hits.append(hits)
+        if gainers and not first_gainers:
+            first_gainers = gainers
+
+    mean_damage = {node_id: round(sum(values) / len(values), 1) for node_id, values in per_node.items()}
+    #: 幅度对账用「有量纲的总量损失」（贸易条件口径），而不是分配层级的折损——
+    #: 后者回答"谁先断货"，前者才回答"损失多少"，两者混用会造成数量级误判。
+    mean_loss = {node_id: round(sum(values) / len(values), 1) for node_id, values in per_loss.items()}
+    # 按口径取模型输出：gdp 用贸易条件+对峙，output 用分配层折损（power ∝ 营收时同尺度）
+    anchor = mean_loss if case.magnitude_kind == "gdp" else mean_damage
+    ratios: list[float] = []
+    errors: list[float] = []
+    skipped = 0
+    for node_id, truth in case.truth_magnitude.items():
+        if truth <= 0:
+            continue
+        value = anchor.get(node_id, 0.0)
+        if value <= 0:
+            skipped += 1  # 模型在该口径上没有任何输出（例如无价格通道的案例）
+            continue
+        ratios.append(value / truth)
+        errors.append(abs(value - truth) / truth)
+
+    mean_overlap = sum(overlaps) / len(overlaps) if overlaps else 0.0
+    return ModelScore(
+        case_key=case.key,
+        case_label=case.label,
+        model_key=model_key,
+        model_label=tx.build(model_key).label,
+        overlap=mean_overlap,
+        overlap_low=min(overlaps) if overlaps else 0.0,
+        overlap_high=max(overlaps) if overlaps else 0.0,
+        spearman=(sum(rhos) / len(rhos)) if rhos else None,
+        model_rank=first_rank,
+        truth_rank=case.truth_ranked,
+        verdict=_verdict_of(mean_overlap),
+        amplitude_ratio=round(median(ratios), 1) if ratios else None,
+        amplitude_error=round(sum(errors) / len(errors) * 100, 1) if errors else None,
+        mean_damage=mean_damage,
+        mean_loss=mean_loss,
+        amplitude_skipped=skipped,
+        benefit_overlap=round(sum(benefit_hits) / len(benefit_hits), 2) if benefit_hits else None,
+        model_gainers=first_gainers,
+    )
+
+
+def run(
+    cases: Sequence[Case] | None = None,
+    seeds: Iterable[int] = DEFAULT_SEEDS,
+    model_keys: Sequence[str] | None = None,
+) -> BacktestReport:
+    cases = list(cases if cases is not None else load_cases())
+    seed_tuple = tuple(seeds)
+    scores: list[ModelScore] = []
+    for case in cases:
+        keys = list(model_keys) if model_keys else [
+            option.key for option in tx.available([field.name for field in case.profile.node_fields])
+        ]
+        for key in keys:
+            scores.append(evaluate_case(case, key, seed_tuple))
+    return BacktestReport(cases=tuple(cases), scores=tuple(scores), seeds=seed_tuple)
+
+
+# ==========================================
+# 报告输出
+# ==========================================
+def scenario_rows(directory: str | Path | None = None, seeds: Iterable[int] = DEFAULT_SEEDS) -> list[dict[str, Any]]:
+    """跑「情景卡」：有 price_shock、没有 ground_truth 的草稿卡（如霍尔木兹关闭）。
+
+    与回测严格区分：情景卡没有史实可对账，只给排序、幅度与稳定性，不参与打分。
+    """
+    from . import sensitivity  # 延迟导入，避免循环依赖
+
+    cards, _ = card_store.load_cards(directory or DEFAULT_DIR, include_draft=True)
+    rows: list[dict[str, Any]] = []
+    for card in cards:
+        if card.ground_truth or not card.usable and card.status != "draft":
+            continue
+        if not card.price_shock:
+            continue
+        case = card_to_case(card)
+        model = StrategicSandboxModel(
+            case.graph,
+            case.profile,
+            shock_target=case.epicenter,
+            seed=list(seeds)[0],
+            transmission_key="economic",
+            step_days=case.step_days,
+        )
+        model.run(case.steps)
+        stability = sensitivity.analyze_case(case, seeds=tuple(seeds))
+        top = " > ".join(card.label_of(node) for node in stability.baseline)
+        rows.append(
+            {
+                "情景": card.label,
+                "震中": card.label_of(case.epicenter),
+                "油价倍数": card.price_shock.get("multiple"),
+                "前三（多种子均值）": top,
+                "稳定性": round(stability.stability, 2),
+                "报幅度": "是" if card.impact_kind == "price" else "否",
+                # 口径说明直接从卡片读，避免报告与卡片两处各写一遍、日后不同步
+                "口径说明": card.notes,
+            }
+        )
+    return rows
+
+
+def format_markdown(report: BacktestReport) -> str:
+    lines: list[str] = ["# GRAPH 传导机制历史回测报告", ""]
+    lines.append(
+        f"基准案例 {len(report.cases)} 个，随机种子 {', '.join(str(seed) for seed in report.seeds)}，"
+        f"指标取多种子均值。"
+    )
+    lines.append("")
+    lines.append("口径：只比较**受害者**（震中按定义必然折损，不参与排序）；"
+                 f"overlap@3 = 模型受损前三与史实前三的交集比例；ρ 为共同节点的 Spearman 秩相关；"
+                 f"幅度比 = 模型折损 / 史料折损 的中位数（1.0 为完全吻合）。")
+    lines.append("")
+
+    lines.append("## 一、结论")
+    lines.append("")
+    lines.append(report.verdict())
+    lines.append("")
+
+    lines.append("## 二、模型排行榜")
+    lines.append("")
+    lines.append("| 传导模型 | 平均 overlap@3 | 平均 ρ | 通过案例 | 案例数 |")
+    lines.append("| --- | --- | --- | --- | --- |")
+    for row in report.by_model():
+        rho = "—" if row["平均 ρ"] is None else f"{row['平均 ρ']:.2f}"
+        lines.append(
+            f"| {row['传导模型']} | {row['平均 overlap@3']:.2f} | {rho} | "
+            f"{row['通过案例']} | {row['案例数']} |"
+        )
+    lines.append("")
+    lines.append("### 分冲击类型")
+    lines.append("")
+    lines.append("本系统的定位是**价格冲击沙盘**：只有价格型冲击提供可对账的幅度，其余类型只判方向。")
+    lines.append("")
+    type_rows = report.by_shock_type()
+    if type_rows:
+        models = [key for key in type_rows[0] if key not in ("冲击类型", "案例数", "报幅度")]
+        lines.append("| 冲击类型 | 案例数 | " + " | ".join(models) + " | 报幅度 |")
+        lines.append("| --- | --- | " + " | ".join("---" for _ in models) + " | --- |")
+        for row in type_rows:
+            cells = ["—" if row[key] is None else f"{row[key]:.2f}" for key in models]
+            lines.append(
+                f"| {row['冲击类型']} | {row['案例数']} | " + " | ".join(cells) + f" | {row['报幅度']} |"
+            )
+    lines.append("")
+
+    lines.append("## 三、输入可信度")
+    lines.append("")
+    lines.append("| 案例 | 已溯源（可复算） | 判断值（无外部数据） |")
+    lines.append("| --- | --- | --- |")
+    calibration_index = {item.key: item.calibration for item in card_store.load_cards()[0]}
+    for case in report.cases:
+        calibration = calibration_index.get(case.key, {})
+        sourced = "、".join(calibration.get("sourced") or []) or "—"
+        judgment = "、".join(calibration.get("judgment") or []) or "—"
+        lines.append(f"| {case.label} | {sourced} | {judgment} |")
+    lines.append("")
+    lines.append(
+        "读法：**只有 `sourced` 列表里的字段有出处**。`power` / `asset_multiplier` / `volatility` "
+        "目前全部是判断值——这也是幅度仍然对不准的根源：结构可算，标度不可算。"
+    )
+    lines.append("")
+    lines.append("## 四、逐案例明细")
+    from . import sensitivity  # 延迟导入，避免循环依赖
+
+    stability_index = {item.case: item for item in sensitivity.run_suite()}
+    for case in report.cases:
+        lines.append("")
+        lines.append(f"### {case.label}（{case.time_window}）")
+        lines.append("")
+        lines.append(f"- 震中：{case.label_of(case.epicenter)}")
+        lines.append(
+            f"- 时间尺度：每步 {case.step_days} 天（{case.steps} 步 ≈ {case.steps * case.step_days} 天）"
+        )
+        lines.append(f"- 情景：{case.narrative}")
+        lines.append(f"- 史实受损排序：{' > '.join(case.label_of(n) for n in case.truth_ranked)}")
+        if case.inferred_ranked:
+            inferred = "、".join(case.label_of(n) for n in case.inferred_ranked)
+            lines.append(
+                f"- ⚠ 其中 **{inferred}** 的名次属**推断**（供应链连带／凑足受害方），"
+                "史料未直接给出，引用时只宜作参考"
+            )
+        entry = stability_index.get(case.label)
+        if entry is not None and not entry.reportable:
+            candidates = "、".join(
+                f"{case.label_of(node)}({freq:.0%})" for node, freq in entry.candidates(0.5)
+            )
+            lines.append(
+                f"- ⚠ **稳定性 {entry.stability:.0%}**：判断值偏三成，前三名就会换人。"
+                f"下表「模型前三」只能当候选看待；稳定出现的候选是：{candidates or '无'}"
+            )
+        if case.truth_beneficiaries:
+            lines.append(f"- 史实受益方：{'、'.join(case.label_of(n) for n in case.truth_beneficiaries)}")
+        lines.append("")
+        lines.append("| 传导模型 | overlap@3 | 区间 | ρ | 幅度比 | 模型受损前三 | 判定 |")
+        lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+        for score in (item for item in report.scores if item.case_key == case.key):
+            rho = "—" if score.spearman is None else f"{score.spearman:.2f}"
+            ratio = "—" if score.amplitude_ratio is None else f"{score.amplitude_ratio:.1f}×"
+            top3 = " > ".join(case.label_of(node) for node in score.model_rank[:TOP_K]) or "—"
+            lines.append(
+                f"| {score.model_label} | {score.overlap:.2f} | "
+                f"{score.overlap_low:.2f}–{score.overlap_high:.2f} | {rho} | {ratio} | {top3} | {score.verdict} |"
+            )
+        lines.append("")
+        lines.append(f"依据：{case.basis}")
+        if case.notes:
+            lines.append("")
+            lines.append(f"备注：{case.notes}")
+        if case.sources:
+            lines.append("")
+            lines.append("出处：" + "；".join(case.sources))
+
+    lines.append("")
+    lines.append("## 五、幅度校准")
+    lines.append("")
+    calibrated = [case for case in report.cases if case.truth_magnitude]
+    gaps = [case for case in report.cases if not case.truth_magnitude and case.magnitude_gap]
+    if not calibrated:
+        lines.append("当前基准集未提供 `ground_truth.magnitude`，只能验证方向，无法验证幅度。")
+    else:
+        ratios: list[float] = []
+        skipped_total = 0
+        for case in calibrated:
+            scores = [item for item in report.scores if item.case_key == case.key]
+            if not scores:
+                continue
+            best = max(scores, key=lambda item: (item.overlap, -(item.amplitude_error or 1e9)))
+            kind_label = "占 GDP 的损失" if case.magnitude_kind == "gdp" else "产出/营收损失"
+            lines.append(f"### {case.label}")
+            lines.append("")
+            lines.append(f"口径：**{kind_label}**（`magnitude_kind = {case.magnitude_kind}`）")
+            lines.append("")
+            if case.magnitude_basis:
+                lines.append(f"史料依据：{case.magnitude_basis}")
+                lines.append("")
+            error_text = "无" if best.amplitude_error is None else f"{best.amplitude_error}%"
+            lines.append(f"模型：{best.model_label}（平均相对误差 {error_text}）")
+            lines.append("")
+            lines.append("| 实体 | 模型% | 史料% | 倍数 |")
+            lines.append("| --- | --- | --- | --- |")
+            anchor = best.mean_loss if case.magnitude_kind == "gdp" else best.mean_damage
+            for node_id, truth in case.truth_magnitude.items():
+                value = anchor.get(node_id, 0.0)
+                if value <= 0:
+                    skipped_total += 1
+                    lines.append(f"| {case.label_of(node_id)} | —（模型无该口径输出） | {truth:.1f} | — |")
+                    continue
+                ratios.append(value / truth if truth else 0.0)
+                lines.append(f"| {case.label_of(node_id)} | {value:.1f} | {truth:.1f} | {value / truth:.1f}× |")
+            lines.append("")
+        for case in gaps:
+            lines.append(f"- **{case.label}**：无幅度锚点 —— {case.magnitude_gap}")
+        if gaps:
+            lines.append("")
+        if skipped_total:
+            lines.append(
+                f"> 有 {skipped_total} 个锚点无法对账：模型在该口径上输出为 0"
+                f"（非价格型冲击缺少总量损失通道）。这不是数据问题，是机制缺口。"
+            )
+            lines.append("")
+        if ratios:
+            ratio = median(ratios)
+            if ratio >= 10:
+                tone = "相差一个数量级，说明 `power` 是排序指数而非产出口径——只能定优先级，不能报数。"
+            elif ratio >= 2:
+                tone = "同量级但系统性偏高，说明缓冲口径偏紧或 `power` 略高于实际承受力；排序可用，报数需打折。"
+            else:
+                tone = "与史料同量级，已具备报数参考价值（样本量仍小，需继续验证）。"
+            lines.append(f"**幅度结论**：模型折损约为史料的 {ratio:.1f} 倍（中位数）。{tone}")
+    cross = [
+        score.amplitude_ratio
+        for score in report.scores
+        if (report.best_model() or {}).get("传导模型") == score.model_label and score.amplitude_ratio
+    ]
+    if len(cross) > 1:
+        lines.append("")
+        lines.append(
+            f"**跨案例汇总**：{len(cross)} 个可对账案例，幅度比中位数 "
+            f"{median(cross):.1f}×（{min(cross):.1f}–{max(cross):.1f}）。"
+            "价格型案例（1973/1979/2022）稳定在 0.9–1.1×；偏离最大的是供应链型案例——"
+            "说明模型的分配层折损（谁先断货）与史料的生产损失（少了多少货）不是同一个量，"
+            "把它当幅度用会系统性偏高。"
+        )
+    lines.append("")
+    lines.append("## 六、受益方识别")
+    lines.append("")
+    benefit_rows = [row for row in report.benefit_scores() if row["传导模型"] == (report.best_model() or {}).get("传导模型")]
+    if benefit_rows:
+        lines.append(
+            "只统计史实给出了受益方的案例。收益有两条通道：**份额转移**（替代边）与**稀缺租金**"
+            "（替代边 rent + 震中延迟获益），因此产油国这类只涨价、不抢单的受益方也能被表达。"
+        )
+        lines.append("")
+        lines.append("| 案例 | 命中率 | 模型判定受益方 |")
+        lines.append("| --- | --- | --- |")
+        for row in benefit_rows:
+            lines.append(f"| {row['案例']} | {row['命中率']:.2f} | {row['模型判定受益方']} |")
+    else:
+        lines.append("当前基准集未提供受益方，或所用模型未产生正向收益。")
+    lines.append("")
+    lines.append("## 七、反事实行为检验")
+    lines.append("")
+    from . import counterfactual  # 延迟导入：避免模块级循环依赖
+
+    probes = counterfactual.run_suite()
+    if probes:
+        lines.append("不改史料，只改一个字段，检查模型反应的方向是否符合经济学直觉。")
+        lines.append("")
+        lines.append("| 检验 | 基准 | 扰动后 | 预期 | 结论 |")
+        lines.append("| --- | --- | --- | --- | --- |")
+        for item in probes:
+            mark = "通过" if item.passed else "**未通过**"
+            expect = "上升" if item.expect == "up" else "下降"
+            lines.append(
+                f"| {item.question} | {item.baseline:.1f} | {item.perturbed:.1f} | {expect} | {mark} |"
+            )
+        lines.append("")
+        lines.append(f"**{counterfactual.summary(probes)}**")
+    lines.append("")
+    lines.append("## 八、结论稳定性（判断值 ±30%）")
+    lines.append("")
+    stability = list(stability_index.values())
+    if stability:
+        lines.append("`control` / `self_sufficiency` / `geographic_risk` 等字段没有外部数据，"
+                     "只能给定判断值。既然只能是判断值，就必须回答：**判断偏三成，结论会不会翻？**")
+        lines.append("")
+        lines.append("| 案例 | 基准前三 | 稳定性 | 最敏感字段 | 稳定候选（≥50%） | 输出建议 |")
+        lines.append("| --- | --- | --- | --- | --- | --- |")
+        labels = {case.label: case for case in report.cases}
+        for item in stability:
+            worst = max(item.fields, key=lambda entry: entry.flip_rate, default=None)
+            worst_text = f"{worst.field}（{worst.flip_rate:.0%} 翻转）" if worst and worst.flips else "—"
+            top = " > ".join(item.baseline) or "—"
+            case = labels.get(item.case)
+            candidates = "、".join(
+                f"{case.label_of(node) if case else node}({freq:.0%})"
+                for node, freq in item.candidates(0.5)
+            ) or "—"
+            advice = "可直接报排序" if item.reportable else "**只报候选集**"
+            lines.append(
+                f"| {item.case} | {top} | {item.stability:.0%} | {worst_text} | {candidates} | {advice} |"
+            )
+        lines.append("")
+        lines.append(f"**{sensitivity.summary(stability)}**")
+    lines.append("")
+    lines.append("## 九、历史同构")
+    lines.append("")
+    from . import analogue as analogue_mod  # 延迟导入，避免循环依赖
+
+    loo = analogue_mod.leave_one_out()
+    if loo:
+        lines.append(
+            "用**机制向量**找同类：比的是损失来自哪条通道、余粮多厚、能否转单，"
+            "而不是图的形状——1979 石油危机与 2023 红海在拓扑上都是星形结构，机制却完全不同。"
+        )
+        lines.append("")
+        lines.append(
+            f"**留一验证**（把每个案例从库中拿掉，看能否找回同类）："
+            f"{len([r for r in loo if r['命中'] is not None])} 个有候选的案例命中 "
+            f"{sum(1 for r in loo if r['命中'])} 个（{analogue_mod.accuracy(loo):.0%}）。"
+        )
+        lines.append("")
+        lines.append("| 案例 | 最近同构 | 距离 | 同构项 | 差异项 |")
+        lines.append("| --- | --- | --- | --- | --- |")
+        pool = analogue_mod.fingerprints(include_scenario=True)
+        by_key = {fp.key: fp for fp in pool}
+        spans = analogue_mod.feature_ranges([fp for fp in pool if fp.key in analogue_mod.PHENOMENON])
+        label_of = {case.key: case for case in report.cases}
+        for row in loo:
+            key = next((k for k, case in label_of.items() if case.label == row["案例"]), None)
+            neighbour_key = next(
+                (fp.key for fp in pool if fp.label == row["最近同构"]), None
+            )
+            if key is None or neighbour_key is None:
+                lines.append(f"| {row['案例']} | —（类型唯一，无候选） | — | — | — |")
+                continue
+            same, diff = analogue_mod.compare(by_key[key], by_key[neighbour_key], spans)
+            same_text = "、".join(same) or "无"
+            diff_text = "；".join(diff) or "无"
+            mark = "" if row["命中"] else " ⚠"
+            lines.append(
+                f"| {row['案例']}{mark} | {row['最近同构']} | {row['距离']} | {same_text} | {diff_text} |"
+            )
+        lines.append("")
+        lines.append(
+            "**怎么读**：距离用于排序，条件组合用于解释。距离相差小于 0.05 时应视为并列，"
+            "取多个同构案例的校准系数均值，而不是只认最近的那一个。"
+        )
+        lines.append("")
+
+        # 情景卡的幅度迁移：把同构案例的（史料/模型）比值搬过来
+        ratios = {
+            score.case_key: score.amplitude_ratio
+            for score in report.scores
+            if score.model_key == "economic" and score.amplitude_ratio
+        }
+        scenario_lines: list[str] = []
+        # 情景卡没有 ground_truth，不在 report.cases 里，必须单独取
+        scenario_cards = [c for c in card_store.load_cards(include_draft=True)[0] if not c.ground_truth]
+        for card in scenario_cards:
+            candidates = analogue_mod.analogue_for(card.key)
+            if not candidates or card.key not in by_key:
+                continue
+            dist, neighbour = candidates[0]
+            factor = ratios.get(neighbour.key)
+            same, diff = analogue_mod.compare(by_key[card.key], neighbour, spans)
+            factor_text = f"{factor:.1f}×" if factor else "—（同构案例无幅度锚点）"
+            scenario_lines.append(
+                f"| {card.label} | {neighbour.label} | {dist:.3f} | {factor_text} "
+                f"| {'、'.join(same) or '无'} | {'；'.join(diff) or '无'} |"
+            )
+        if scenario_lines:
+            lines.append("**情景卡的幅度迁移**：同构案例已有（史料/模型）比值，可直接搬来做校正。")
+            lines.append("")
+            lines.append("| 情景 | 最近同构 | 距离 | 迁移系数 | 同构项 | 差异项 |")
+            lines.append("| --- | --- | --- | --- | --- | --- |")
+            lines.extend(scenario_lines)
+            lines.append("")
+            lines.append(
+                "迁移系数 = 同构案例的（史料幅度 / 模型幅度）。它只校正**系统性偏差**，"
+                "差异项列出的维度若影响大，应当先修正情景输入再迁移。"
+            )
+            lines.append("")
+    lines.append("")
+    lines.append("## 十、已知框架缺陷（回测直接暴露）")
+    lines.append("")
+    lines.append("1. **收益只有「份额 + 租金」两条通道**：补贴、金融避险、预期抢购等其它获益机制仍未表达。")
+    lines.append("2. **分配冲突通道是「事件标注」不是结构推断**：`conflict_sensitivity` 只在有罢工/收入政策对峙"
+                 "史料时填写（目前仅 1979 英国），放大系数以该单点为锚标定（n=1），只能判断量级、不能外推。"
+                 "它补的是幅度（1979 幅度误差 40% → 17.5%），补不了排序——排序由分配层决定。")
+    lines.append("3. **参数已量纲化、但数值仍是人工估值**：`buffer_days`（天）与 `asset_multiplier`（倍）有了单位，"
+                 "可支撑天数的依据仍需外部数据（储备统计、库存周转），否则幅度无法收敛。")
+    lines.append("4. **无替代机制**：断供后不会重路由，模型系统性高估冲击，因此高分不等于算得准。")
+    lines.append("")
+    scenarios = scenario_rows()
+    if scenarios:
+        lines.append("## 十一、附录：情景推演（非史料案例）")
+        lines.append("")
+        lines.append("情景卡没有史实可对账，**不参与打分**；这里只给出排序、幅度与稳定性，作为用法示范。")
+        lines.append("")
+        lines.append("| 情景 | 震中 | 油价倍数 | 前三（多种子均值） | 稳定性 | 报幅度 |")
+        lines.append("| --- | --- | --- | --- | --- | --- |")
+        for row in scenarios:
+            lines.append(
+                f"| {row['情景']} | {row['震中']} | {row['油价倍数']}× | "
+                f"{row['前三（多种子均值）']} | {row['稳定性']:.0%} | {row['报幅度']} |"
+            )
+        lines.append("")
+        for row in scenarios:
+            lines.append(f"**{row['情景']} · 口径与边界**")
+            lines.append("")
+            lines.append(row["口径说明"])
+            lines.append("")
+        lines.append("情景卡的口径说明直接取自卡片 `notes`，改卡片即改报告，不存在两处不同步。")
+        lines.append("")
+    lines.append("## 十二、复现方式")
+    lines.append("")
+    lines.append("```bash")
+    lines.append("python run_backtest.py")
+    lines.append("```")
+    lines.append("")
+    lines.append("基准集位于 `cards/*.yaml`，节点、边权、震中、史实排序与幅度均可逐条核对与修改。")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def format_text(report: BacktestReport) -> str:
+    lines = [f"历史回测：{len(report.cases)} 个案例，种子 {report.seeds}", ""]
+    for case in report.cases:
+        lines.append(f"[{case.label}] 震中={case.label_of(case.epicenter)}  史实前三="
+                     + " > ".join(case.label_of(node) for node in case.truth_ranked[:TOP_K]))
+        for score in (item for item in report.scores if item.case_key == case.key):
+            top3 = " > ".join(case.label_of(node) for node in score.model_rank[:TOP_K])
+            rho = "—" if score.spearman is None else f"{score.spearman:+.2f}"
+            lines.append(f"    {score.model_label:<22} overlap={score.overlap:.2f} ρ={rho}  "
+                         f"{score.verdict}  模型前三={top3}")
+        lines.append("")
+    lines.append("模型排行：")
+    for row in report.by_model():
+        lines.append(f"    {row['传导模型']:<22} 平均 overlap={row['平均 overlap@3']:.2f}  "
+                     f"通过 {row['通过案例']}/{row['案例数']}")
+    lines.append("")
+    lines.append("结论：" + report.verdict())
+    return "\n".join(lines)

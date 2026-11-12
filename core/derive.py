@@ -1,0 +1,199 @@
+"""派生字段：把「声明值」换成「可复算的计算值」。
+
+为什么需要这一层：
+    ``buffer_days`` 之前是人工声明的分数（"缓冲 22"），既不知道 22 代表什么，
+    也无法复核。现在它由两个可观测输入算出来，并记录用了哪条公式、哪个分支：
+
+    import_cover  = 30 × 外储(十亿美元) ÷ 月度进口额(十亿美元/月)   → 天
+    cash_runway   = 现金(十亿美元) ÷ 日均运营支出(十亿美元/天)      → 天
+
+三条回落顺序（每条都写进 ``basis``，卡片里原样保存）：
+    1. 直接观测（``stock_days``，如 IEA 战略储备天数）优先；
+    2. 有输入就按公式算；
+    3. 都没有才退回卡片里声明的 ``buffer_days``，并标注为估计值。
+
+这样"22 天"永远能回答三个问题：数字从哪来、按什么公式、哪一步是估计的。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable
+
+DAYS_PER_MONTH = 30.0
+MIN_DAYS = 0.0
+MAX_DAYS = 365.0
+
+
+@dataclass(frozen=True)
+class Derived:
+    """一次派生计算的结果与过程。"""
+
+    value: float
+    unit: str
+    formula: str
+    basis: str  # observed | computed | declared
+    inputs: dict[str, Any]
+
+    def record(self, entity: str, field: str) -> dict[str, Any]:
+        return {
+            "entity": entity,
+            "field": field,
+            "value": round(self.value, 1),
+            "unit": self.unit,
+            "formula": self.formula,
+            "basis": self.basis,
+            "inputs": self.inputs,
+        }
+
+
+def _number(attrs: dict[str, Any], key: str) -> float | None:
+    raw = attrs.get(key)
+    if raw is None or raw == "":
+        return None
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return value
+
+
+def _clamp(value: float) -> float:
+    return min(max(value, MIN_DAYS), MAX_DAYS)
+
+
+def import_cover(attrs: dict[str, Any]) -> Derived | None:
+    """国家口径：外储覆盖**净进口**的天数（IMF import cover 的修正版）。
+
+    两个关键处理：
+
+    1. 不使用 ``stock_days`` —— 库存天数是物理缓冲，由 ``physical`` 负责。
+    2. 扣除**再出口**。对荷兰、新加坡、香港这类转口经济体，进口额里有一半以上
+       是"进来再出去"，用毛进口做分母会把它们的缓冲严重低估（荷兰曾被算出 36 天）。
+    """
+    reserves = _number(attrs, "reserves_usd_bn")
+    monthly = _number(attrs, "monthly_import_usd_bn")
+    if not reserves or not monthly or monthly <= 0:
+        return None
+
+    re_export = _number(attrs, "monthly_re_export_usd_bn") or 0.0
+    net = monthly - max(re_export, 0.0)
+    net = max(net, monthly * 0.1)  # 防止再出口口径过大把分母压穿
+    days = DAYS_PER_MONTH * reserves / net
+
+    if re_export > 0:
+        formula = "30 × 外储 ÷（月度进口 − 月度再出口）"
+        inputs = {
+            "reserves_usd_bn": reserves,
+            "monthly_import_usd_bn": monthly,
+            "monthly_re_export_usd_bn": re_export,
+            "net_monthly_import_usd_bn": round(net, 2),
+        }
+    else:
+        formula = "30 × 外储 ÷ 月度进口额"
+        inputs = {"reserves_usd_bn": reserves, "monthly_import_usd_bn": monthly}
+    return Derived(value=_clamp(days), unit="天", formula=formula, basis="computed", inputs=inputs)
+
+
+def cash_runway(attrs: dict[str, Any]) -> Derived | None:
+    """企业口径：现金可覆盖的运营天数（cash runway）。同样不使用 ``stock_days``。"""
+    cash = _number(attrs, "cash_usd_bn")
+    opex = _number(attrs, "daily_opex_usd_bn")
+    if cash and opex and opex > 0:
+        return Derived(
+            value=_clamp(cash / opex),  # 天 = 现金(美元) ÷ 日耗(美元/天)
+            unit="天",
+            formula="现金 ÷ 日均运营支出",
+            basis="computed",
+            inputs={"cash_usd_bn": cash, "daily_opex_usd_bn": opex},
+        )
+    return None
+
+
+#: 每个替代市场平均只能吸收原市场的一小部分（产能、认证、渠道都要时间），
+#: 因此「市场数」不能按 1:1 折算成缓冲。这个系数是显式假设，可随数据修正。
+TRANSFER_EFFICIENCY = 0.12
+
+
+def power_from_gdp(gdp: float, reference: float, unit: str = "万亿美元") -> Derived | None:
+    """把「国力指数」换成有标度的量：power = 100 × GDP ÷ 基准经济体 GDP。
+
+    这样 20% 的实力折损就等于"20% 的 GDP 当量"，才能与史料的产出/收入数据对比；
+    在此之前 power 只是排序指数，幅度无从校准。
+    """
+    if not gdp or not reference or reference <= 0:
+        return None
+    return Derived(
+        value=min(max(100.0 * gdp / reference, 1.0), 100.0),
+        unit="分（100 = 基准经济体）",
+        formula=f"100 × GDP ÷ 基准 GDP（{reference:g} {unit}）",
+        basis="computed",
+        inputs={"gdp": gdp, "reference": reference, "unit": unit},
+    )
+
+
+def market_access(attrs: dict[str, Any]) -> Derived | None:
+    """市场准入口径：被切断一个市场后，靠其他市场消化所需的天数。
+
+    适用场景是关税/禁运/准入限制——这类冲击**不消耗库存、也不动外储**，
+    用 ``physical`` 或 ``import_cover`` 都会给出"越有钱越抗打"的错误结论。
+
+    公式（显式假设，可校准）::
+
+        可转移月数 = (1 - 对冲击源出口占比) × (主要出口市场数 - 1) × 转移效率
+        缓冲天数   = 30 × 可转移月数
+    """
+    markets = _number(attrs, "export_markets")
+    shock_share = _number(attrs, "export_to_shock_share")
+    if markets is None or shock_share is None:
+        return None
+    if markets <= 1 or shock_share >= 1:
+        return None
+    months = max(1.0 - shock_share, 0.0) * (markets - 1) * TRANSFER_EFFICIENCY
+    return Derived(
+        value=_clamp(DAYS_PER_MONTH * months),
+        unit="天",
+        formula="30 × (1 - 对冲击源出口占比) × (市场数 - 1) × 转移效率",
+        basis="computed",
+        inputs={
+            "export_markets": markets,
+            "export_to_shock_share": shock_share,
+            "transfer_efficiency": TRANSFER_EFFICIENCY,
+        },
+    )
+
+
+def physical(attrs: dict[str, Any]) -> Derived | None:
+    """物理口径：库存/储备天数（直接观测）。没有观测值时返回 None，由调用方回落。"""
+    stock_days = _number(attrs, "stock_days")
+    if stock_days is not None and stock_days > 0:
+        return Derived(
+            value=_clamp(stock_days),
+            unit="天",
+            formula="库存/储备天数（直接观测）",
+            basis="observed",
+            inputs={"stock_days": stock_days},
+        )
+    return None
+
+
+FORMULAS: dict[str, Callable[[dict[str, Any]], Derived | None]] = {
+    "import_cover": import_cover,
+    "cash_runway": cash_runway,
+    "physical": physical,
+    "market_access": market_access,
+}
+
+
+def compute(kind: str, attrs: dict[str, Any]) -> Derived | None:
+    formula = FORMULAS.get(kind)
+    return formula(attrs) if formula else None
+
+
+def describe(kind: str) -> str:
+    return {
+        "import_cover": "缓冲天数 = 30 × 外汇储备 ÷ 月度进口额（金融口径）",
+        "cash_runway": "缓冲天数 = 现金 ÷ 日均运营支出（金融口径）",
+        "physical": "缓冲天数 = 库存/储备天数（直接观测；无数据时退回金融缓冲）",
+        "market_access": "缓冲天数 = 30 × (1 - 对冲击源出口占比) × (市场数 - 1) × 转移效率",
+    }.get(kind, "")

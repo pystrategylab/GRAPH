@@ -1,0 +1,11 @@
+# 密钥：绝不进版本库
+.streamlit/secrets.toml
+
+# 运行产物
+data/kb.sqlite3
+__pycache__/
+*.pyc
+
+# 一次性脚本与实验副本
+_*.py
+_cards_*/

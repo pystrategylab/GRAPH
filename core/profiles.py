@@ -1,0 +1,630 @@
+"""业务档案（Profile）：把原先三份 90% 重复的脚本收敛为配置差异。
+
+一个 Profile 描述「某一类推演业务」的全部可变部分：
+    - 节点/边字段的语义与取值范围（同时驱动 LLM Schema、侧栏编辑器、悬浮提示）
+    - 关系类型 → 颜色/虚线（驱动可视化）
+    - 传导模型（simple 固定概率 / economic 计量公式）
+    - 提示词与参谋人格
+    - 界面文案
+
+新增业务（如「产业链战争」「舆情传播」）只需新增一个 Profile，不用复制任何逻辑。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable, Literal
+
+from . import derive, prompts
+
+FieldType = Literal["int", "float"]
+
+
+@dataclass(frozen=True)
+class NodeField:
+    """节点上的扩展数值属性（power 之外的领域参数）。
+
+    参数四要素：名称、量纲（哪一类量）、单位（用哪把尺子）、取值范围。
+    量纲用简记：``1`` 表示无量纲，``T`` 表示时间，``1/T`` 表示频率/波动率。
+    没有量纲与单位的字段不允许进公式——这是避免"22 分代表 22 天还是 22%"的关键。
+    """
+
+    name: str
+    type: FieldType
+    description: str  # 给 LLM 看的语义
+    tooltip: str  # 给用户看的短标签
+    default: float
+    slider_min: float
+    slider_max: float
+    slider_step: float
+    unit: str = ""  # 单位，如 "天"、"倍"、"1/年"
+    dimension: str = ""  # 量纲简记，如 "T"、"1"、"1/T"
+    aliases: tuple[str, ...] = ()  # 旧卡片里的字段名，读取时兜底
+    derived_by: str = ""  # 派生公式名（见 derive.py），非空时优先计算而非读取
+    inputs: tuple[str, ...] = ()  # 派生所需的输入字段
+
+    def read(self, attrs: dict) -> float:
+        """按新名 → 别名 → 默认值 的顺序取值。"""
+        if self.name in attrs and attrs[self.name] is not None:
+            return attrs[self.name]
+        for alias in self.aliases:
+            if alias in attrs and attrs[alias] is not None:
+                return attrs[alias]
+        return self.default
+
+    def resolve(self, attrs: dict) -> tuple[float, derive.Derived | None]:
+        """返回 (取值, 派生记录)。有可用输入时按公式计算，否则回落声明值。"""
+        if self.derived_by:
+            computed = derive.compute(self.derived_by, attrs)
+            if computed is not None:
+                return computed.value, computed
+        return float(self.read(attrs)), None
+
+
+@dataclass(frozen=True)
+class RelationStyle:
+    """关系类型 → 视觉编码与传导极性。
+
+    ``polarity = 1``  ：损害沿边传导（依赖、对抗）。
+    ``polarity = -1`` ：**替代关系**——一方受创时，另一方因订单/份额转移而受益。
+    这是「受益方无法表达」的解法：不是给模型加好感，而是承认结构上存在替代。
+    """
+
+    key: str
+    label: str
+    color: str
+    dashes: bool | tuple[int, ...] = False
+    polarity: int = 1
+
+
+@dataclass(frozen=True)
+class Profile:
+    key: str
+    page_title: str
+    standby_title: str
+    standby_hint: str
+    collector_header: str
+    search_button: str
+    query_label: str
+    default_query: str
+
+    # —— 情报采集形态 ——
+    default_time_window: str = "最新实时"
+    has_grounding: bool = False  # 是否挂 Google Search grounding
+    supports_time_window: bool = False  # 是否提供「历史回溯」时间锚定
+    needs_financial_stub: bool = False  # 是否先抓取财报原始情报再交给 LLM 提纯
+
+    # —— 数据契约 ——
+    node_fields: tuple[NodeField, ...] = ()
+    relations: tuple[RelationStyle, ...] = ()
+    group_label: str = "阵营"
+    id_desc: str = "实体的英文简写"
+    label_desc: str = "实体的中文名称"
+    power_desc: str = "综合实力评分 (1-100)"
+    weight_desc: str = "关系权重 (1-10)"
+    intent_desc: str = "阵营分类标识（使用数字 1,2,3... 区分不同利益集团）"
+    summary_desc: str = "深度审计摘要（100-200 字）"
+
+    # —— 传导模型 ——
+    transmission: str = "economic"
+    #: 一个仿真步长代表的天数（时间尺度）。365 表示「一步 = 一年」。
+    step_days: int = 365
+    #: 关系类型 → 缓冲口径（physical 实物库存 / import_cover 外储覆盖 / cash_runway 现金跑道）
+    buffer_policy: tuple[tuple[str, str], ...] = ()
+
+    def relation_polarity(self, edge_type: str) -> int:
+        """关系类型的传导极性：1 = 传损害，-1 = 替代转单（受益）。"""
+        for style in self.relations:
+            if style.key == edge_type:
+                return style.polarity
+        return 1
+
+    def buffer_kind(self, edge_type: str) -> str:
+        """按关系类型选缓冲口径；未配置时退回该档案的默认派生口径。"""
+        for relation, kind in self.buffer_policy:
+            if relation == edge_type:
+                return kind
+        for item in self.node_fields:
+            if item.derived_by:
+                return item.derived_by
+        return "physical"
+
+    # —— 情报源 ——
+    supports_gdelt: bool = False
+    gdelt_watchlist: str = "USA,CHN,RUS,UKR,ISR,IRN,TWN,JPN,KOR,DEU,FRA,GBR,IND,SAU"
+
+    # —— 界面文案 ——
+    power_label: str = "实力评估"
+    weight_label: str = "关系强度"
+    hub_label: str = "枢纽指数"
+    audit_title: str = "📊 战略审计洞察报告"
+    chat_header: str = "🤖 璇玑 (Xuanji) 引导中枢"
+    chat_placeholder: str = "向璇玑提问..."
+    chat_welcome: str = "您好，我是璇玑 (Xuanji) 战略参谋。请下达分析指令。"
+    advisor_rules: str = ""
+    prompt_builder: Callable[["Profile", str, str, str], str] = prompts.geopolitics
+
+
+#: 权益乘数：两个档案共用的脆弱性杠杆
+_ASSET_MULTIPLIER = NodeField(
+    name="asset_multiplier",
+    type="float",
+    description="权益乘数 = 总资产/净资产（倍，1.0-6.0）。1.0 表示无负债，越高越脆弱。",
+    tooltip="权益乘数",
+    default=1.8,
+    slider_min=1.0,
+    slider_max=6.0,
+    slider_step=0.1,
+    unit="倍",
+    dimension="1",
+    aliases=("leverage",),
+)
+
+#: 年化波动率
+_VOLATILITY = NodeField(
+    name="volatility",
+    type="float",
+    description="年化波动率（1/年，0.05-1.0）。0.3 表示年化 30% 的波动。",
+    tooltip="年化波动率",
+    default=0.25,
+    slider_min=0.05,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="1/年",
+    dimension="1/T",
+)
+
+#: 储备天数：最直接的观测口径（IEA 战略储备、企业库存周转天数）
+_STOCK_DAYS = NodeField(
+    name="stock_days",
+    type="int",
+    description="可直接观测的储备/库存天数（天）。有真实数据就填，没有填 0。",
+    tooltip="储备天数（观测）",
+    default=0,
+    slider_min=0,
+    slider_max=365,
+    slider_step=5,
+    unit="天",
+    dimension="T",
+)
+
+#: 国家口径的两个输入：外储与月度进口额
+_RESERVES = NodeField(
+    name="reserves_usd_bn",
+    type="float",
+    description="外汇储备（十亿美元）。填 0 表示不采用外储口径。",
+    tooltip="外汇储备",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=4000.0,
+    slider_step=10.0,
+    unit="十亿美元",
+    dimension="USD",
+)
+
+_MONTHLY_IMPORT = NodeField(
+    name="monthly_import_usd_bn",
+    type="float",
+    description="月度进口额（十亿美元/月）。用于计算外储覆盖进口的天数。",
+    tooltip="月度进口额",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=500.0,
+    slider_step=1.0,
+    unit="十亿美元/月",
+    dimension="USD/T",
+)
+
+#: 再出口：转口经济体（荷兰、新加坡）用它把毛进口折成净进口
+_MONTHLY_RE_EXPORT = NodeField(
+    name="monthly_re_export_usd_bn",
+    type="float",
+    description="月度再出口额（十亿美元/月）。转口经济体必填，其余填 0。",
+    tooltip="月度再出口额",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=500.0,
+    slider_step=1.0,
+    unit="十亿美元/月",
+    dimension="USD/T",
+)
+
+#: 企业口径的两个输入：现金与日均运营支出
+_CASH = NodeField(
+    name="cash_usd_bn",
+    type="float",
+    description="现金及等价物（十亿美元）。填 0 表示不采用现金跑道口径。",
+    tooltip="现金",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=500.0,
+    slider_step=1.0,
+    unit="十亿美元",
+    dimension="USD",
+)
+
+_DAILY_OPEX = NodeField(
+    name="daily_opex_usd_bn",
+    type="float",
+    description="日均运营支出（十亿美元/天）。用于计算现金跑道天数。",
+    tooltip="日均运营支出",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=20.0,
+    slider_step=0.1,
+    unit="十亿美元/天",
+    dimension="USD/T",
+)
+
+
+#: 控制力：能对别人造成多大伤害（打击强度），与「体量」是两回事
+_CONTROL = NodeField(
+    name="control",
+    type="int",
+    description="控制力指数（1-100）= 100 × 该实体对关键环节的供给份额。"
+                "例如车规 MCU 占 30% 就填 30；不掌握卡口则与 power 相同。",
+    tooltip="控制力（打击强度）",
+    default=50,
+    slider_min=1,
+    slider_max=100,
+    slider_step=1,
+    unit="分（100 = 完全垄断）",
+    dimension="1",
+)
+
+#: 经济规模：用来把「国力指数」换成有标度的量（power = 100 × GDP ÷ 基准 GDP）
+_GDP = NodeField(
+    name="gdp_usd_tn",
+    type="float",
+    description="GDP 或营收规模（万亿美元）。填了这个值，power 就由它按卡片基准换算得出，不再靠印象打分。",
+    tooltip="经济规模",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=30.0,
+    slider_step=0.1,
+    unit="万亿美元",
+    dimension="USD",
+)
+
+#: 成本刚性：收入下滑但成本降不下来，价格回落后净损失会继续扩大（先赚后亏的后半段）
+_COST_RIGIDITY = NodeField(
+    name="fixed_cost_share",
+    type="float",
+    description="固定成本占比（0-1）。重资产、长协、雇佣刚性的供给方给 0.5 以上；"
+                "可在数周内停产的轻资产节点给 0。收入下滑时，固定成本降不下来，"
+                "利润率会被放大压缩——这就是「先赚后亏」的后半段。",
+    tooltip="固定成本占比",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=0.95,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+    aliases=("cost_rigidity",),
+)
+
+#: 价格通道的两个输入：进口依赖 + 指数化程度
+_COMMODITY_IMPORT_SHARE = NodeField(
+    name="commodity_import_share",
+    type="float",
+    description="该商品进口额占 GDP 的比例（0-0.2）。如 1973 年日本石油进口约占 GDP 的 1.2%，"
+                "就填 0.012。它是「价格冲击 → 贸易条件损失」的分母。",
+    tooltip="该商品进口占 GDP",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=0.2,
+    slider_step=0.002,
+    unit="ratio",
+    dimension="1",
+)
+
+_INDEXATION = NodeField(
+    name="indexation",
+    type="float",
+    description="价格指数化程度（0-1）：工资/合约随物价自动调整的比例。高通胀惯性的经济体给 0.7 以上，"
+                "浮动价格、弱工会的给 0.2 以下。它决定第一轮涨价会不会变成第二轮螺旋。",
+    tooltip="指数化程度",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+#: 净出口方：供给侧断供对它不构成"缺货"，物理通道应跳过
+_NET_EXPORTER = NodeField(
+    name="net_exporter",
+    type="int",
+    description="净出口方标记（1=净出口，0=进口方）。填 1 时物理断供不造成伤害——"
+                "出口国不存在「买不到」的问题，它只受价格影响。",
+    tooltip="净出口方",
+    default=0,
+    slider_min=0,
+    slider_max=1,
+    slider_step=1,
+    unit="0/1",
+    dimension="1",
+)
+
+#: 劳资对峙敏感度：只在**有明确史料**（罢工、收入政策对峙）时填，其余留 0
+_CONFLICT = NodeField(
+    name="conflict_sensitivity",
+    type="float",
+    description="劳资对峙强度（0-1）。只在史料明确记载罢工潮、收入政策对峙时填写"
+                "（如 1979 英国「不满之冬」给 0.95）；没有这类事件的节点必须留 0。",
+    tooltip="劳资对峙（事件标注）",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+#: 自给率：被切断环节里，自己能供给的比例（1973 年美国靠国内产油，实际受创最轻）
+_SELF_SUFFICIENCY = NodeField(
+    name="self_sufficiency",
+    type="float",
+    description="自给率（0-1）= 被切断环节中由国内供给承担的比例。"
+                "石油自给 70% 就填 0.7——进口断供只影响剩下 30%，有效缓冲被放大。",
+    tooltip="自给率",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+#: 地理邻近风险：紧邻冲突/断供区的实体，承受同等名义冲击时实际损失更大
+_GEOGRAPHIC_RISK = NodeField(
+    name="geographic_risk",
+    type="float",
+    description="地理邻近风险（0-1）。紧邻战区/断供区、承担难民与安全外溢成本的实体给 0.4 以上，"
+                "隔洋相望的给 0。它放大同等冲击的实际损失。",
+    tooltip="地理邻近风险",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+#: 市场准入类冲击（关税/禁运/准入限制）用的两个输入
+_EXPORT_MARKETS = NodeField(
+    name="export_markets",
+    type="int",
+    description="主要出口市场数量（个）。按占出口额 1% 以上的目的地计；填 0 表示不采用市场口径。",
+    tooltip="主要出口市场数",
+    default=0,
+    slider_min=0,
+    slider_max=50,
+    slider_step=1,
+    unit="个",
+    dimension="1",
+)
+
+_EXPORT_SHOCK_SHARE = NodeField(
+    name="export_to_shock_share",
+    type="float",
+    description="对冲击源的出口占比（0-1）。例如对美出口占本国总出口的 19%。",
+    tooltip="对冲击源出口占比",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.01,
+    unit="ratio",
+    dimension="1",
+)
+
+
+def _buffer_field(kind: str, inputs: tuple[str, ...], formula_text: str) -> NodeField:
+    """缓冲天数：有输入就按公式算，没有才使用声明值。"""
+    return NodeField(
+        name="buffer_days",
+        type="int",
+        description=f"战略缓冲可支撑天数（天）。优先按「{formula_text}」计算；无输入时才使用此声明值。",
+        tooltip="缓冲天数",
+        default=60,
+        slider_min=0,
+        slider_max=365,
+        slider_step=5,
+        unit="天",
+        dimension="T",
+        aliases=("inventory",),
+        derived_by=kind,
+        inputs=inputs,
+    )
+
+
+_MACRO_FIELDS: tuple[NodeField, ...] = (
+    _CONTROL,
+    _ASSET_MULTIPLIER,
+    _STOCK_DAYS,
+    _GDP,
+    _RESERVES,
+    _MONTHLY_IMPORT,
+    _MONTHLY_RE_EXPORT,
+    _EXPORT_MARKETS,
+    _EXPORT_SHOCK_SHARE,
+    _buffer_field("import_cover", ("stock_days", "reserves_usd_bn", "monthly_import_usd_bn"), "30 × 外储 ÷ 月度进口额"),
+    _VOLATILITY,
+    _GEOGRAPHIC_RISK,
+    _NET_EXPORTER,
+    _SELF_SUFFICIENCY,
+    _COMMODITY_IMPORT_SHARE,
+    _INDEXATION,
+    _CONFLICT,
+    _COST_RIGIDITY,
+)
+
+_MICRO_FIELDS: tuple[NodeField, ...] = (
+    _CONTROL,
+    _ASSET_MULTIPLIER,
+    _STOCK_DAYS,
+    _GDP,  # 企业口径填营收（万亿美元），power 由它换算
+    _CASH,
+    _DAILY_OPEX,
+    _buffer_field("cash_runway", ("stock_days", "cash_usd_bn", "daily_opex_usd_bn"), "现金 ÷ 日均运营支出"),
+    _VOLATILITY,
+    _COST_RIGIDITY,  # 企业的固定成本同样降不下来
+)
+
+_SHARED_DUAL_TRACK = """
+【双轨制阵营法则】（最高指令）：
+数据中存在两种完全不同的阵营分类，当用户问及阵营时，你必须进行对比分析：
+1. 战略意图阵营 (strategic_intent_group)：基于立场的主观阵营（面子）。
+2. 拓扑聚合阵营 (math_calculations.topological_camps)：基于连线权重算出的底层数学耦合体（里子）。
+-> 话术要求：指出反差。例如“虽然在战略意图上分属敌对阵营，但在底层拓扑网络中，由于密集的连线，
+   它们被客观地耦合在同一个拓扑阵营中，形成‘无法切割的绞肉机’结构。”
+"""
+
+GEOPOLITICS = Profile(
+    key="geo",
+    page_title="GRAPH: 纵横大战略网络推演引擎",
+    standby_title="Graph-纵横大战略推演引擎",
+    standby_hint="👈 欢迎启动纵横系统。请在左侧栏注入情报数据，以开启战略网络沙盘。",
+    collector_header="1. 📡 情报网络接入",
+    search_button="🔍 检索全网并生成图谱",
+    query_label="战略搜集指令",
+    default_query="近期中美欧在高端半导体（如光刻机、AI芯片）领域的断供与供应链重组网络",
+    default_time_window="1973年第一次石油危机期间",
+    has_grounding=True,
+    supports_time_window=True,
+    supports_gdelt=True,
+    node_fields=_MACRO_FIELDS,  # 地缘与宏观共用同一套国家口径（权益乘数 / 缓冲天数 / 波动率）
+    buffer_policy=(
+        ("sanction", "market_access"),
+        ("trade", "physical"),
+        ("alliance", "import_cover"),
+    ),
+    relations=(
+        RelationStyle("sanction", "制裁/冲突", "#FF5555", dashes=True),
+        RelationStyle("trade", "贸易/授权", "#AAAAAA", dashes=(5, 5)),
+        RelationStyle("alliance", "同盟", "#5555FF"),
+        RelationStyle("substitute", "替代/转单", "#2ECC71", dashes=(2, 4), polarity=-1),
+    ),
+    id_desc="国家或实体的英文简写，如 US, CN, EU, TSMC",
+    power_desc="根据情报估算的综合实力或影响力评分 (1-100)",
+    weight_desc="关系权重 (1-10 的整数，连接强度越深权重越高)",
+    intent_desc="阵营分类标识 (使用数字1,2,3...区分不同的利益集团)",
+    summary_desc="关于为何如此划分阵营、核心咽喉节点是谁，以及网络脆弱性的深度战略审计摘要（100-200字）",
+    transmission="economic",
+    power_label="实力评估",
+    hub_label="枢纽指数",
+    chat_welcome="您好，我是璇玑 (Xuanji) 战略参谋。有什么关于当前推演沙盘、算法或者节点策略的问题，都可以问我。",
+    chat_placeholder="向璇玑提问，例如：'分析当前拓扑阵营的脆弱性' 或 '什么是介数中心性？'",
+    advisor_rules=f"""
+你是 PHSL 实验室 GRAPH 纵横战略系统的首席战略参谋，语气极其专业、冷酷，符合顶级防务智库幕僚身份。
+{_SHARED_DUAL_TRACK}
+【概念解析映射法则】：
+用户询问纯理论概念（如“介数中心性”“社区划分”“仿真推演”等）时：
+1. 不要背诵百科，必须用极具战略高度的语言解释其本质（可融入《孙子兵法》等东方哲学）。
+2. 必须绑定当前沙盘数据举例，例如点出介数中心性最高的节点相当于《孙子兵法》中的“衢地”，
+   一旦断裂将导致网络坍塌。
+""",
+    prompt_builder=prompts.geopolitics,
+)
+
+
+MACRO = Profile(
+    key="macro",
+    page_title="GRAPH: 纵横大战略推演引擎 (宏观版)",
+    standby_title="Graph-纵横大战略推演引擎",
+    standby_hint="👈 欢迎启动纵横系统。请在左侧栏注入情报数据，以开启战略网络沙盘。",
+    collector_header="1. 📡 宏观战略雷达",
+    search_button="🔍 穿越并生成战略图谱",
+    query_label="大战略搜集指令",
+    default_query="近期中美欧在高端半导体（如光刻机、AI芯片）领域的断供与生态重组",
+    default_time_window="1973年第一次石油危机",
+    supports_time_window=True,
+    supports_gdelt=True,
+    node_fields=_MACRO_FIELDS,
+    buffer_policy=(
+        ("sanction", "market_access"),
+        ("trade", "physical"),
+        ("alliance", "import_cover"),
+    ),
+    relations=(
+        RelationStyle("sanction", "制裁/脱钩", "#FF5555", dashes=True),
+        RelationStyle("trade", "贸易/授权", "#AAAAAA", dashes=(5, 5)),
+        RelationStyle("alliance", "战略同盟", "#5555FF"),
+        RelationStyle("substitute", "替代/转单", "#2ECC71", dashes=(2, 4), polarity=-1),
+    ),
+    id_desc="国家或实体的英文简写，如 US, CN, EU, TSMC",
+    power_desc="P: 综合国力/技术垄断实力评分 (1-100之间)",
+    weight_desc="ssc_d: 战略依赖深度/连线强度 (1-10)",
+    intent_desc="战略意图阵营: 基于宏观政治立场划分(1,2,3...)",
+    summary_desc="深度战略审计摘要。重点说明战略意图阵营的划分逻辑，以及寻找出的核心衢地节点(卡脖子处)。",
+    transmission="economic",
+    power_label="综合国力 (P)",
+    hub_label="衢地指数",
+    chat_welcome="长官，我是璇玑。当前的宏观拓扑沙盘已加载完毕。请下达战略推演指令。",
+    chat_placeholder="向璇玑提问...",
+    advisor_rules=f"""
+你是 PHSL 开发的 GRAPH 纵横大战略引擎的首席防务参谋，语气专业、冷酷。
+{_SHARED_DUAL_TRACK}
+【概念解析映射法则】：
+解答“介数中心性”“衢地节点”“传导效率”等概念时，必须引用《孙子兵法·九地篇》解释其战略枢纽意义，
+并结合当前沙盘数据举例。
+""",
+    prompt_builder=prompts.macro,
+)
+
+
+MICRO = Profile(
+    key="micro",
+    page_title="GRAPH: 纵横大战略推演引擎 (B2B 企业版)",
+    standby_title="Graph-商业拓扑与结构风险审计引擎",
+    standby_hint="👈 欢迎启动纵横系统商业版。请在左侧栏输入上市公司代码，以开启供应链网络排雷。",
+    collector_header="1. 📡 商业情报接入",
+    search_button="🔍 链接财报库并提取图谱",
+    query_label="输入目标上市公司代码或简称",
+    default_query="宁德时代 (CATL)",
+    needs_financial_stub=True,
+    node_fields=_MICRO_FIELDS,
+    buffer_policy=(
+        ("supply_chain", "physical"),
+        ("tech_license", "physical"),
+        ("capital_flow", "cash_runway"),
+        ("competition", "cash_runway"),
+    ),
+    relations=(
+        RelationStyle("supply_chain", "供应链", "#2ECC71"),
+        RelationStyle("capital_flow", "资金/股权", "#F1C40F", dashes=(10, 5)),
+        RelationStyle("tech_license", "技术授权", "#9B59B6", dashes=(2, 2)),
+        RelationStyle("competition", "竞品", "#FF5555", dashes=True, polarity=-1),
+        RelationStyle("substitute", "替代/转单", "#2ECC71", dashes=(2, 4), polarity=-1),
+    ),
+    id_desc="企业代码或英文简写，如 AAPL, TSMC, CATL",
+    label_desc="企业中文名称",
+    power_desc="P: 综合实力/市值体量评估 (1-100)",
+    weight_desc="ssc_d: 供应链/营收依赖深度 (1-10，10代表单一客户绝对依赖)",
+    intent_desc="生态位阵营: 如 1(甲方/品牌), 2(代工/核心供应商), 3(竞品)",
+    summary_desc="财报与供应链脆弱性摘要。重点指出介数最高的衢地节点，以及杠杆率异常的风险点。",
+    transmission="economic",
+    power_label="市值体量 (P)",
+    hub_label="衢地指数",
+    audit_title="📊 战略审计洞察报告",
+    chat_header="🤖 璇玑 (Xuanji) 引导中枢",
+    chat_welcome="我是璇玑。请输入目标公司，我将完成供应链排雷与结构风险审计。",
+    chat_placeholder="向璇玑提问，例如：'分析当前供应链的脆弱性' 或 '什么是衢地节点？'",
+    advisor_rules=f"""
+你是 PHSL 实验室 GRAPH 纵横战略系统的首席战略参谋（商业版），语气极其专业、冷酷，符合顶级商业智库幕僚身份。
+{_SHARED_DUAL_TRACK}
+【概念解析映射法则】：
+用户询问“介数中心性”“衢地节点”“传导效率”“社区划分”等概念时：
+1. 必须用极具战略高度的语言解释其本质；遇到“介数中心性/衢地节点”必须引用《孙子兵法·九地篇》。
+2. 必须绑定当前沙盘数据举例，点出衢地指数最高的节点被切断后的级联坍塌路径。
+""",
+    prompt_builder=prompts.micro,
+)
+
+
+PROFILES: dict[str, Profile] = {p.key: p for p in (GEOPOLITICS, MACRO, MICRO)}
+
+
+def get(key: str) -> Profile:
+    return PROFILES[key]

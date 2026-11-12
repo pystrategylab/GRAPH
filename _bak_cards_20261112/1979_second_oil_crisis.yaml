@@ -1,0 +1,410 @@
+key: 1979_second_oil_crisis
+label: 1979 第二次石油危机
+profile: macro
+epicenter: IRN
+steps: 6
+step_days: 125
+time_window: 1978年11月—1980年12月
+narrative: 伊朗革命导致其石油出口中断，油价由 13 美元/桶升至 34 美元/桶；1980 年两伊战争爆发造成二次冲击，工业国陷入滞胀。
+status: verified
+version: 1
+reviewer: PHSL 史料校订
+updated_at: '2026-11-08'
+sources:
+- OECD Economic Outlook 1980—1981
+- IEA Oil Market Report 1980
+- D. Yergin, The Prize (1991), 第 33—35 章
+profiles:
+- geo
+- macro
+notes: 与 1973 的差别在于：日本已完成节能改造且日元升值，抗冲击能力明显提升，因此史实排序里日本最轻、南欧最重。幅度数据（CPI 与产出混杂）不足，本卡只提供方向。
+actors:
+- id: IRN
+  label: 伊朗
+  role: 震中
+  power: 58
+  asset_multiplier: 1.1
+  stock_days: 0
+  volatility: 0.7
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 12.0
+  monthly_import_usd_bn: 1.2
+  buffer_days: 300
+  geographic_risk: 0.0
+  control: 25
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.35
+  commodity_import_share: 0.0
+  indexation: 0.0
+  conflict_sensitivity: 0.0
+- id: SAU
+  label: 沙特阿拉伯
+  role: 施压方
+  power: 62
+  asset_multiplier: 1.0
+  stock_days: 0
+  volatility: 0.6
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 30.0
+  monthly_import_usd_bn: 1.5
+  buffer_days: 365
+  geographic_risk: 0.0
+  control: 30
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.3
+  commodity_import_share: 0.0
+  indexation: 0.0
+  conflict_sensitivity: 0.0
+- id: USA
+  label: 美国
+  role: 受害方
+  power: 96
+  asset_multiplier: 1.6
+  stock_days: 0
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 19.0
+  monthly_import_usd_bn: 17.7
+  buffer_days: 32
+  geographic_risk: 0.0
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.018
+  indexation: 0.4
+  conflict_sensitivity: 0.0
+- id: JPN
+  label: 日本
+  role: 受害方
+  power: 84
+  asset_multiplier: 2.4
+  stock_days: 0
+  volatility: 0.45
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 21.0
+  monthly_import_usd_bn: 9.2
+  buffer_days: 68
+  geographic_risk: 0.0
+  self_sufficiency: 0.005
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.016
+  indexation: 0.5
+  conflict_sensitivity: 0.0
+- id: DEU
+  label: 西德
+  role: 受害方
+  power: 84
+  asset_multiplier: 2.1
+  stock_days: 0
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 52.0
+  monthly_import_usd_bn: 13.3
+  buffer_days: 117
+  geographic_risk: 0.05
+  self_sufficiency: 0.03
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.012
+  indexation: 0.4
+  conflict_sensitivity: 0.0
+- id: FRA
+  label: 法国
+  role: 受害方
+  power: 76
+  asset_multiplier: 2.3
+  stock_days: 0
+  volatility: 0.45
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 20.0
+  monthly_import_usd_bn: 7.0
+  buffer_days: 86
+  geographic_risk: 0.05
+  self_sufficiency: 0.02
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.012
+  indexation: 0.6
+  conflict_sensitivity: 0.0
+- id: ITA
+  label: 意大利
+  role: 受害方
+  power: 68
+  asset_multiplier: 2.6
+  stock_days: 0
+  volatility: 0.55
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 14.0
+  monthly_import_usd_bn: 5.5
+  buffer_days: 76
+  geographic_risk: 0.05
+  self_sufficiency: 0.01
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.015
+  indexation: 0.9
+  conflict_sensitivity: 0.0
+- id: GBR
+  label: 英国
+  role: 受害方
+  power: 74
+  asset_multiplier: 2.4
+  stock_days: 0
+  volatility: 0.5
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 18.0
+  monthly_import_usd_bn: 6.0
+  buffer_days: 90
+  geographic_risk: 0.05
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.0
+  commodity_import_share: 0.011
+  indexation: 0.8
+  conflict_sensitivity: 0.95
+relations:
+- source: IRN
+  target: JPN
+  type: trade
+  weight: 10
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: ITA
+  type: trade
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: DEU
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: FRA
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: GBR
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: USA
+  type: sanction
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+  buffer: physical
+- source: SAU
+  target: JPN
+  type: trade
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+- source: SAU
+  target: USA
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: SAU
+  target: DEU
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: DEU
+  type: alliance
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: JPN
+  type: alliance
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: IRN
+  target: SAU
+  type: substitute
+  weight: 6
+  rent: 0.35
+  evidence:
+  - S1
+  note: 沙特填补伊朗缺口并享受高价
+ground_truth:
+  ranked:
+  - ITA
+  - GBR
+  - USA
+  - FRA
+  - DEU
+  - JPN
+  beneficiaries:
+  - SAU
+  - IRN
+  basis: 1980 年 CPI：意大利 21.2%、英国 18.0%、美国 13.5%、法国 13.6%、西德 5.4%、日本 7.8%；叠加 1980—1982
+    衰退与失业，南欧与英国受损最久；日本凭节能与日元升值受创最轻。
+  evidence:
+  - S1
+  magnitude:
+    GBR: 6.8
+    USA: 3.5
+    ITA: 1.8
+  magnitude_basis: 1980 年工业生产指数同比降幅（%，取绝对值，置信度中等）：英国 -6.8、美国 -3.5、意大利 -1.8。日本 1980
+    年工业产出为正增长、西德降幅不足 1%，均不列为受损锚点，因此本案例的幅度只覆盖三个明确下滑的经济体。
+  magnitude_kind: gdp
+indicators:
+- entity: IRN
+  name: 原油出口中断后油价涨幅
+  value: 2.6
+  unit: 倍
+  evidence:
+  - S1
+  confidence: high
+- entity: JPN
+  name: 1980 年 CPI 同比
+  value: 7.8
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+- entity: USA
+  name: 1980 年 CPI 同比
+  value: 13.5
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+derivations:
+- entity: IRN
+  field: buffer_days
+  value: 300.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 12.0
+    monthly_import_usd_bn: 1.2
+- entity: SAU
+  field: buffer_days
+  value: 365.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 30.0
+    monthly_import_usd_bn: 1.5
+- entity: USA
+  field: buffer_days
+  value: 32.2
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 19.0
+    monthly_import_usd_bn: 17.7
+- entity: JPN
+  field: buffer_days
+  value: 68.5
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 21.0
+    monthly_import_usd_bn: 9.2
+- entity: DEU
+  field: buffer_days
+  value: 117.3
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 52.0
+    monthly_import_usd_bn: 13.3
+- entity: FRA
+  field: buffer_days
+  value: 85.7
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 20.0
+    monthly_import_usd_bn: 7.0
+- entity: ITA
+  field: buffer_days
+  value: 76.4
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 14.0
+    monthly_import_usd_bn: 5.5
+- entity: GBR
+  field: buffer_days
+  value: 90.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 18.0
+    monthly_import_usd_bn: 6.0
+epicenter_rent:
+  after_steps: 2
+  rate: 0.45
+  decay_after: 4
+  decay_rate: 0.4
+calibration:
+  sourced:
+  - buffer_days
+  - commodity_import_share
+  judgment:
+  - asset_multiplier
+  - conflict_sensitivity
+  - control
+  - fixed_cost_share
+  - geographic_risk
+  - indexation
+  - power
+  - self_sufficiency
+  - volatility
+  note: sourced = 可由公式或公开口径复算；judgment = 领域判断值，无外部数据支撑。
+price_shock:
+  multiple: 2.5
+  basis: 油价由约 13 美元/桶升至约 34 美元/桶

@@ -1,0 +1,297 @@
+key: 2021_chip_shortage
+label: 2021 全球芯片荒
+profile: micro
+epicenter: TSMC
+steps: 5
+step_days: 90
+time_window: 2020年Q4—2022年Q1
+narrative: 疫情需求错配 + 台湾干旱限水 + 瑞萨火灾叠加，车规级与成熟制程芯片交期拉长至 50 周以上，汽车产业首当其冲。
+status: verified
+version: 1
+reviewer: PHSL 史料校订
+updated_at: '2026-11-08'
+sources:
+- AlixPartners Global Automotive Outlook 2021
+- IHS Markit 车规芯片交期报告 2021
+- 各家 2021 年报（VW / GM / Toyota / Apple）
+notes: 芯片设计公司与代工厂在缺货周期中普遍提价、毛利率上升，属受益方；本框架无法表达受益，故该列仅作备忘。 stock_days 为 2021 年芯片库存天数（车规级普遍
+  2-6 周，整车厂 just-in-time 最脆弱），供应链关系按实物缓冲计算；缺失时退回现金跑道口径。 史实排序已于 2026-11 修正：原排序误把丰田列为第三受害，与其
+  2021 年产量正增长的事实冲突。
+actors:
+- id: TSMC
+  label: 台积电
+  role: 震中
+  power: 88
+  volatility: 0.6
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 1.2
+  buffer_days: 58
+  stock_days: 55
+  control: 54
+  fixed_cost_share: 0.25
+- id: SAMSUNG
+  label: 三星电子
+  role: 受益方
+  power: 82
+  volatility: 0.55
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 1.3
+  buffer_days: 65
+  stock_days: 50
+  control: 17
+  fixed_cost_share: 0.0
+- id: ASML
+  label: 阿斯麦
+  role: 受益方
+  power: 75
+  volatility: 0.5
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 1.4
+  buffer_days: 60
+  stock_days: 90
+  fixed_cost_share: 0.0
+- id: AAPL
+  label: 苹果
+  role: 受害方
+  power: 95
+  volatility: 0.45
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 2.0
+  buffer_days: 75
+  stock_days: 60
+  fixed_cost_share: 0.0
+- id: NVDA
+  label: 英伟达
+  role: 受益方
+  power: 80
+  volatility: 0.55
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 1.5
+  buffer_days: 70
+  stock_days: 70
+  fixed_cost_share: 0.0
+- id: QCOM
+  label: 高通
+  role: 受益方
+  power: 72
+  volatility: 0.55
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 1.8
+  buffer_days: 60
+  stock_days: 65
+  fixed_cost_share: 0.0
+- id: BOSCH
+  label: 博世
+  role: 受害方
+  power: 68
+  volatility: 0.45
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  asset_multiplier: 2.4
+  buffer_days: 25
+  stock_days: 30
+  fixed_cost_share: 0.0
+- id: TOYOTA
+  label: 丰田
+  role: 受害方
+  power: 85
+  volatility: 0.4
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: high
+  asset_multiplier: 2.2
+  buffer_days: 30
+  stock_days: 60
+  fixed_cost_share: 0.0
+- id: VW
+  label: 大众
+  role: 受害方
+  power: 78
+  volatility: 0.45
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: high
+  asset_multiplier: 2.6
+  buffer_days: 22
+  stock_days: 20
+  fixed_cost_share: 0.0
+- id: GM
+  label: 通用汽车
+  role: 受害方
+  power: 70
+  volatility: 0.5
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: high
+  asset_multiplier: 2.8
+  buffer_days: 18
+  stock_days: 15
+  fixed_cost_share: 0.0
+relations:
+- source: TSMC
+  target: AAPL
+  type: supply_chain
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+- source: TSMC
+  target: NVDA
+  type: supply_chain
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+- source: TSMC
+  target: QCOM
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: TSMC
+  target: BOSCH
+  type: supply_chain
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: ASML
+  target: TSMC
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: ASML
+  target: SAMSUNG
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: SAMSUNG
+  target: AAPL
+  type: supply_chain
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: SAMSUNG
+  target: QCOM
+  type: supply_chain
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: BOSCH
+  target: VW
+  type: supply_chain
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+- source: BOSCH
+  target: TOYOTA
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: BOSCH
+  target: GM
+  type: supply_chain
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: NVDA
+  target: QCOM
+  type: competition
+  weight: 3
+  evidence:
+  - S1
+  note: ''
+  semantics: comp
+- source: TSMC
+  target: SAMSUNG
+  type: substitute
+  weight: 6
+  rent: 0.3
+  evidence:
+  - S1
+  note: 三星承接代工转单并享受涨价
+  semantics: relief
+indicators:
+- entity: BOSCH
+  name: 车规级芯片交期
+  value: 50
+  unit: 周
+  evidence:
+  - S2
+  confidence: medium
+- entity: VW
+  name: 全球汽车行业减产规模
+  value: 1000
+  unit: 万辆
+  evidence:
+  - S1
+  confidence: medium
+ground_truth:
+  ranked:
+  - VW
+  - GM
+  - BOSCH
+  - AAPL
+  - TOYOTA
+  beneficiaries:
+  - TSMC
+  - SAMSUNG
+  - ASML
+  - NVDA
+  - QCOM
+  basis: 按 2021 年产量/交付损失排序：大众交付同比 -4.5% 且多处工厂停产，受损最重；通用北美因缺芯停产数周，损失约 20 亿美元；博世作为一级供应商随整车厂减产；苹果因缺芯损失约
+    60 亿美元营收但仍创纪录；丰田凭 2-4 个月芯片库存把影响压到最小，全年产量约 1050 万辆（同比正增长），是主流车企中受损最轻者。
+  evidence:
+  - S1
+  magnitude_gap: 供应链型冲击不报幅度：曾用 2021 交付量同比（通用 -13、大众 -4.5）对账，模型给 40—49%，相差 4—5 倍，原因同上（分配层
+    ≠ 产出层）。故撤回锚点，只判方向。
+epicenter_rent:
+  after_steps: 2
+  rate: 0.5
+  decay_after: 4
+  decay_rate: 0.3
+calibration:
+  sourced:
+  - stock_days
+  judgment:
+  - asset_multiplier
+  - buffer_days
+  - control
+  - fixed_cost_share
+  - power
+  - volatility
+  note: sourced = 可由公式或公开口径复算；judgment = 领域判断值，无外部数据支撑。

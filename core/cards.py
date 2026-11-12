@@ -1,0 +1,1060 @@
+"""事件卡片：史料与推演之间的「编译层」。
+
+三层分工（不要混用）：
+    原始文档（不可变，KB 里的 chunk）  →  事件卡片（可编辑、字段级引用、可签核）  →  图谱（由卡片编译）
+
+卡片是唯一可编辑层：
+    - 文档只负责举证；
+    - 卡片负责组装（谁参与、什么关系、哪些数字、依据是什么）；
+    - 图谱只负责计算（引擎、拓扑指标、回测）。
+
+引用约定：
+    ``E12`` 指向本地史料库的分块（需先入库）；
+    ``S1``  指向卡片自己的 ``sources`` 列表第 1 条书目。
+    两者可混用：史料入库后升级为 E 引用，未入库时至少保留书目可查。
+
+状态机与门禁：
+    draft（草稿）——可保存，允许缺证据，但**不能**载入沙盘、不参与回测；
+    verified（已签核）——严格校验（每条 actor/relation/indicator 必须有可溯源的引用）后才可写入；
+    stale（过期待复核）——仍可查阅，但不进入基准集。
+
+门禁设计的原则：拒绝的是"进入使用"，不是"保存草稿"。否则没人愿意起草。
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any, Sequence
+
+import yaml
+
+from . import derive, profiles
+from .kb import Hit, KnowledgeBase
+from .profiles import Profile
+
+CARDS_DIR = Path(__file__).resolve().parents[1] / "cards"
+
+REQUIRED_FIELDS = ("key", "label", "profile", "epicenter", "actors", "relations")
+VALID_STATUS = ("draft", "verified", "stale")
+VALID_PROFILES = ("geo", "macro", "micro")
+
+_S_REF = re.compile(r"^S(\d+)$")
+_E_REF = re.compile(r"^E(\d+)$")
+_KEY = re.compile(r"^[a-z0-9][a-z0-9_]*$")
+
+#: 允许的缓冲口径；边可逐条覆盖档案默认策略
+BUFFER_KINDS = ("physical", "import_cover", "cash_runway", "market_access")
+
+#: 冲击类型：只有 price 型案例报幅度，其余只判方向（路线 A）
+SHOCK_TYPES = ("price", "physical", "access", "mixed")
+
+
+@dataclass(frozen=True)
+class Actor:
+    id: str
+    label: str
+    role: str
+    attrs: dict[str, Any]
+    evidence: tuple[str, ...]
+    confidence: str = "medium"
+
+    def to_payload(self) -> dict[str, Any]:
+        payload = {"id": self.id, "label": self.label, "role": self.role}
+        payload.update({key: value for key, value in self.attrs.items() if key not in ("id", "label", "role")})
+        payload["evidence"] = list(self.evidence)
+        payload["confidence"] = self.confidence
+        return payload
+
+
+@dataclass(frozen=True)
+class Relation:
+    source: str
+    target: str
+    type: str
+    weight: float
+    evidence: tuple[str, ...]
+    note: str = ""
+    #: 该条边使用的缓冲口径（physical / import_cover / cash_runway / market_access）；
+    #: 留空则沿用档案里按关系类型的默认策略
+    buffer: str = ""
+    #: 替代边上的价格租金传导系数（0-1）：除了抢份额，涨价本身也让承接方获益
+    rent: float = 0.0
+    #: ``substitute`` 边到底在说什么（2026-11-12 加入）：
+    #:   relief  替代供给源——缺口被谁补上（对"有无承接"有贡献）
+    #:   relay   受益传导——谁因涨价/份额转移获利（与承接能力无关）
+    #:   reroute 受害转单——受损方自己找到出路（有贡献）
+    #: 留空视为 relief，保证未标注的旧卡片行为不变。
+    semantics: str = ""
+
+    def to_payload(self) -> dict[str, Any]:
+        payload = {
+            "source": self.source,
+            "target": self.target,
+            "type": self.type,
+            "weight": self.weight,
+            "evidence": list(self.evidence),
+            "note": self.note,
+        }
+        if self.buffer:
+            payload["buffer"] = self.buffer
+        if self.rent:
+            payload["rent"] = self.rent
+        if self.semantics:
+            payload["semantics"] = self.semantics
+        return payload
+
+
+@dataclass(frozen=True)
+class Indicator:
+    entity: str
+    name: str
+    value: Any
+    unit: str
+    evidence: tuple[str, ...]
+    confidence: str = "medium"
+
+    def to_payload(self) -> dict[str, Any]:
+        return {
+            "entity": self.entity,
+            "name": self.name,
+            "value": self.value,
+            "unit": self.unit,
+            "evidence": list(self.evidence),
+            "confidence": self.confidence,
+        }
+
+
+@dataclass(frozen=True)
+class GroundTruth:
+    ranked: tuple[str, ...]
+    beneficiaries: tuple[str, ...] = ()
+    basis: str = ""
+    evidence: tuple[str, ...] = ()
+    #: 可选：史料给出的受损幅度（正数百分比），用于检验"幅度"而不只是"方向"
+    magnitude: dict[str, float] = field(default_factory=dict)
+    magnitude_basis: str = ""
+    #: 幅度口径：gdp（占 GDP 的损失，对应模型的贸易条件+对峙）/
+    #: output（产出或营收损失，对应模型的分配层折损）
+    magnitude_kind: str = "gdp"
+    #: 为什么没有幅度锚点（有值时表示该案例只判方向，不判幅度）
+    magnitude_gap: str = ""
+    #: 排序中属于**推断**而非史料直陈的实体（供应链连带、第三国波及等）。
+    #: 留空表示每个名次都有史料依据；列出来的名次只宜作参考。
+    inferred: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Card:
+    key: str
+    label: str
+    profile_key: str
+    epicenter: str
+    steps: int
+    #: 一步代表多少天（时间尺度），由案例的时间窗与步数推算
+    step_days: int
+    time_window: str
+    narrative: str
+    actors: tuple[Actor, ...]
+    relations: tuple[Relation, ...]
+    indicators: tuple[Indicator, ...] = ()
+    ground_truth: GroundTruth | None = None
+    status: str = "draft"
+    version: int = 1
+    reviewer: str = ""
+    updated_at: str = ""
+    sources: tuple[str, ...] = ()
+    #: 可服务多个档案（如 1973 石油危机同时属于地缘与宏观）
+    profiles: tuple[str, ...] = ()
+    notes: str = ""
+    #: 派生字段的计算过程（buffer_days 等），随卡片一起保存
+    derivations: tuple[dict[str, Any], ...] = ()
+    #: 震中的稀缺租金（价格机制）：{after_steps, rate}
+    epicenter_rent: dict[str, float] = field(default_factory=dict)
+    #: 输入可信度：{sourced: [...], judgment: [...], note}
+    calibration: dict[str, Any] = field(default_factory=dict)
+    #: 国力标度：{reference_usd_tn, note}——有它时 power 由 GDP 换算，而非打分
+    power_anchor: dict[str, Any] = field(default_factory=dict)
+    #: 价格冲击：{multiple, basis}——进口价格翻几倍，用于贸易条件损失
+    price_shock: dict[str, Any] = field(default_factory=dict)
+    #: 冲击类型：price（价格冲击）/ physical（物理断供）/ access（市场准入）/ mixed
+    #: 留空则自动判定：有 price_shock → price，有 market_access 边 → access，否则 physical
+    shock_type: str = ""
+    path: Path | None = None
+    errors: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
+
+    @property
+    def impact_kind(self) -> str:
+        """冲击类型：**完全由数据推导**，不靠手填（避免填错的静默错误）。
+
+        推导顺序：
+            1. 有 ``price_shock``            → price（价格冲击）
+            2. 有边显式声明 market_access     → access
+            3. 有边显式声明 physical          → physical（卡口断供、通道中断）
+            4. 否则看档案的关系类型策略        → access / physical
+        """
+        if self.shock_type == "mixed":
+            return "mixed"
+        if self.price_shock:
+            return "price"
+        declared = {relation.buffer for relation in self.relations if relation.buffer}
+        if "market_access" in declared:
+            return "access"
+        if "physical" in declared:
+            return "physical"
+        kinds = {self.profile.buffer_kind(relation.type) for relation in self.relations}
+        if "market_access" in kinds:
+            return "access"
+        return "physical"
+
+    @property
+    def reports_magnitude(self) -> bool:
+        """只有价格冲击型案例才提供可对账的幅度（路线 A 的定位）。"""
+        return self.impact_kind == "price" and bool(self.ground_truth and self.ground_truth.magnitude)
+
+    @property
+    def profile_keys(self) -> tuple[str, ...]:
+        """可服务的档案列表；未声明时退化为单一 profile。"""
+        return self.profiles or (self.profile_key,)
+
+    def serves(self, profile_key: str) -> bool:
+        return profile_key in self.profile_keys
+
+    @property
+    def verified(self) -> bool:
+        return self.status == "verified"
+
+    @property
+    def usable(self) -> bool:
+        """能否进入计算（载入沙盘 / 回测）。"""
+        return self.status in ("verified", "stale") and not self.errors
+
+    @property
+    def profile(self) -> Profile:
+        from . import profiles
+
+        return profiles.get(self.profile_key)
+
+    def labels(self) -> dict[str, str]:
+        return {actor.id: actor.label for actor in self.actors}
+
+    def label_of(self, node_id: str) -> str:
+        return self.labels().get(node_id, node_id)
+
+    def to_payload(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "key": self.key,
+            "label": self.label,
+            "profile": self.profile_key,
+            "epicenter": self.epicenter,
+            "steps": self.steps,
+            "step_days": self.step_days,
+            "time_window": self.time_window,
+            "narrative": self.narrative,
+            "status": self.status,
+            "version": self.version,
+            "reviewer": self.reviewer,
+            "updated_at": self.updated_at,
+            "sources": list(self.sources),
+            "profiles": list(self.profile_keys),
+            "notes": self.notes,
+            "actors": [actor.to_payload() for actor in self.actors],
+            "relations": [relation.to_payload() for relation in self.relations],
+        }
+        if self.indicators:
+            payload["indicators"] = [indicator.to_payload() for indicator in self.indicators]
+        if self.derivations:
+            payload["derivations"] = list(self.derivations)
+        if self.epicenter_rent:
+            payload["epicenter_rent"] = dict(self.epicenter_rent)
+        if self.calibration:
+            payload["calibration"] = dict(self.calibration)
+        if self.power_anchor:
+            payload["power_anchor"] = dict(self.power_anchor)
+        if self.price_shock:
+            payload["price_shock"] = dict(self.price_shock)
+        if self.shock_type:
+            payload["shock_type"] = self.shock_type
+        if self.ground_truth:
+            payload["ground_truth"] = {
+                "ranked": list(self.ground_truth.ranked),
+                "beneficiaries": list(self.ground_truth.beneficiaries),
+                "basis": self.ground_truth.basis,
+                "evidence": list(self.ground_truth.evidence),
+            }
+            if self.ground_truth.magnitude:
+                payload["ground_truth"]["magnitude"] = dict(self.ground_truth.magnitude)
+            if self.ground_truth.magnitude_basis:
+                payload["ground_truth"]["magnitude_basis"] = self.ground_truth.magnitude_basis
+            if self.ground_truth.inferred:
+                payload["ground_truth"]["inferred"] = list(self.ground_truth.inferred)
+            if self.ground_truth.magnitude:
+                payload["ground_truth"]["magnitude_kind"] = self.ground_truth.magnitude_kind
+            if self.ground_truth.magnitude_gap:
+                payload["ground_truth"]["magnitude_gap"] = self.ground_truth.magnitude_gap
+        return payload
+
+
+# ==========================================
+# 校验
+# ==========================================
+def _check_evidence(
+    refs: Sequence[str],
+    where: str,
+    sources: Sequence[str],
+    kb: KnowledgeBase | None,
+    problems: list[str],
+) -> None:
+    if not refs:
+        problems.append(f"{where}：缺少 evidence（必须能指回原文或书目）")
+        return
+    for ref in refs:
+        text = str(ref).strip()
+        source_match = _S_REF.match(text)
+        chunk_match = _E_REF.match(text)
+        if source_match:
+            index = int(source_match.group(1))
+            if not 1 <= index <= len(sources):
+                problems.append(f"{where}：{text} 超出 sources 范围（共 {len(sources)} 条）")
+        elif chunk_match:
+            if kb is not None and kb.get(text) is None:
+                problems.append(f"{where}：{text} 在本地史料库中不存在")
+        else:
+            problems.append(f"{where}：无法识别的引用 {text}（应为 E12 或 S1 形式）")
+
+
+def validate(
+    payload: dict[str, Any],
+    kb: KnowledgeBase | None = None,
+    strict: bool = True,
+) -> tuple[list[str], list[str]]:
+    """返回 (errors, warnings)。
+
+    ``strict=True`` 时证据缺失记为错误（签核/入回测/载入沙盘必须严格）；
+    草稿保存用 ``strict=False``，证据问题降级为警告，但结构性错误仍拒绝。
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    evidence_problems: list[str] = []
+
+    for name in REQUIRED_FIELDS:
+        if not payload.get(name):
+            errors.append(f"缺少必填字段：{name}")
+    if errors:
+        return errors, warnings
+
+    key = str(payload["key"])
+    if not _KEY.match(key):
+        errors.append(f"key 只能包含小写字母、数字与下划线：{key}")
+    if payload.get("profile") not in VALID_PROFILES:
+        errors.append(f"profile 必须是 {VALID_PROFILES} 之一")
+    for extra in payload.get("profiles") or []:
+        if extra not in VALID_PROFILES:
+            errors.append(f"profiles 含有未知档案：{extra}")
+    if payload.get("profiles") and payload.get("profile") not in payload["profiles"]:
+        warnings.append("profiles 未包含主档案 profile，载入时以 profiles 为准")
+    status = payload.get("status", "draft")
+    if status not in VALID_STATUS:
+        errors.append(f"status 必须是 {VALID_STATUS} 之一")
+    if "step_days" in payload:
+        try:
+            step_days = int(payload["step_days"])
+        except (TypeError, ValueError):
+            errors.append("step_days 必须是整数（一步代表的天数）")
+        else:
+            if not 1 <= step_days <= 365:
+                errors.append("step_days 必须在 1-365 之间（一步代表的天数）")
+    if status == "draft":
+        warnings.append("草稿卡片不能载入沙盘，也不参与回测；签核后才生效")
+
+    sources = [str(item) for item in payload.get("sources") or []]
+    if not sources:
+        warnings.append("未提供 sources：引用只能是 E 编号，无法回溯书目")
+
+    # 关系类型必须属于该档案注册过的集合，否则引擎会静默当普通边处理
+    try:
+        allowed_types = {style.key for style in profiles.get(str(payload.get("profile"))).relations}
+    except Exception:
+        allowed_types = set()
+
+    actors = payload.get("actors") or []
+    seen: set[str] = set()
+    for index, actor in enumerate(actors):
+        if not isinstance(actor, dict):
+            errors.append(f"actors[{index}] 不是对象")
+            continue
+        actor_id = str(actor.get("id") or "").strip()
+        if not actor_id:
+            errors.append(f"actors[{index}] 缺少 id")
+            continue
+        if actor_id in seen:
+            errors.append(f"actors 中 id 重复：{actor_id}")
+        seen.add(actor_id)
+        if not actor.get("label"):
+            errors.append(f"{actor_id} 缺少 label")
+        power = actor.get("power")
+        if power is not None and not (0 < float(power) <= 100):
+            errors.append(f"{actor_id} 的 power 应在 1-100 之间")
+        _check_evidence(actor.get("evidence") or [], f"{actor_id} 的证据", sources, kb, evidence_problems)
+
+    epicenter = str(payload.get("epicenter") or "")
+    if epicenter not in seen:
+        errors.append(f"epicenter={epicenter} 不在 actors 中")
+
+    for index, relation in enumerate(payload.get("relations") or []):
+        if not isinstance(relation, dict):
+            errors.append(f"relations[{index}] 不是对象")
+            continue
+        source = str(relation.get("source") or "")
+        target = str(relation.get("target") or "")
+        if source not in seen or target not in seen:
+            errors.append(f"relations[{index}] 的端点不在 actors 中：{source} -> {target}")
+        if source == target:
+            errors.append(f"relations[{index}] 不允许自环：{source}")
+        weight = relation.get("weight")
+        if weight is None or not (1 <= float(weight) <= 10):
+            errors.append(f"relations[{index}] 的 weight 应在 1-10 之间")
+        if not relation.get("type"):
+            errors.append(f"relations[{index}] 缺少 type")
+        elif allowed_types and relation["type"] not in allowed_types:
+            # 类型未注册会静默降级成"普通损害边"，必须在校验阶段挡住
+            errors.append(
+                f"relations[{index}] 的 type 不在档案 {payload.get('profile')} 的合法集合内："
+                f"{relation['type']}（可选 {sorted(allowed_types)}）"
+            )
+        kind = str(relation.get("buffer") or "")
+        if kind and kind not in BUFFER_KINDS:
+            errors.append(f"relations[{index}] 的 buffer 非法：{kind}（可选 {BUFFER_KINDS}）")
+        rent = relation.get("rent")
+        if rent is not None and not (0 <= float(rent) <= 1):
+            errors.append(f"relations[{index}] 的 rent 应在 0-1 之间")
+        _check_evidence(
+            relation.get("evidence") or [], f"relations[{index}] 的证据", sources, kb, evidence_problems
+        )
+
+    for index, indicator in enumerate(payload.get("indicators") or []):
+        if not isinstance(indicator, dict):
+            errors.append(f"indicators[{index}] 不是对象")
+            continue
+        entity = str(indicator.get("entity") or "")
+        if entity not in seen:
+            errors.append(f"indicators[{index}] 的 entity 不在 actors 中：{entity}")
+        if not indicator.get("name"):
+            errors.append(f"indicators[{index}] 缺少 name")
+        if indicator.get("value") is None:
+            errors.append(f"indicators[{index}] 缺少 value")
+        if indicator.get("confidence") not in ("high", "medium", "low"):
+            warnings.append(f"indicators[{index}] 建议标注 confidence（high/medium/low）")
+        _check_evidence(
+            indicator.get("evidence") or [], f"indicators[{index}] 的证据", sources, kb, evidence_problems
+        )
+
+    truth = payload.get("ground_truth")
+    if isinstance(truth, dict):
+        for node_id in truth.get("ranked") or []:
+            if str(node_id) not in seen:
+                errors.append(f"ground_truth.ranked 含未知实体：{node_id}")
+        for node_id in truth.get("beneficiaries") or []:
+            if str(node_id) not in seen:
+                errors.append(f"ground_truth.beneficiaries 含未知实体：{node_id}")
+        # 标注为「推断」的名次必须是排序里的实体，且不能全部都是推断
+        ranked_ids = [str(item) for item in truth.get("ranked") or []]
+        inferred = [str(item) for item in truth.get("inferred") or []]
+        for node_id in inferred:
+            if node_id not in ranked_ids:
+                errors.append(f"ground_truth.inferred 含不在排序里的实体：{node_id}")
+        if inferred and ranked_ids and len(inferred) >= len(ranked_ids):
+            warnings.append("ground_truth 的所有名次都被标为推断：该案例没有可直接引用的史实排序")
+        calibration = payload.get("calibration")
+        if calibration is not None:
+            if not isinstance(calibration, dict):
+                errors.append("calibration 必须是对象")
+            else:
+                known = {item.name for item in profiles.get(str(payload.get("profile"))).node_fields}
+                known |= {"power", "weight", "buffer_days"}
+                for group in ("sourced", "judgment"):
+                    values = calibration.get(group) or []
+                    if not isinstance(values, list):
+                        errors.append(f"calibration.{group} 必须是列表")
+                        continue
+                    for name in values:
+                        if str(name) not in known:
+                            errors.append(f"calibration.{group} 含未定义字段：{name}")
+
+        rent = payload.get("epicenter_rent")
+        if isinstance(rent, dict):
+            if float(rent.get("after_steps", 0) or 0) < 0:
+                errors.append("epicenter_rent.after_steps 不能为负")
+            if not (0 <= float(rent.get("rate", 0) or 0) <= 1):
+                errors.append("epicenter_rent.rate 应在 0-1 之间")
+            if "decay_after" in rent:
+                if int(rent["decay_after"]) < int(rent.get("after_steps", 0) or 0):
+                    errors.append("epicenter_rent.decay_after 不能早于 after_steps")
+                if not (0 <= float(rent.get("decay_rate", 0.5) or 0) <= 1):
+                    errors.append("epicenter_rent.decay_rate 应在 0-1 之间")
+
+        for node_id, value in (truth.get("magnitude") or {}).items():
+            if str(node_id) not in seen:
+                errors.append(f"ground_truth.magnitude 含未知实体：{node_id}")
+            if float(value) <= 0:
+                errors.append(f"ground_truth.magnitude[{node_id}] 应为正数百分比")
+        if truth.get("magnitude") and not truth.get("magnitude_basis"):
+            warnings.append("提供了 magnitude 但未说明 magnitude_basis（幅度口径）")
+        if truth.get("magnitude") and str(truth.get("magnitude_kind") or "gdp") not in ("gdp", "output"):
+            errors.append("magnitude_kind 只能是 gdp 或 output")
+        shock_type = payload.get("shock_type")
+        if shock_type and shock_type != "mixed":
+            # 类型由 price_shock 与边级 buffer 推导，手填容易与实际口径打架
+            errors.append(
+                "shock_type 由数据自动推导（price_shock → price，边级 buffer → physical/access），"
+                "只有 mixed 允许手填"
+            )
+        # 路线 A：只有价格冲击型案例允许声明幅度锚点
+        if truth.get("magnitude") and not payload.get("price_shock"):
+            errors.append("非价格冲击案例不得声明 magnitude：本模型只对价格冲击给幅度")
+        if not truth.get("magnitude") and not truth.get("magnitude_gap") and truth.get("ranked"):
+            warnings.append("有史实排序但既无 magnitude 也未说明 magnitude_gap（为什么没有幅度锚点）")
+        _check_evidence(truth.get("evidence") or [], "ground_truth 的证据", sources, kb, evidence_problems)
+
+    if strict:
+        errors.extend(evidence_problems)
+    else:
+        warnings.extend(evidence_problems)
+    return errors, warnings
+
+
+# ==========================================
+# 读写
+# ==========================================
+def _card_from_payload(
+    payload: dict[str, Any],
+    path: Path | None,
+    errors: tuple[str, ...],
+    warnings: tuple[str, ...],
+) -> Card:
+    actors: list[Actor] = []
+    for raw in payload.get("actors") or []:
+        attrs = {
+            key: value
+            for key, value in raw.items()
+            if key not in ("id", "label", "role", "evidence", "confidence", "note")
+        }
+        actors.append(
+            Actor(
+                id=str(raw.get("id")),
+                label=str(raw.get("label") or raw.get("id")),
+                role=str(raw.get("role") or "相关方"),
+                attrs=attrs,
+                evidence=tuple(str(item) for item in raw.get("evidence") or ()),
+                confidence=str(raw.get("confidence") or "medium"),
+            )
+        )
+
+    relations = [
+        Relation(
+            source=str(raw.get("source")),
+            target=str(raw.get("target")),
+            type=str(raw.get("type") or "unknown"),
+            weight=float(raw.get("weight") or 1),
+            evidence=tuple(str(item) for item in raw.get("evidence") or ()),
+            note=str(raw.get("note") or ""),
+            buffer=str(raw.get("buffer") or ""),
+            rent=float(raw.get("rent") or 0),
+            semantics=str(raw.get("semantics") or ""),
+        )
+        for raw in payload.get("relations") or []
+    ]
+    indicators = [
+        Indicator(
+            entity=str(raw.get("entity")),
+            name=str(raw.get("name")),
+            value=raw.get("value"),
+            unit=str(raw.get("unit") or ""),
+            evidence=tuple(str(item) for item in raw.get("evidence") or ()),
+            confidence=str(raw.get("confidence") or "medium"),
+        )
+        for raw in payload.get("indicators") or []
+    ]
+
+    truth_payload = payload.get("ground_truth")
+    ground_truth = None
+    if isinstance(truth_payload, dict):
+        ground_truth = GroundTruth(
+            ranked=tuple(str(item) for item in truth_payload.get("ranked") or ()),
+            beneficiaries=tuple(str(item) for item in truth_payload.get("beneficiaries") or ()),
+            basis=str(truth_payload.get("basis") or ""),
+            evidence=tuple(str(item) for item in truth_payload.get("evidence") or ()),
+            inferred=tuple(str(item) for item in truth_payload.get("inferred") or ()),
+            magnitude={
+                str(node): float(value)
+                for node, value in (truth_payload.get("magnitude") or {}).items()
+            },
+            magnitude_basis=str(truth_payload.get("magnitude_basis") or ""),
+            magnitude_kind=str(truth_payload.get("magnitude_kind") or "gdp"),
+            magnitude_gap=str(truth_payload.get("magnitude_gap") or ""),
+        )
+
+    return Card(
+        key=str(payload.get("key")),
+        label=str(payload.get("label")),
+        profile_key=str(payload.get("profile") or "macro"),
+        epicenter=str(payload.get("epicenter")),
+        steps=int(payload.get("steps") or 6),
+        step_days=int(payload.get("step_days") or 365),
+        time_window=str(payload.get("time_window") or ""),
+        narrative=str(payload.get("narrative") or ""),
+        actors=tuple(actors),
+        relations=tuple(relations),
+        indicators=tuple(indicators),
+        ground_truth=ground_truth,
+        status=str(payload.get("status") or "draft"),
+        version=int(payload.get("version") or 1),
+        reviewer=str(payload.get("reviewer") or ""),
+        updated_at=str(payload.get("updated_at") or ""),
+        sources=tuple(str(item) for item in payload.get("sources") or ()),
+        profiles=tuple(str(item) for item in payload.get("profiles") or ()),
+        notes=str(payload.get("notes") or ""),
+        derivations=tuple(dict(item) for item in payload.get("derivations") or () if isinstance(item, dict)),
+        epicenter_rent={str(key): float(value) for key, value in (payload.get("epicenter_rent") or {}).items()},
+        calibration=dict(payload.get("calibration") or {}),
+        power_anchor=dict(payload.get("power_anchor") or {}),
+        price_shock=dict(payload.get("price_shock") or {}),
+        shock_type=str(payload.get("shock_type") or ""),
+        path=path,
+        errors=errors,
+        warnings=warnings,
+    )
+
+
+def load_card(path: str | Path, kb: KnowledgeBase | None = None) -> Card:
+    file_path = Path(path)
+    payload = yaml.safe_load(file_path.read_text(encoding="utf-8")) or {}
+    strict = str(payload.get("status") or "draft") != "draft"
+    errors, warnings = validate(payload, kb, strict=strict)
+    return _card_from_payload(payload, file_path, tuple(errors), tuple(warnings))
+
+
+def load_cards(
+    directory: str | Path = CARDS_DIR,
+    include_draft: bool = True,
+    kb: KnowledgeBase | None = None,
+) -> tuple[list[Card], list[str]]:
+    folder = Path(directory)
+    if not folder.exists():
+        return [], [f"卡片目录不存在：{folder}"]
+    cards: list[Card] = []
+    problems: list[str] = []
+    for path in sorted(folder.glob("*.yaml")):
+        try:
+            card = load_card(path, kb)
+        except Exception as exc:  # 单张卡片解析失败不应让整页崩掉
+            problems.append(f"{path.name}：解析失败（{exc}）")
+            continue
+        problems.extend(f"{path.name}：{issue}" for issue in card.errors)
+        if card.status == "draft" and not include_draft:
+            continue
+        cards.append(card)
+    return cards, problems
+
+
+def save_card(
+    payload: dict[str, Any],
+    directory: str | Path = CARDS_DIR,
+    kb: KnowledgeBase | None = None,
+) -> Path:
+    strict = str(payload.get("status") or "draft") != "draft"
+    errors, _ = validate(payload, kb, strict=strict)
+    if errors:
+        raise ValueError("；".join(errors))
+    folder = Path(directory)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{payload['key']}.yaml"
+    path.write_text(
+        yaml.safe_dump(payload, allow_unicode=True, sort_keys=False, default_flow_style=False),
+        encoding="utf-8",
+    )
+    return path
+
+
+# ==========================================
+# 编译为引擎输入
+# ==========================================
+def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
+    """把卡片编译成引擎/渲染使用的 graph dict。"""
+    target = profile or card.profile
+    nodes: list[dict[str, Any]] = []
+    derivations: list[dict[str, Any]] = []
+    reference = float(card.power_anchor.get("reference_usd_tn") or 0) if card.power_anchor else 0.0
+    for actor in card.actors:
+        power = float(actor.attrs.get("power", 50))
+        gdp = actor.attrs.get("gdp_usd_tn")
+        if gdp and reference:
+            computed_power = derive.power_from_gdp(float(gdp), reference)
+            if computed_power is not None:
+                power = computed_power.value
+                derivations.append(computed_power.record(actor.id, "power"))
+        node: dict[str, Any] = {
+            "id": actor.id,
+            "label": actor.label,
+            "power": int(round(power)),
+            "strategic_intent_group": int(actor.attrs.get("strategic_intent_group", 1) or 1),
+        }
+        for item in target.node_fields:
+            declared = item.name in actor.attrs or any(alias in actor.attrs for alias in item.aliases)
+            has_inputs = any(name in actor.attrs for name in item.inputs)
+            if not (declared or has_inputs):
+                continue
+            value, computed = item.resolve(actor.attrs)  # 有输入按公式算，否则用声明值
+            # 小数位按字段步长给：比率类字段（步长 0.002）不能用 2 位小数，
+            # 否则 0.014 会被舍成 0.01，价格通道直接失真 30%
+            digits = 4 if item.slider_step < 0.01 else 2
+            node[item.name] = int(round(float(value))) if item.type == "int" else round(float(value), digits)
+            if computed is not None:
+                derivations.append(computed.record(actor.id, item.name))
+        nodes.append(node)
+    edges: list[dict[str, Any]] = []
+    for relation in card.relations:
+        edge = {
+            "source": relation.source,
+            "target": relation.target,
+            "weight": relation.weight,
+            "type": relation.type,
+        }
+        if relation.buffer:
+            edge["buffer"] = relation.buffer
+        if relation.rent:
+            edge["rent"] = relation.rent
+        edges.append(edge)
+    result: dict[str, Any] = {"nodes": nodes, "edges": edges, "derivations": derivations}
+    if card.epicenter_rent:
+        result["epicenter_rent"] = dict(card.epicenter_rent)
+    if card.power_anchor:
+        result["power_anchor"] = dict(card.power_anchor)
+    if card.price_shock:
+        result["price_shock"] = dict(card.price_shock)
+    return result
+
+
+def as_sandbox_data(card: Card, profile: Profile | None = None) -> dict[str, Any]:
+    """载入沙盘时使用的完整数据（含来源溯源）。"""
+    data = compile_graph(card, profile)
+    data["analytical_summary"] = (
+        f"【事件卡片】{card.label}（{card.time_window}）。{card.narrative} "
+        f"卡片版本 v{card.version}，状态 {card.status}，审校 {card.reviewer or '未签核'}。"
+    )
+    data["provenance"] = {
+        "source": "事件卡片",
+        "card": card.key,
+        "version": card.version,
+        "status": card.status,
+        "reviewer": card.reviewer,
+        "updated_at": card.updated_at,
+        "sources": list(card.sources),
+        "evidence": sorted({ref for actor in card.actors for ref in actor.evidence}),
+        "derivations": data.get("derivations", []),
+        # 供界面判断"这份图谱有多少字段真的可溯源"
+        "sourced_fields": list(card.calibration.get("sourced") or []),
+        "judgment_fields": list(card.calibration.get("judgment") or []),
+        "scenario": not bool(card.ground_truth),
+    }
+    return data
+
+
+def evidence_notice(provenance: dict[str, Any] | None) -> tuple[str, str] | None:
+    """根据来源信息给出「这份图谱有多可信」的提示。
+
+    返回 (级别, 文案)，级别是 "warning" / "info"；无需提示时返回 None。
+    分成三档，是因为"没有证据"和"有引用但字段未溯源"是两种不同的风险。
+    """
+    info = dict(provenance or {})
+    sourced = [item for item in info.get("sourced_fields") or [] if item]
+    cited = [item for item in info.get("evidence") or [] if item]
+
+    if sourced:
+        return None  # 有字段可复算，不再打扰
+    if info.get("scenario"):
+        return (
+            "info",
+            "情景卡：数据取自公开统计的近似值，未逐项溯源。可用于比较不同假设，"
+            "但具体数字不应作为结论引用。",
+        )
+    if cited:
+        return (
+            "info",
+            f"该图谱有 {len(cited)} 条原文引用，但**没有字段被逐项溯源**——"
+            "节点数值仍属估计，排序可参考，量级不宜引用。",
+        )
+    return (
+        "warning",
+        "⚠ 该图谱**没有任何史料支撑**（0 个字段可溯源、无原文引用）。"
+        "以下结果仅用于示意结构，不要引用任何具体数值或排序。",
+    )
+
+
+# ==========================================
+# 起草（确定性骨架 + 可选模型补充）
+# ==========================================
+def _refs_mentioning(text: str, hits: Sequence[Hit]) -> list[str]:
+    if not text:
+        return []
+    return [hit.ref for hit in hits if text in hit.body]
+
+
+def draft_from_graph(
+    graph_data: dict[str, Any],
+    profile: Profile,
+    query: str,
+    hits: Sequence[Hit] = (),
+    api_key: str = "",
+    model_name: str = "",
+) -> dict[str, Any]:
+    """从当前沙盘起草一张卡片。
+
+    骨架（实体、关系、权重）完全来自沙盘数据，一字不改；
+    证据按「实体名 / 两端实体名是否出现在史料分块里」确定性挂接，不靠模型猜。
+    只有角色、叙述、指标才请模型补充，且会校验引用编号是否真实存在。
+    """
+    labels = {str(node["id"]): str(node.get("label") or node["id"]) for node in graph_data.get("nodes", [])}
+    actors: list[dict[str, Any]] = []
+    for node in graph_data.get("nodes", []):
+        node_id = str(node["id"])
+        actor = {
+            "id": node_id,
+            "label": labels.get(node_id, node_id),
+            "role": "相关方",
+            "evidence": _refs_mentioning(labels.get(node_id, node_id), hits),
+            "confidence": "medium",
+        }
+        actor.update({key: value for key, value in node.items() if key not in ("id", "label")})
+        actors.append(actor)
+
+    relations: list[dict[str, Any]] = []
+    for edge in graph_data.get("edges", []):
+        source, target = str(edge["source"]), str(edge["target"])
+        left, right = labels.get(source, source), labels.get(target, target)
+        refs = [hit.ref for hit in hits if left in hit.body and right in hit.body]
+        relations.append(
+            {
+                "source": source,
+                "target": target,
+                "type": edge.get("type", "unknown"),
+                "weight": edge.get("weight", 1),
+                "evidence": refs,
+                "note": "",
+            }
+        )
+
+    # 派生字段的计算过程一并留档，便于日后复核"这个天数怎么来的"
+    derivations: list[dict[str, Any]] = []
+    for node in graph_data.get("nodes", []):
+        for item in profile.node_fields:
+            if not item.derived_by:
+                continue
+            computed = derive.compute(item.derived_by, node)
+            if computed is not None:
+                derivations.append(computed.record(str(node["id"]), item.name))
+
+    slug = re.sub(r"[^a-z0-9]+", "_", (query or "").lower()).strip("_")[:24]
+    key = f"draft_{slug}" if slug else f"draft_{datetime.now():%Y%m%d_%H%M%S}"
+    payload: dict[str, Any] = {
+        "key": key,
+        "label": (query or "未命名事件")[:40],
+        "profile": profile.key,
+        "epicenter": str(graph_data.get("nodes", [{}])[0].get("id", "")),
+        "steps": 6,
+        "step_days": int(profile.step_days),
+        "time_window": "待补充",
+        "narrative": query or "",
+        "status": "draft",
+        "version": 1,
+        "reviewer": "",
+        "updated_at": date.today().isoformat(),
+        "sources": list(dict.fromkeys(hit.title for hit in hits))[:5],
+        "notes": "由当前沙盘自动起草；证据按实体名命中挂接，需人工复核后再签核。",
+        "actors": actors,
+        "relations": relations,
+    }
+    if derivations:
+        payload["derivations"] = derivations
+    if api_key and hits:
+        payload = _enrich_with_model(payload, graph_data, query, hits, api_key, model_name)
+    return payload
+
+
+_DRAFT_PROMPT = """
+你是 PHSL 的史料整理员。下面给出一个关系网络与若干史料片段，请为它起草一张「事件卡片」。
+只输出 JSON，不要解释。
+
+【事件/主题】：{query}
+
+【网络中的实体】（id / 名称）：
+{actors}
+
+【史料片段】：
+{evidence}
+
+【要求】：
+1. actors：为每个 id 给出 role（震中 / 施压方 / 受害方 / 受益方 / 中介 / 相关方），
+   以及 evidence（该实体出现在哪些片段中，用 E 编号，必须来自上面给出的片段）；
+2. indicators：给出 0-5 条可核查的数字指标，每条必须带 evidence 与 confidence（high/medium/low）；
+   史料里没有的数字不要写；
+3. narrative：80-150 字描述事件因果链；
+4. time_window：事件时间跨度；
+5. 输出格式：
+{{"narrative": "...", "time_window": "...",
+  "actors": [{{"id": "...", "role": "...", "evidence": ["E1"]}}],
+  "indicators": [{{"entity": "...", "name": "...", "value": 0, "unit": "...",
+                  "evidence": ["E1"], "confidence": "high"}}]}}
+"""
+
+
+def _enrich_with_model(
+    payload: dict[str, Any],
+    graph_data: dict[str, Any],
+    query: str,
+    hits: Sequence[Hit],
+    api_key: str,
+    model_name: str,
+) -> dict[str, Any]:
+    from . import llm
+
+    from .config import model_name as default_model
+
+    actors_text = "\n".join(f"- {node['id']} / {node.get('label', node['id'])}" for node in graph_data.get("nodes", []))
+    evidence_text = "\n".join(f"[{hit.ref}] {hit.body[:300]}" for hit in hits)
+    prompt = _DRAFT_PROMPT.format(query=query, actors=actors_text, evidence=evidence_text)
+
+    try:
+        text = llm.generate(api_key, prompt, model=model_name or default_model()).strip()
+        draft = json.loads(text[text.find("{") : text.rfind("}") + 1])
+    except Exception:
+        return payload
+
+    valid_refs = {hit.ref for hit in hits}
+    known_ids = {actor["id"] for actor in payload["actors"]}
+
+    roles = {
+        str(item.get("id")): str(item.get("role"))
+        for item in draft.get("actors") or []
+        if str(item.get("id")) in known_ids and item.get("role")
+    }
+    for actor in payload["actors"]:
+        if actor["id"] in roles:
+            actor["role"] = roles[actor["id"]]
+
+    indicators: list[dict[str, Any]] = []
+    for item in draft.get("indicators") or []:
+        entity = str(item.get("entity") or "")
+        refs = [str(ref).strip("[]") for ref in item.get("evidence") or []]
+        refs = [ref for ref in refs if ref in valid_refs]
+        if entity not in known_ids or not refs or item.get("value") is None:
+            continue
+        indicators.append(
+            {
+                "entity": entity,
+                "name": str(item.get("name") or "指标"),
+                "value": item.get("value"),
+                "unit": str(item.get("unit") or ""),
+                "evidence": refs,
+                "confidence": str(item.get("confidence") or "medium"),
+            }
+        )
+
+    if draft.get("narrative"):
+        payload["narrative"] = str(draft["narrative"])[:400]
+    if draft.get("time_window"):
+        payload["time_window"] = str(draft["time_window"])[:60]
+    if indicators:
+        payload["indicators"] = indicators
+    return payload
+
+
+@dataclass(frozen=True)
+class CardMatch:
+    card: Card
+    score: float
+    reason: str
+
+
+def _bigrams(text: str) -> set[str]:
+    """把文本压成二元组集合：中文按字切、英文数字按字符切。"""
+    cleaned = re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", (text or "").lower())
+    if len(cleaned) < 2:
+        return {cleaned} if cleaned else set()
+    return {cleaned[index : index + 2] for index in range(len(cleaned) - 1)}
+
+
+def _containment(needle: set[str], haystack: set[str]) -> float:
+    if not needle:
+        return 0.0
+    return len(needle & haystack) / len(needle)
+
+
+def match_card(
+    query: str,
+    cards: Sequence[Card],
+    threshold: float = 0.45,
+) -> CardMatch | None:
+    """按标签 / 参与方 / 年份给查询做卡片匹配。
+
+    不做语义向量：卡片数量是几十张量级，二元组包含度足够稳，而且**可解释**
+    （能告诉用户"因为查询里出现了'石油危机'"），这比一个相似度分数更适合审计场景。
+    """
+    text = (query or "").strip()
+    if len(text) < 4:
+        return None
+
+    query_grams = _bigrams(text)
+    year_match = re.search(r"(?:19|20)\d{2}", text)
+    year = year_match.group(0) if year_match else ""
+
+    # 参与方的区分度：只在某一张卡片里出现的实体才算"有信息量"的命中，
+    # 否则"美国"这种高频实体会让任何查询都匹配上。
+    frequency: dict[str, int] = {}
+    for card in cards:
+        for actor in card.actors:
+            frequency[actor.label] = frequency.get(actor.label, 0) + 1
+
+    best: CardMatch | None = None
+    for card in cards:
+        label_score = _containment(query_grams, _bigrams(card.label))
+        actor_hit = ""
+        for actor in card.actors:
+            grams = _bigrams(actor.label)
+            if not grams or frequency.get(actor.label, 0) > 1:
+                continue
+            if len(grams & query_grams) / len(grams) >= 0.99:  # 该参与方被查询完整覆盖
+                actor_hit = actor.label
+                break
+        year_bonus = 0.15 if year and year in f"{card.label}{card.time_window}" else 0.0
+        score = min(1.0, 0.65 * max(label_score, 1.0 if actor_hit else 0.0) + year_bonus)
+
+        if score < threshold:
+            continue
+        if best is None or score > best.score:
+            reason = f"标题命中「{card.label}」" if label_score >= (1.0 if actor_hit else 0.0) else f"参与方「{actor_hit}」出现在查询中"
+            if year_bonus:
+                reason += f"，且年份 {year} 一致"
+            best = CardMatch(card=card, score=round(score, 2), reason=reason)
+    return best
+
+
+def verify_payload(
+    payload: dict[str, Any],
+    reviewer: str = "本地审校",
+    kb: KnowledgeBase | None = None,
+) -> dict[str, Any]:
+    """签核：草稿 → verified。严格校验不通过则抛错，绝不带着缺证据的卡片进入计算。"""
+    updated = dict(payload)
+    updated["status"] = "verified"
+    updated["reviewer"] = reviewer
+    updated["version"] = int(payload.get("version") or 1) + 1
+    updated["updated_at"] = date.today().isoformat()
+    errors, _ = validate(updated, kb, strict=True)
+    if errors:
+        raise ValueError("；".join(errors))
+    return updated

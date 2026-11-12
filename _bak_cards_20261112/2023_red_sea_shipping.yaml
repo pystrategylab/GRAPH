@@ -1,0 +1,354 @@
+key: 2023_red_sea_shipping
+label: 2023 红海航运中断
+profile: macro
+epicenter: HUT
+steps: 5
+step_days: 45
+time_window: 2023年11月—2024年3月
+narrative: 胡塞武装袭击红海商船，主要班轮公司绕行好望角，亚欧航程增加 10—14 天，即期运价一度上涨三倍以上，苏伊士运河通行量腰斩。
+status: verified
+version: 1
+reviewer: PHSL 史料校订
+updated_at: '2026-11-08'
+sources:
+- IMF PortWatch 苏伊士运河通行量 2023—2024
+- Drewry World Container Index 2024Q1
+- Suez Canal Authority 收入公告 2024
+profiles:
+- geo
+- macro
+notes: 方向清晰但幅度数据弱：可观测的是「流量与运价」，不是「实力折损」，因此本卡只提供排序，magnitude 留空。 注意：胡塞是非国家行为体，其 power（35）只是占位，导致冲击强度偏弱、结果方差大（多种子下前三不稳定），本案例只宜看方向不宜看次序。
+actors:
+- id: HUT
+  label: 胡塞武装
+  role: 震中
+  power: 35
+  asset_multiplier: 1.2
+  stock_days: 0
+  volatility: 0.85
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 4.0
+  monthly_import_usd_bn: 0.6
+  buffer_days: 200
+  geographic_risk: 0.6
+  control: 12
+  gdp_usd_tn: 0.01
+- id: EGY
+  label: 埃及
+  role: 受害方
+  power: 52
+  asset_multiplier: 1.8
+  stock_days: 0
+  volatility: 0.55
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 35.0
+  monthly_import_usd_bn: 7.0
+  buffer_days: 150
+  geographic_risk: 0.4
+  gdp_usd_tn: 0.4
+- id: DEU
+  label: 德国
+  role: 受害方
+  power: 86
+  asset_multiplier: 1.9
+  stock_days: 0
+  volatility: 0.35
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 295.0
+  monthly_import_usd_bn: 133.0
+  buffer_days: 67
+  geographic_risk: 0.0
+  gdp_usd_tn: 4.5
+- id: ITA
+  label: 意大利
+  role: 受害方
+  power: 74
+  asset_multiplier: 2.1
+  stock_days: 0
+  volatility: 0.4
+  strategic_intent_group: 3
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 240.0
+  monthly_import_usd_bn: 55.0
+  buffer_days: 131
+  geographic_risk: 0.05
+  gdp_usd_tn: 2.3
+- id: CHN
+  label: 中国
+  role: 受害方
+  power: 92
+  asset_multiplier: 2.0
+  stock_days: 0
+  volatility: 0.35
+  strategic_intent_group: 4
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 3200.0
+  monthly_import_usd_bn: 250.0
+  buffer_days: 365
+  geographic_risk: 0.0
+  gdp_usd_tn: 17.8
+- id: SAU
+  label: 沙特阿拉伯
+  role: 受害方
+  power: 64
+  asset_multiplier: 1.3
+  stock_days: 0
+  volatility: 0.5
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 450.0
+  monthly_import_usd_bn: 15.0
+  buffer_days: 365
+  geographic_risk: 0.3
+  gdp_usd_tn: 1.07
+- id: USA
+  label: 美国
+  role: 相关方
+  power: 96
+  asset_multiplier: 1.6
+  stock_days: 0
+  volatility: 0.35
+  strategic_intent_group: 5
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 250.0
+  monthly_import_usd_bn: 260.0
+  buffer_days: 29
+  geographic_risk: 0.0
+  gdp_usd_tn: 27.4
+- id: ZAF
+  label: 南非
+  role: 受益方
+  power: 45
+  asset_multiplier: 2.2
+  stock_days: 0
+  volatility: 0.45
+  strategic_intent_group: 4
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 50.0
+  monthly_import_usd_bn: 9.0
+  buffer_days: 167
+  geographic_risk: 0.05
+  gdp_usd_tn: 0.38
+relations:
+- source: HUT
+  target: EGY
+  type: sanction
+  weight: 9
+  evidence:
+  - S1
+  note: ''
+  buffer: physical
+- source: HUT
+  target: DEU
+  type: sanction
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+  buffer: physical
+- source: HUT
+  target: ITA
+  type: sanction
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+  buffer: physical
+- source: HUT
+  target: CHN
+  type: sanction
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+  buffer: physical
+- source: HUT
+  target: SAU
+  type: sanction
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+  buffer: physical
+- source: EGY
+  target: DEU
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: EGY
+  target: ITA
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: EGY
+  target: CHN
+  type: trade
+  weight: 7
+  evidence:
+  - S1
+  note: ''
+- source: CHN
+  target: DEU
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: DEU
+  type: alliance
+  weight: 6
+  evidence:
+  - S1
+  note: ''
+- source: ZAF
+  target: DEU
+  type: trade
+  weight: 4
+  evidence:
+  - S1
+  note: ''
+- source: EGY
+  target: ZAF
+  type: substitute
+  weight: 5
+  evidence:
+  - S1
+  note: 绕行好望角带动南非港口与加油业务
+ground_truth:
+  ranked:
+  - EGY
+  - DEU
+  - ITA
+  - CHN
+  - SAU
+  beneficiaries:
+  - ZAF
+  basis: 苏伊士运河收入 2024 财年下滑约 60%，埃及受损最重；欧洲制造业因绕行与运价上涨成本上升，德国、意大利最敏感；中国出口受影响但可承受；沙特红海出口改走管道，影响有限。
+  evidence:
+  - S1
+  magnitude_gap: 可观测的是「通行量与运价」，不是「产出损失」：苏伊士通行量下降约 50%、运价指数翻倍，但欧盟 GDP 影响在 0.1—0.2 个百分点量级，已接近统计噪声。该案例只判方向、不判幅度。
+indicators:
+- entity: EGY
+  name: 苏伊士运河通行量同比
+  value: -50.0
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+- entity: DEU
+  name: 亚欧即期运价涨幅
+  value: 3.0
+  unit: 倍
+  evidence:
+  - S1
+  confidence: medium
+derivations:
+- entity: HUT
+  field: buffer_days
+  value: 200.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 4.0
+    monthly_import_usd_bn: 0.6
+- entity: EGY
+  field: buffer_days
+  value: 150.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 35.0
+    monthly_import_usd_bn: 7.0
+- entity: DEU
+  field: buffer_days
+  value: 66.5
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 295.0
+    monthly_import_usd_bn: 133.0
+- entity: ITA
+  field: buffer_days
+  value: 130.9
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 240.0
+    monthly_import_usd_bn: 55.0
+- entity: CHN
+  field: buffer_days
+  value: 365.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 3200.0
+    monthly_import_usd_bn: 250.0
+- entity: SAU
+  field: buffer_days
+  value: 365.0
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 450.0
+    monthly_import_usd_bn: 15.0
+- entity: USA
+  field: buffer_days
+  value: 28.8
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 250.0
+    monthly_import_usd_bn: 260.0
+- entity: ZAF
+  field: buffer_days
+  value: 166.7
+  unit: 天
+  formula: 30 × 外储 ÷ 月度进口额
+  basis: computed
+  inputs:
+    reserves_usd_bn: 50.0
+    monthly_import_usd_bn: 9.0
+calibration:
+  sourced:
+  - buffer_days
+  - gdp_usd_tn
+  judgment:
+  - asset_multiplier
+  - control
+  - geographic_risk
+  - volatility
+  note: sourced = 可由公式或公开口径复算；judgment = 领域判断值，无外部数据支撑。
+power_anchor:
+  reference_usd_tn: 27.4
+  note: 2023 年名义 GDP（万亿美元），基准取图中最大值（美国 27.4）；胡塞为非国家行为体，仅占位
