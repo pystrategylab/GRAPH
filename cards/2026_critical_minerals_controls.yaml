@@ -1,0 +1,224 @@
+key: 2026_critical_minerals_controls
+label: 关键矿产出口管制扩大（2026）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: CHN
+steps: 5
+step_days: 60
+time_window: 情景假设：管制品类扩至中重稀土与永磁材料，持续一年
+narrative: 假设出口管制从镓、锗、锑、石墨扩至中重稀土与永磁材料，买方在现货市场买不到货。
+  与价格冲击的区别在于：不是"变贵"，而是"停线"——受损方消耗的是实物库存，库存耗尽即停产。
+  震中为管制方，control 表示其对全球供给的可切断份额。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-11-12'
+sources:
+- 中国商务部 2023—2025 年出口管制公告（镓锗 / 石墨 / 锑 / 中重稀土）
+- USGS Mineral Commodity Summaries 2024—2025
+- IEA Global Critical Minerals Outlook 2024
+notes: '情景卡，非史料案例：无 ground_truth，不参与回测打分，只给机制坐标与同构候选。
+  数据口径（2024—2025 公开统计近似，置信度中等）：中国占全球精炼镓约九成、锗约六成、锑约五成、中重稀土分离约九成；
+  这些份额是"可切断"上限，实际执行有豁免与存量合同，因此 control 取 60 而非 100。
+  库存天数按买方企业的生产性库存估计——磁材与半导体用户通常 45—90 天，日本因 2010 年稀土危机后建立储备，取 60；
+  荷兰（转口与设备制造）无战略储备，取 30。替补供应（澳大利亚、美国本土矿）已建模为 relief 边，
+  但只反映"有替代来源"这一事实，不反映其产能爬坡需要 3—5 年。未建模：回收料替代、客户降规格设计、
+  管制方对第三方转口的追溯执法。这几项会让结果偏悲观。参数是情景假设，不是史料。'
+actors:
+- id: CHN
+  label: 中国
+  power: 60
+  control: 60
+  gdp_usd_tn: 18.0
+  asset_multiplier: 2.0
+  stock_days: 70
+  volatility: 0.4
+  strategic_intent_group: 1
+  commodity_import_share: 0.005
+  indexation: 0.3
+  self_sufficiency: 0.6
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: USA
+  label: 美国
+  power: 100
+  control: 30
+  gdp_usd_tn: 27.4
+  asset_multiplier: 1.6
+  stock_days: 45
+  volatility: 0.3
+  strategic_intent_group: 3
+  commodity_import_share: 0.005
+  indexation: 0.3
+  self_sufficiency: 0.4
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: JPN
+  label: 日本
+  power: 40
+  control: 15
+  gdp_usd_tn: 4.1
+  asset_multiplier: 1.9
+  stock_days: 60
+  volatility: 0.3
+  strategic_intent_group: 3
+  commodity_import_share: 0.008
+  indexation: 0.3
+  self_sufficiency: 0.05
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: KOR
+  label: 韩国
+  power: 15
+  control: 12
+  gdp_usd_tn: 1.7
+  asset_multiplier: 1.8
+  stock_days: 70
+  volatility: 0.35
+  strategic_intent_group: 3
+  commodity_import_share: 0.01
+  indexation: 0.3
+  self_sufficiency: 0.05
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: DEU
+  label: 德国
+  power: 16
+  control: 12
+  gdp_usd_tn: 4.5
+  asset_multiplier: 2.0
+  stock_days: 55
+  volatility: 0.35
+  strategic_intent_group: 3
+  commodity_import_share: 0.006
+  indexation: 0.3
+  self_sufficiency: 0.05
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: NLD
+  label: 荷兰
+  power: 8
+  control: 10
+  gdp_usd_tn: 1.2
+  asset_multiplier: 1.7
+  stock_days: 30
+  volatility: 0.35
+  strategic_intent_group: 3
+  commodity_import_share: 0.008
+  indexation: 0.3
+  self_sufficiency: 0.05
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: IND
+  label: 印度
+  power: 25
+  control: 15
+  gdp_usd_tn: 3.9
+  asset_multiplier: 1.8
+  stock_days: 50
+  volatility: 0.45
+  strategic_intent_group: 2
+  commodity_import_share: 0.006
+  indexation: 0.35
+  self_sufficiency: 0.2
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: AUS
+  label: 澳大利亚
+  power: 12
+  control: 20
+  gdp_usd_tn: 1.7
+  asset_multiplier: 1.5
+  stock_days: 90
+  volatility: 0.3
+  strategic_intent_group: 3
+  commodity_import_share: 0.004
+  indexation: 0.3
+  self_sufficiency: 0.8
+  net_exporter: 1
+  evidence: []
+  confidence: low
+relations:
+- source: CHN
+  target: USA
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence: []
+  note: 中重稀土与永磁材料对美终端用户
+- source: CHN
+  target: JPN
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence: []
+  note: 磁材与抛光粉
+- source: CHN
+  target: KOR
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence: []
+  note: 电池与显示材料
+- source: CHN
+  target: DEU
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence: []
+  note: 汽车电机与风电
+- source: CHN
+  target: NLD
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence: []
+  note: 设备制造的磁体与光学材料
+- source: CHN
+  target: IND
+  type: sanction
+  weight: 4
+  buffer: physical
+  evidence: []
+  note: 电动车与电子组装
+- source: AUS
+  target: USA
+  type: substitute
+  semantics: relief
+  weight: 4
+  evidence: []
+  note: 莱纳斯与美国本土分离产能
+- source: AUS
+  target: JPN
+  type: substitute
+  semantics: relief
+  weight: 4
+  evidence: []
+  note: 日本双日与莱纳斯的长协
+- source: CHN
+  target: AUS
+  type: trade
+  weight: 3
+  evidence: []
+  note: 中国仍进口澳洲矿砂，加工后出口
+- source: USA
+  target: JPN
+  type: alliance
+  weight: 5
+  evidence: []
+  note: 关键矿产供应链同盟
+- source: USA
+  target: KOR
+  type: alliance
+  weight: 4
+  evidence: []
+  note: 同盟内共同采购

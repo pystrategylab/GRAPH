@@ -16,6 +16,7 @@ import networkx as nx
 import streamlit as st
 import streamlit.components.v1 as components
 
+from . import analogue
 from . import backtest, gdelt, state
 from . import transmission as tx
 from . import cards as card_store
@@ -528,6 +529,7 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
 
     _render_comparison(state.get_comparison(compare_signature))
     _render_backtest()
+    _render_analogue_panel()
 
     graph = model.snapshot()
     report = analyze(graph)
@@ -556,6 +558,123 @@ def _render_backtest() -> None:
             st.markdown("**模型排行**")
             st.dataframe(report.by_model(), hide_index=True)
             st.caption(report.verdict())
+
+
+# ==========================================
+# 历史同构检索（只读面板）
+# ==========================================
+_TYPE_TEXT = {"price": "价格冲击", "physical": "物理断供", "access": "市场准入", "mixed": "混合"}
+
+
+def _cards_stamp() -> float:
+    """卡片目录最新修改时间。只用于让缓存失效，避免改完卡片还读到旧坐标。"""
+    paths = sorted(Path(card_store.CARDS_DIR).glob("*.yaml"))
+    return max((p.stat().st_mtime for p in paths), default=0.0)
+
+
+@st.cache_data(show_spinner="正在跑基准仿真、计算机制坐标…", ttl=3600)
+def _analogue_pool(stamp: float) -> tuple[list, dict]:
+    """全部卡片的四维坐标与归一化极差。stamp 不参与计算，只用来区分缓存代。"""
+    pool = analogue.fingerprints(include_scenario=True)
+    spans = analogue.feature_ranges([fp for fp in pool if fp.key in analogue.PHENOMENON])
+    return pool, spans
+
+
+def _render_analogue_panel() -> None:
+    with st.expander("🔍 历史同构检索（按机制坐标，不比文本相似）"):
+        st.caption(
+            "四维坐标：价格份额 / 对峙成本 / 缓冲厚度 / 补偿供给。"
+            "冲击类型不同直接排除；同组内按极差归一化的平均绝对差排序。"
+        )
+        try:
+            pool, spans = _analogue_pool(_cards_stamp())
+        except Exception as exc:  # 卡片写坏时不能拖垮整个页面
+            st.error(f"机制坐标计算失败：{exc}")
+            return
+        if not pool:
+            st.info("卡片目录为空，无坐标可算。")
+            return
+
+        by_key = {fp.key: fp for fp in pool}
+        order = [fp.key for fp in pool if fp.key not in analogue.PHENOMENON]
+        order += [fp.key for fp in pool if fp.key in analogue.PHENOMENON]
+
+        def _fmt(k: str) -> str:
+            fp = by_key[k]
+            kind = "史料" if k in analogue.PHENOMENON else "情景"
+            return f"{fp.label} · {kind} · {_TYPE_TEXT.get(fp.shock_type, fp.shock_type)}"
+
+        left, right = st.columns([3, 1])
+        key = left.selectbox("检索对象", order, format_func=_fmt, key="analogue_target")
+        k = right.slider("候选数", 1, 5, 3, key="analogue_k")
+
+        target = by_key[key]
+        v = target.values
+        st.markdown("**本案例的机制坐标**")
+        st.dataframe(
+            [
+                {
+                    "价格份额": f"{v['price_share']:.3f}",
+                    "对峙成本": f"{v['conflict_share']:.3f}",
+                    "缓冲（年）": f"{v['buffer']:.3f}",
+                    "补偿供给": f"{v['substitute_rate']:.3f}",
+                }
+            ],
+            hide_index=True,
+        )
+
+        hist = [fp for fp in pool if fp.key in analogue.PHENOMENON]
+        same = [fp for fp in hist if fp.shock_type == target.shock_type and fp.key != target.key]
+        if not same:
+            st.warning(
+                f"历史库里没有其它「{_TYPE_TEXT.get(target.shock_type, target.shock_type)}」"
+                "案例——这不是「没找到」，而是「库里没有同类」。应当补史料案例，不要放宽类型门槛。"
+            )
+            return
+
+        pairs = [
+            a.distance(b, spans)
+            for i, a in enumerate(same)
+            for b in same[i + 1 :]
+        ]
+        if pairs:
+            mid = sorted(pairs)[len(pairs) // 2]
+            st.caption(
+                f"本组同类之间的距离参考：{min(pairs):.3f} – {max(pairs):.3f}（中位 {mid:.3f}）。"
+                "距离只在同一组内可比——两组量级可以差三倍。"
+            )
+
+        rows = []
+        for dist, fp in analogue.neighbours(target, same, k=k, ranges=spans):
+            same_items, diff_items = analogue.compare(target, fp, spans)
+            clipped = [
+                f"{name}（{ratio:.1f}× 极差）"
+                for name in analogue.FEATURES
+                if (ratio := abs(target.values[name] - fp.values[name]) / (spans.get(name) or 1.0)) > 1.0
+            ]
+            if not pairs:
+                grade = "—"
+            elif dist <= max(pairs):
+                grade = "组内正常"
+            elif dist <= 2 * max(pairs):
+                grade = "偏大"
+            else:
+                grade = "超出历史范围"
+            rows.append(
+                {
+                    "候选": fp.label,
+                    "距离": round(dist, 3),
+                    "相对本组": grade,
+                    "同构项": "、".join(same_items) or "无",
+                    "差异项": "；".join(diff_items) or "无",
+                    "超极差被截断": "、".join(clipped) or "",
+                }
+            )
+        st.dataframe(rows, hide_index=True)
+        st.caption(
+            "「超极差被截断」的行说明场景落在了历史包围盒之外：那几维的差异按 1.0 计，"
+            "再大也不再增大，须回到差异项看原始数值。"
+        )
 
 
 def _render_comparison(outcomes: list[Outcome] | None) -> None:

@@ -377,13 +377,24 @@ def test_kb_and_citations() -> None:
 def test_cards() -> None:
     cards, problems = card_store.load_cards()
     assert not problems, problems
-    # 9 张已签核史料卡片 + 1 张情景卡（draft，不参与回测）
+    # 9 张已签核史料卡片 + 4 张情景卡（draft，不参与回测、不打分）
     verified = [card for card in cards if card.usable]
+    scenarios = [card for card in cards if not card.usable]
     assert len(verified) == 9, len(verified)
-    assert len(cards) == 10, len(cards)
+    assert len(scenarios) == 4, [card.key for card in scenarios]
+
+    # 每张情景卡落在哪个冲击类型完全由卡片数据推导。钉住它：改了 price_shock
+    # 或边上的 buffer 声明，这里会立刻失败，避免「检索进了错误的组」这种静默错误。
+    kinds = {card.key: card.impact_kind for card in scenarios}
+    assert kinds == {
+        "2026_hormuz_closure": "price",
+        "2026_shipping_carbon_levy": "price",
+        "2026_cbam_full_rollout": "access",
+        "2026_critical_minerals_controls": "physical",
+    }, kinds
+
     scenario = next(card for card in cards if card.key == "2026_hormuz_closure")
     assert scenario.status == "draft" and not scenario.ground_truth
-    assert scenario.impact_kind == "price"  # 有 price_shock，自动判为价格型
 
     for card in verified:
         assert card.status == "verified" and card.usable

@@ -1,0 +1,231 @@
+key: 2026_cbam_full_rollout
+label: 欧盟碳边境调节机制全面征收（2026）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: EU
+steps: 4
+step_days: 90
+time_window: 情景假设：2026 年 1 月起正式征收，过渡期结束
+narrative: 假设欧盟碳边境调节机制（CBAM）结束过渡期、按 EU ETS 碳价对进口钢铁、铝、水泥、化肥、氢征收碳成本。
+  出口方不因"买不到"受损，而是因"卖不进"受损：货在港口，订单消失，损失走市场准入通道。用欧盟作为震中，
+  control 表示其可对进口施加的准入约束强度。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-11-12'
+sources:
+- Regulation (EU) 2023/956（CBAM 条例）
+- EU ETS 2024—2025 年度均价区间
+- 世界钢铁协会 2024 年粗钢产量与出口结构
+notes: '情景卡，非史料案例：无 ground_truth，不参与回测打分，只给机制坐标与同构候选。数据口径（2024—2025 公开统计近似，置信度中等）：
+  碳价取 EU ETS 近年中枢约 70 欧元/吨，钢铁按高炉路线碳强度约 2.0 吨 CO2/吨粗钢估算，折合吨钢成本增量约 140 欧元；
+  电炉路线约 0.3 吨/吨，成本增量低一个量级，因此同一个机制对长短流程企业的打击相差数倍。
+  外储覆盖进口天数按 IMF import cover 口径（30 × 外储 ÷ 月度进口），中国约 440 天、印度约 325 天、韩国约 230 天。
+  **已知缺陷（沿用 2018 贸易战卡）**：准入型打击的是订单而非库存，用「外储÷进口」当缓冲会低估受损，
+  预期受损幅度偏低属口径问题而非 bug。未建模：出口方降价让利吸收碳成本、欧盟内部产能补位、
+  CBAM 收入用于补贴本土厂商。这几项都会让结果偏悲观。参数是情景假设，不是史料。'
+actors:
+- id: EU
+  label: 欧盟
+  power: 20
+  control: 25
+  gdp_usd_tn: 18.5
+  asset_multiplier: 2.0
+  stock_days: 0
+  volatility: 0.35
+  strategic_intent_group: 3
+  commodity_import_share: 0.02
+  indexation: 0.3
+  self_sufficiency: 0.3
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: CHN
+  label: 中国
+  power: 60
+  control: 20
+  gdp_usd_tn: 18.0
+  asset_multiplier: 2.0
+  stock_days: 0
+  reserves_usd_bn: 3200
+  monthly_import_usd_bn: 220
+  volatility: 0.45
+  strategic_intent_group: 1
+  commodity_import_share: 0.02
+  indexation: 0.3
+  self_sufficiency: 0.3
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: IND
+  label: 印度
+  power: 25
+  control: 15
+  gdp_usd_tn: 3.9
+  asset_multiplier: 1.8
+  stock_days: 0
+  reserves_usd_bn: 650
+  monthly_import_usd_bn: 60
+  volatility: 0.45
+  strategic_intent_group: 2
+  commodity_import_share: 0.03
+  indexation: 0.35
+  self_sufficiency: 0.25
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: TUR
+  label: 土耳其
+  power: 8
+  control: 10
+  gdp_usd_tn: 1.1
+  asset_multiplier: 1.6
+  stock_days: 0
+  reserves_usd_bn: 150
+  monthly_import_usd_bn: 30
+  volatility: 0.6
+  strategic_intent_group: 2
+  commodity_import_share: 0.05
+  indexation: 0.45
+  self_sufficiency: 0.2
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: RUS
+  label: 俄罗斯
+  power: 12
+  control: 12
+  gdp_usd_tn: 2.0
+  asset_multiplier: 2.2
+  stock_days: 0
+  reserves_usd_bn: 600
+  monthly_import_usd_bn: 25
+  volatility: 0.55
+  strategic_intent_group: 4
+  commodity_import_share: 0.02
+  indexation: 0.3
+  self_sufficiency: 0.6
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: KOR
+  label: 韩国
+  power: 15
+  control: 12
+  gdp_usd_tn: 1.7
+  asset_multiplier: 1.8
+  stock_days: 0
+  reserves_usd_bn: 420
+  monthly_import_usd_bn: 55
+  volatility: 0.35
+  strategic_intent_group: 3
+  commodity_import_share: 0.04
+  indexation: 0.3
+  self_sufficiency: 0.2
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: BRA
+  label: 巴西
+  power: 10
+  control: 8
+  gdp_usd_tn: 2.2
+  asset_multiplier: 1.5
+  stock_days: 0
+  reserves_usd_bn: 350
+  monthly_import_usd_bn: 25
+  volatility: 0.4
+  strategic_intent_group: 2
+  commodity_import_share: 0.02
+  indexation: 0.35
+  self_sufficiency: 0.5
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: USA
+  label: 美国
+  power: 100
+  control: 30
+  gdp_usd_tn: 27.4
+  asset_multiplier: 1.6
+  stock_days: 45
+  volatility: 0.3
+  strategic_intent_group: 3
+  commodity_import_share: 0.02
+  indexation: 0.3
+  self_sufficiency: 0.7
+  net_exporter: 0
+  evidence: []
+  confidence: low
+relations:
+- source: EU
+  target: CHN
+  type: sanction
+  weight: 6
+  buffer: market_access
+  evidence: []
+  note: CBAM 覆盖对欧钢铁与铝出口
+- source: EU
+  target: IND
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence: []
+  note: 印度对欧钢材与铝制品出口占比高
+- source: EU
+  target: TUR
+  type: sanction
+  weight: 8
+  buffer: market_access
+  evidence: []
+  note: 土耳其是欧盟最大钢材供应来源之一
+- source: EU
+  target: RUS
+  type: sanction
+  weight: 5
+  buffer: market_access
+  evidence: []
+  note: 制裁叠加碳成本
+- source: EU
+  target: KOR
+  type: sanction
+  weight: 4
+  buffer: market_access
+  evidence: []
+  note: 汽车用钢与铝材
+- source: EU
+  target: BRA
+  type: trade
+  weight: 3
+  buffer: market_access
+  evidence: []
+  note: 铁矿石与半成品钢
+- source: EU
+  target: USA
+  type: trade
+  weight: 2
+  buffer: market_access
+  evidence: []
+  note: 美欧钢铝贸易，CBAM 影响有限
+- source: IND
+  target: USA
+  type: substitute
+  semantics: relief
+  weight: 4
+  evidence: []
+  note: 印度钢材转向美国与中东市场
+- source: TUR
+  target: USA
+  type: substitute
+  semantics: relief
+  weight: 3
+  evidence: []
+  note: 土耳其转向美国与北非
+- source: CHN
+  target: IND
+  type: trade
+  weight: 3
+  evidence: []
+  note: 中国半成品钢流入印度市场，加剧当地竞争

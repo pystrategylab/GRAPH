@@ -1,0 +1,209 @@
+key: 2026_shipping_carbon_levy
+label: 国际航运碳成本全面计入（2026）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: IMO
+steps: 4
+step_days: 90
+time_window: 情景假设：碳成本全面计入运价，一年内传导至进口端
+narrative: 假设国际海事组织的净零框架提前落地，所有远洋航次按燃料碳强度付费，成本全额计入运价。
+  这是"温和普涨"型价格冲击：没有断供、没有配给，货照常到达，只是每一件进口货都变贵了。
+  与 1973 / 2022 的区别在于强度低一个量级、覆盖面广一个量级——用来检验 price 组内部能否分辨"急涨"与"普涨"。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-11-12'
+sources:
+- IMO 净零框架（MEPC 2025 年通过文本）
+- 世界银行 World Development Indicators（进口占 GDP 比重）
+- UNCTAD Review of Maritime Transport 2024
+notes: '情景卡，非史料案例：无 ground_truth，不参与回测打分，只给机制坐标与同构候选。
+  数据口径（2024—2025 公开统计近似，置信度中等）：碳成本按现行提案的折算区间取运价上行 15%，
+  即 multiple = 1.15——远低于 1973 年石油的 4 倍与 2022 年欧洲天然气的 3 倍。
+  commodity_import_share 直接用「货物与服务进口占 GDP」，韩国、德国属高进口依赖（四成以上），
+  中国、美国、巴西在两成以下，这一维的差距是各国受损排序的主因。
+  **已知局限**：把整个进口篮子当成同一件受冲击的商品，会高估"普涨"的绝对幅度（真实情况是只有运费部分变贵）；
+  但它对本卡的用途——判断冲击通道属于 price 而非 physical——不影响，因为该判断只看 price_share 是否主导。
+  未建模：船东改挂靠港、绕行缩短航程、碳成本被承运人部分吸收。参数是情景假设，不是史料。'
+actors:
+- id: IMO
+  label: 国际海事组织
+  power: 12
+  control: 55
+  gdp_usd_tn: 0.0
+  asset_multiplier: 1.0
+  stock_days: 365
+  volatility: 0.15
+  strategic_intent_group: 5
+  commodity_import_share: 0.0
+  indexation: 0.0
+  self_sufficiency: 1.0
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: CHN
+  label: 中国
+  power: 60
+  control: 20
+  gdp_usd_tn: 18.0
+  asset_multiplier: 2.0
+  stock_days: 70
+  volatility: 0.4
+  strategic_intent_group: 1
+  commodity_import_share: 0.17
+  indexation: 0.3
+  self_sufficiency: 0.3
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: USA
+  label: 美国
+  power: 100
+  control: 30
+  gdp_usd_tn: 27.4
+  asset_multiplier: 1.6
+  stock_days: 45
+  volatility: 0.3
+  strategic_intent_group: 3
+  commodity_import_share: 0.14
+  indexation: 0.3
+  self_sufficiency: 0.7
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: JPN
+  label: 日本
+  power: 40
+  control: 15
+  gdp_usd_tn: 4.1
+  asset_multiplier: 1.9
+  stock_days: 60
+  volatility: 0.3
+  strategic_intent_group: 3
+  commodity_import_share: 0.21
+  indexation: 0.3
+  self_sufficiency: 0.05
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: KOR
+  label: 韩国
+  power: 15
+  control: 12
+  gdp_usd_tn: 1.7
+  asset_multiplier: 1.8
+  stock_days: 70
+  volatility: 0.35
+  strategic_intent_group: 3
+  commodity_import_share: 0.41
+  indexation: 0.3
+  self_sufficiency: 0.05
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: DEU
+  label: 德国
+  power: 16
+  control: 12
+  gdp_usd_tn: 4.5
+  asset_multiplier: 2.0
+  stock_days: 55
+  volatility: 0.35
+  strategic_intent_group: 3
+  commodity_import_share: 0.43
+  indexation: 0.3
+  self_sufficiency: 0.05
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: IND
+  label: 印度
+  power: 25
+  control: 15
+  gdp_usd_tn: 3.9
+  asset_multiplier: 1.8
+  stock_days: 50
+  volatility: 0.45
+  strategic_intent_group: 2
+  commodity_import_share: 0.22
+  indexation: 0.35
+  self_sufficiency: 0.25
+  net_exporter: 0
+  evidence: []
+  confidence: low
+- id: BRA
+  label: 巴西
+  power: 10
+  control: 8
+  gdp_usd_tn: 2.2
+  asset_multiplier: 1.5
+  stock_days: 60
+  volatility: 0.4
+  strategic_intent_group: 2
+  commodity_import_share: 0.15
+  indexation: 0.35
+  self_sufficiency: 0.5
+  net_exporter: 0
+  evidence: []
+  confidence: low
+price_shock:
+  multiple: 1.15
+  basis: IMO 净零框架下碳成本计入运价的折算区间取中值；远低于能源危机的倍数，属"温和普涨"
+relations:
+- source: IMO
+  target: CHN
+  type: trade
+  weight: 3
+  buffer: physical
+  evidence: []
+  note: 出口集装箱与散货运价上行
+- source: IMO
+  target: USA
+  type: trade
+  weight: 3
+  buffer: physical
+  evidence: []
+  note: 跨太平洋航线
+- source: IMO
+  target: JPN
+  type: trade
+  weight: 4
+  buffer: physical
+  evidence: []
+  note: 资源进口高度依赖海运
+- source: IMO
+  target: KOR
+  type: trade
+  weight: 5
+  buffer: physical
+  evidence: []
+  note: 出口导向，单位 GDP 海运量最高之一
+- source: IMO
+  target: DEU
+  type: trade
+  weight: 5
+  buffer: physical
+  evidence: []
+  note: 欧盟内部以海运与近海运输为主的品类
+- source: IMO
+  target: IND
+  type: trade
+  weight: 4
+  buffer: physical
+  evidence: []
+  note: 能源与化肥进口
+- source: IMO
+  target: BRA
+  type: trade
+  weight: 3
+  buffer: physical
+  evidence: []
+  note: 大宗农产品出口，运费影响议价
+- source: CHN
+  target: BRA
+  type: trade
+  weight: 2
+  evidence: []
+  note: 中国仍是巴西大豆与铁矿石主要买家
