@@ -552,6 +552,136 @@ def test_magnitude_ceiling_disclosed() -> None:
         print("    [注意] 当前没有超上限锚点，本测试未实际覆盖任何案例（说明各卡占比都填对了）")
 
 
+def test_price_shock_caliber_declared() -> None:
+    """价格冲击必须声明「这个倍数是峰价、年均价，还是进口单价」。
+
+    为什么这不是措辞问题：`settle_prices` 的输出是
+    「进口账单占 GDP × (倍数 − 1)」，量纲是**常数容量的年度量**。乘峰价得到的是压力上限，
+    乘年均价才接近已实现账单。1979 卡两种口径分别是 2.5 与 2.2，比值整体差 20%，
+    而它乘在所有国家的折损上。不声明，读者只会看到「模型比史料高 30%」，
+    却看不出其中一半是「峰价 vs 年均」造成的。
+
+    合成输入部分钉枚举校验（三值之外必须报错），避免有人拼一个 `peako` 之类的变体静默通过。
+    """
+    from core import cards
+
+    # ① 枚举校验：合法值放行，拼错必须报错（防有人写 `peako` 这类变体静默通过）
+    payload = {
+        "key": "x",
+        "label": "x",
+        "profile": "macro",
+        "epicenter": "A",
+        "actors": [
+            {"id": "A", "label": "A", "role": "震中"},
+            {"id": "B", "label": "B", "role": "受害方"},
+        ],
+        "relations": [{"source": "A", "target": "B"}],
+        "price_shock": {"multiple": 2.0, "caliber": "peak"},
+    }
+    errors, warns = cards.validate(payload, strict=False)
+    assert not any("caliber" in item for item in errors + warns), (errors, warns)
+
+    payload["price_shock"] = {"multiple": 2.0, "caliber": "peako"}
+    errors, _ = cards.validate(payload, strict=False)
+    assert any("caliber" in item for item in errors), errors
+
+    payload["price_shock"] = {"multiple": 2.0}
+    _, warns = cards.validate(payload, strict=False)
+    assert any("caliber" in item for item in warns), warns
+
+    payload["price_shock"] = {"multiple": 0.8, "caliber": "peak"}
+    errors, _ = cards.validate(payload, strict=False)
+    assert any("multiple" in item for item in errors), errors
+
+    # ② 真实卡片：有 price_shock 就必须有合法 caliber
+    report = backtest.run()
+    missing: list[str] = []
+    bad: list[str] = []
+    for case in report.cases:
+        shock = case.graph.get("price_shock") or {}
+        if not shock:
+            continue
+        caliber = str(shock.get("caliber") or "")
+        if not caliber:
+            missing.append(case.key)
+        elif caliber not in cards.PRICE_SHOCK_CALIBERS:
+            bad.append(f"{case.key}:{caliber}")
+    assert not missing, f"以下卡有价格冲击但未声明 caliber：{missing}"
+    assert not bad, f"caliber 不在 {'/'.join(cards.PRICE_SHOCK_CALIBERS)} 内：{bad}"
+
+    # ③ 报告要把它写出来（只在有幅度锚点的案例里渲染）
+    md = backtest.format_markdown(report)
+    priced = [c for c in report.cases if c.truth_magnitude and (c.graph.get("price_shock") or {})]
+    assert priced, "当前没有带锚点的价格型案例，本测试的第三段无从校验"
+    for case in priced:
+        assert "价格倍数口径：" in md, case.key
+
+
+def test_gdp_amplitude_is_input_product() -> None:
+    """gdp 口径的幅度读数是「占比 × (倍数 − 1)」的乘积，必须自我披露，不能当模型精度。
+
+    2026-11-13 实测（`_probe_identity.py`）：三个价格型案例的 11 个锚点，
+    `gdp_loss_pct` 与 `commodity_import_share × (multiple − 1)` 的差都在 0.05pp 内
+    ——因为 `settle_prices` 就是这么写的，而 `gdp_loss_pct = 1 − (1 − price_damage)(1 − conflict)`。
+    这些节点 `conflict_sensitivity = 0`，于是两者恒等。
+
+    推论比数值本身重要：**在这个口径里，国别次序完全由卡片占比决定**，级联/替代/分配
+    一个字都没参与。报告若把它呈现成「模型折损约为史料的 1.2 倍」，读者会去调
+    `severity_scale`——而那个参数根本不在这个算式里。
+
+    两段断言：① 合成输入钉判定逻辑与容差；② 真实案例钉「披露确实出现」。
+    第二段是**结构性**断言（当前模型的构造如此），不是为了数据好看——将来真加了
+    数量响应，它会红，那时该做的是同步改披露逻辑，而不是删测试。
+    """
+    note = backtest.input_product_note
+
+    # ① 合成输入：完全吻合 → 披露；有一国对不上 → 不披露（说明还有别的通道在起作用）
+    assert note(2.5, {"A": 0.02, "B": 0.01}, {"A": 3.0, "B": 1.5}, ["A", "B"]) is not None
+    assert note(2.5, {"A": 0.02, "B": 0.01}, {"A": 3.0, "B": 1.9}, ["A", "B"]) is None
+    # 容差内（0.2pp）仍算吻合：3.0 vs 预测 3.0、1.5+0.15=1.65
+    assert note(2.5, {"A": 0.02, "B": 0.01}, {"A": 3.0, "B": 1.65}, ["A", "B"]) is not None
+    # 少于两个可对账节点 → 不比（单点无所谓「次序」）
+    assert note(2.5, {"A": 0.02}, {"A": 3.0}, ["A"]) is None
+    # 占比为 0 的节点跳过（它本来就不进这个通道），不该被当成「对不上」而否掉披露
+    assert note(
+        2.5,
+        {"A": 0.02, "B": 0.0, "C": 0.01},
+        {"A": 3.0, "B": 9.9, "C": 1.5},
+        ["A", "B", "C"],
+    ) is not None
+
+    # ② 真实案例：每个 gdp 口径锚点案例都必须被判为「输入乘积」并出现在报告里
+    report = backtest.run()
+    md = backtest.format_markdown(report)
+    checked = 0
+    for case in report.cases:
+        if not case.truth_magnitude or case.magnitude_kind != "gdp":
+            continue
+        multiple = float((case.graph.get("price_shock") or {}).get("multiple") or 0.0)
+        if multiple <= 1.0:
+            continue
+        share = {
+            node.get("id"): float(node.get("commodity_import_share") or 0.0)
+            for node in case.graph.get("nodes", [])
+        }
+        scores = [item for item in report.scores if item.case_key == case.key]
+        if not scores:
+            continue
+        best = max(scores, key=lambda item: (item.overlap, -(item.amplitude_error or 1e9)))
+        text = note(multiple, share, best.mean_loss, list(case.truth_magnitude))
+        assert text is not None, (
+            f"{case.key}：读数不再等于「占比 × (倍数 − 1)」——"
+            f"说明该通道新增了机制成分，报告口径与本节结论都必须同步改"
+        )
+        checked += 1
+        assert "完全由卡片输入决定" in md, case.key
+        # 峰价口径的额外告警：把峰价乘年度账单，得到的是压力上限而非可实现值。
+        # 不写这一句，读者会把比值读成「模型高估 X%」，从而去调一个不进算式的参数。
+        if (case.graph.get("price_shock") or {}).get("caliber") == "peak":
+            assert "压力上限" in md, f"{case.key}：峰价口径没有披露「比值天然偏高」的原因"
+    assert checked, "当前没有 gdp 口径的价格型锚点案例，本测试的第二段无从校验"
+
+
 def test_analogue_thin_dimension() -> None:
     """极差不足以支撑判据的维度，不许被放大成满格差异。
 
@@ -1992,6 +2122,8 @@ def main() -> None:
         test_amplitude_dispersion_flagged,
         test_magnitude_caliber_declared,
         test_magnitude_ceiling_disclosed,
+        test_price_shock_caliber_declared,
+        test_gdp_amplitude_is_input_product,
         test_buffer_kind_coverage,
         test_compare,
         test_gdelt_pipeline,

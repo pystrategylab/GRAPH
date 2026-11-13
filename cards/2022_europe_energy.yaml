@@ -540,4 +540,5 @@ power_anchor:
   note: 2022 年名义 GDP（万亿美元），基准取图中最大值（美国 25.5）
 price_shock:
   multiple: 3.0
+  caliber: annual_avg
   basis: 欧洲 TTF 年均价 2022 年约为 2021 年的 3 倍（峰值更高，按年均口径）

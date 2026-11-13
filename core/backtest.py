@@ -234,8 +234,9 @@ class BacktestReport:
         # 它们根本不经过 assess 里的 severity_scale。写成「可对账幅度」会被读成
         # 「整条传导链的幅度都标定过了」——而第三节已证明那个斜率没有任何锚点。
         magnitude_note = (
-            f"其中 {len(price_cases)} 个价格型案例的**价格通道**幅度可与史料对账"
-            f"（它们不经 severity_scale，因此不为级联折损提供标定），其余案例只判方向"
+            f"其中 {len(price_cases)} 个价格型案例的**价格通道**幅度可与史料对账，"
+            f"但那个数是 `进口占比 × (价格倍数 − 1)` 的乘积——**全部来自卡片输入，"
+            f"级联不参与**，因此既不为级联折损提供标定，也不是传导精度；其余案例只判方向"
             if price_cases
             else ""
         )
@@ -503,7 +504,7 @@ def scenario_rows(directory: str | Path | None = None, seeds: Iterable[int] = DE
             {
                 "情景": card.label,
                 "震中": card.label_of(case.epicenter),
-                "油价倍数": card.price_shock.get("multiple"),
+                "价格倍数": card.price_shock.get("multiple"),
                 "前三（多种子均值）": top,
                 "稳定性": round(stability.stability, 2),
                 "报幅度": "是" if card.impact_kind == "price" else "否",
@@ -533,6 +534,53 @@ def amplitude_dispersion_note(ratios: list[float]) -> str | None:
             f"{max(ratios):.1f}×。案例级的中位数会把它压平，读幅度请按节点看。"
         )
     return None
+
+
+def price_caliber_text(caliber: str) -> str:
+    """价格倍数的口径 → 中文短名。空字符串返回「未声明」。"""
+    return {
+        "peak": "峰价（冲击期内最高价）",
+        "annual_avg": "年均价",
+        "import_unit_value": "海关进口单价",
+    }.get(caliber, "未声明")
+
+
+def input_product_note(
+    multiple: float,
+    import_share: dict[str, float],
+    anchor: dict[str, float],
+    node_ids,
+) -> str | None:
+    """判断该案例的 gdp 口径读数是不是「完全由卡片输入决定」，是则给出披露句。
+
+    背景（2026-11-13 实测）：`settle_prices` 写的是
+    ``price_damage = commodity_import_share × (multiple − 1)``，右端两项都是卡片输入，
+    `multiple` 还是全局一个数。于是这个口径下**国别次序完全由占比决定**，级联、
+    替代、分配机制一个字都没参与。若报告把这一列当成「模型精度」，就是把输入
+    自洽性读成了传导质量。
+
+    为什么用「数值吻合」判而不是直接写死一句话：将来若给这个通道加上数量响应或
+    第二通道，吻合会失效，披露句自动消失，结论措辞随之退回中性——**不用记得来改**。
+
+    容差 0.2pp：`gdp_loss_pct` 在报告里是保留一位小数，逐节点舍入误差最大 0.1pp。
+    """
+    checked = 0
+    for node_id in node_ids:
+        share = import_share.get(node_id, 0.0)
+        value = anchor.get(node_id, 0.0)
+        if share <= 0 or value <= 0:
+            continue
+        checked += 1
+        if abs(value - share * (multiple - 1.0) * 100.0) > 0.2:
+            return None
+    if checked < 2:
+        return None
+    return (
+        f"> **本案例的模型读数完全由卡片输入决定**：`损失 = commodity_import_share × "
+        f"(multiple − 1)`，逐节点吻合（误差 ≤0.2pp）——级联、替代、分配机制都没有参与。"
+        f"所以这一列检验的是**「占比 × 倍数」这组输入与史料是否自洽**，"
+        f"不是传导模型的精度。本库排序那一栏（overlap / ρ）才经过级联。"
+    )
 
 
 def format_markdown(report: BacktestReport) -> str:
@@ -719,6 +767,10 @@ def format_markdown(report: BacktestReport) -> str:
         #: 把它们平均进来会让「模型准不准」这个问题被卡片填错的数据回答。
         usable_ratios: list[float] = []
         skipped_total = 0
+        #: 该案例的读数是否「完全由卡片输入决定」（见 `input_product_note`）
+        product_only = 0
+        #: 有比值产出的案例数（用于判断结论句该不该加口径限定）
+        contributing = 0
         for case in calibrated:
             scores = [item for item in report.scores if item.case_key == case.key]
             if not scores:
@@ -731,11 +783,17 @@ def format_markdown(report: BacktestReport) -> str:
             if case.magnitude_caliber:
                 lines.append("")
                 lines.append(f"史料数实际测的是：{case.magnitude_caliber}")
-            lines.append("")
+                lines.append("")
             if case.magnitude_basis:
                 lines.append(f"史料依据：{case.magnitude_basis}")
                 lines.append("")
             error_text = "无" if best.amplitude_error is None else f"{best.amplitude_error}%"
+            if shock_caliber := str((case.graph.get("price_shock") or {}).get("caliber") or ""):
+                lines.append(
+                    f"价格倍数口径：**{price_caliber_text(shock_caliber)}**"
+                    f"（`price_shock.caliber = {shock_caliber}`）"
+                )
+                lines.append("")
             lines.append(f"模型：{best.model_label}（平均相对误差 {error_text}）")
             lines.append("")
             # 结构上限：gdp 口径按定义是 `进口账单占 GDP × (价格倍数 − 1)`，也就是说
@@ -796,9 +854,29 @@ def format_markdown(report: BacktestReport) -> str:
                 )
                 lines.append("")
             note = amplitude_dispersion_note(case_ratios)
+            if case_ratios:
+                contributing += 1
             if note:
                 lines.append(note)
                 lines.append("")
+            # 「输入乘积」披露：gdp 口径下模型读数就是 share × (m−1)，级联没参与。
+            # 判据用数值吻合而不是写死一句话——将来加数量响应或第二通道，它会自动消失。
+            product = input_product_note(
+                multiple, import_share, anchor, list(case.truth_magnitude)
+            )
+            if product:
+                product_only += 1
+                lines.append(product)
+                lines.append("")
+                if shock.get("caliber") == "peak":
+                    lines.append(
+                        f"> 而倍数是**{price_caliber_text('peak')}**口径，史料锚是年度已实现账单——"
+                        "两者不是同一个量纲。峰价乘常数容量的年度账单得到的是**压力上限**，"
+                        "比值天然偏高，差额里「峰价 vs 年均」与「进口量有没有减」两件事"
+                        "无法从账单一个数里拆开（账单 = 单价 × 数量，只有一个观测）。"
+                        "把比值读成「模型高估 30%」会得出错误的修正方向。"
+                    )
+                    lines.append("")
         for case in gaps:
             lines.append(f"- **{case.label}**：无幅度锚点 —— {case.magnitude_gap}")
         if gaps:
@@ -813,7 +891,13 @@ def format_markdown(report: BacktestReport) -> str:
             dropped = len(ratios) - len(usable_ratios)
             basis_pool = usable_ratios or ratios
             ratio = median(basis_pool)
-            if ratio >= 10:
+            all_product = bool(contributing) and product_only == contributing
+            if all_product:
+                # 这个池子里每个读数都是 `占比 × (倍数 − 1)`，没有模型成分。
+                # 再套「偏高/同量级/可报数」这类模型精度的话术就是自欺——
+                # 只能描述输入与史料的偏差，并明说该去动哪一项。
+                tone = "它衡量的是**输入偏差**，不是模型对幅度的拟合能力（原因见下）。"
+            elif ratio >= 10:
                 tone = "相差一个数量级，说明 `power` 是排序指数而非产出口径——只能定优先级，不能报数。"
             elif ratio >= 2:
                 tone = "同量级但系统性偏高，说明缓冲口径偏紧或 `power` 略高于实际承受力；排序可用，报数需打折。"
@@ -824,6 +908,15 @@ def format_markdown(report: BacktestReport) -> str:
             lines.append(
                 f"**幅度结论**：在 {len(basis_pool)} 个口径内锚点上，模型折损约为史料的 {ratio:.1f} 倍（中位数）。{tone}"
             )
+            if all_product:
+                lines.append("")
+                lines.append(
+                    f"> **但这个中位数不是传导精度。** 上面 {contributing} 个案例的读数"
+                    "全部由卡片输入决定（`占比 × (倍数 − 1)`，见各案例的披露句），"
+                    "级联与分配机制在 gdp 口径里没有参与。它衡量的是"
+                    "**「卡片占比 × 价格倍数」这组输入与史料差多少**——"
+                    "真去按这个倍数调 `severity_scale`，调的是一个不进这个算式的参数。"
+                )
             if dropped:
                 lines.append("")
                 lines.append(
@@ -1063,11 +1156,11 @@ def format_markdown(report: BacktestReport) -> str:
         lines.append("")
         lines.append("情景卡没有史实可对账，**不参与打分**；这里只给出排序、幅度与稳定性，作为用法示范。")
         lines.append("")
-        lines.append("| 情景 | 震中 | 油价倍数 | 前三（多种子均值） | 稳定性 | 报幅度 |")
+        lines.append("| 情景 | 震中 | 价格倍数 | 前三（多种子均值） | 稳定性 | 报幅度 |")
         lines.append("| --- | --- | --- | --- | --- | --- |")
         for row in scenarios:
             lines.append(
-                f"| {row['情景']} | {row['震中']} | {row['油价倍数']}× | "
+                f"| {row['情景']} | {row['震中']} | {row['价格倍数']}× | "
                 f"{row['前三（多种子均值）']} | {row['稳定性']:.0%} | {row['报幅度']} |"
             )
         lines.append("")

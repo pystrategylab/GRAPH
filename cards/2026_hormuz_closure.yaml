@@ -339,6 +339,7 @@ relations:
   note: ''
 price_shock:
   multiple: 2.2
+  caliber: annual_avg
   basis: 封锁半年情景：无绕行时油价可达年均 2.5 倍；扣除约 13% 的绕行产能后取 2.2 倍（价格对稀缺度的弹性略低于 1，此折减为简化假设）
 power_anchor:
   reference_usd_tn: 27.4

@@ -500,6 +500,7 @@ calibration:
   note: sourced = 可由公式或公开口径复算；judgment = 领域判断值，无外部数据支撑。
 price_shock:
   multiple: 4.0
+  caliber: peak
   basis: 油价由约 3 美元/桶升至约 12 美元/桶
 power_anchor:
   reference_usd_tn: 1.43

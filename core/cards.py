@@ -58,6 +58,18 @@ BUFFER_KINDS = ("physical", "import_cover", "cash_runway", "market_access", "app
 #: 两种都是错标——错标比没有这一类更糟，因为它会污染同构检索的分组。
 SHOCK_TYPES = ("price", "physical", "access", "regulatory_cost", "mixed")
 
+#: `price_shock.multiple` 的价格口径。三者的区别不是措辞，是**量纲**：
+#:
+#: - ``peak``             峰价（冲击期内最高成交/挂牌价）
+#: - ``annual_avg``       年均价（整年平均，与「全年账单」同量纲）
+#: - ``import_unit_value`` 海关进口单价（含长期合同、油种结构、到岸时滞）
+#:
+#: 为什么必须声明：`settle_prices` 的输出是「进口账单占 GDP × (倍数 − 1)」，即一个
+#: **常数容量的年度量**。乘「峰价」得到的是压力上限，乘「年均价」才接近已实现账单。
+#: 1979 卡两种口径分别是 2.5 与 2.2，比值会整体差 20%，而它乘在所有国家的折损上。
+#: 不写清楚，读者只会看到「模型比史料高 30%」，看不见其中一半是口径造成的。
+PRICE_SHOCK_CALIBERS = ("peak", "annual_avg", "import_unit_value")
+
 
 @dataclass(frozen=True)
 class Actor:
@@ -200,7 +212,14 @@ class Card:
     calibration: dict[str, Any] = field(default_factory=dict)
     #: 国力标度：{reference_usd_tn, note}——有它时 power 由 GDP 换算，而非打分
     power_anchor: dict[str, Any] = field(default_factory=dict)
-    #: 价格冲击：{multiple, basis}——进口价格翻几倍，用于贸易条件损失
+    #: 价格冲击：{multiple, caliber, basis}——进口价格翻几倍，用于贸易条件损失
+    #:
+    #: ``caliber`` 只能是三者之一，**必填**（2026-11-13 加）：``peak``（峰价）/
+    #: ``annual_avg``（年均价）/ ``import_unit_value``（海关进口单价）。理由见
+    #: ``transmission.settle_prices`` 的恒等式：``multiple`` 单独一个数无法判断
+    #: 它是「一天的峰价」还是「一整年的均价」，而模型的输出量是**常数容量的年度账单**
+    #: ——用峰价乘年度账单，得到的是一个压力上限；用年均价乘，得到的是接近已实现账单的数。
+    #: 两者相差 20% 以上（1979：峰价 2.5 vs 年均 2.2），却会整体乘在折损上。
     price_shock: dict[str, Any] = field(default_factory=dict)
     #: 监管强制成本：{burden, duration_years, exempt_actors, basis}
     #: ``burden`` = 与利用率无关的强制成本占营收比例（0-1），由 ``settle_costs`` 逐节点扣除；
@@ -588,6 +607,23 @@ def validate(
         if not truth.get("magnitude") and not truth.get("magnitude_gap") and truth.get("ranked"):
             warnings.append("有史实排序但既无 magnitude 也未说明 magnitude_gap（为什么没有幅度锚点）")
         _check_evidence(truth.get("evidence") or [], "ground_truth 的证据", sources, kb, evidence_problems)
+
+    # 价格冲击的倍数必须声明口径（峰价 / 年均 / 进口单价）。放在 truth 块外面：
+    # 情景卡有 price_shock 但**没有** ground_truth，放进 truth 块里它们就永不被校验。
+    shock = payload.get("price_shock")
+    if isinstance(shock, dict) and shock:
+        if float(shock.get("multiple", 0) or 0) <= 1.0:
+            errors.append("price_shock.multiple 必须大于 1（它是「涨到几倍」，不是涨幅）")
+        caliber = str(shock.get("caliber") or "")
+        if not caliber:
+            warnings.append(
+                "price_shock 有 multiple 但未写 caliber（峰价 / 年均 / 进口单价）"
+                "——同一张卡里 2.5 若指现货峰价与指年均单价，含义差 20%，而它整体乘在折损上"
+            )
+        elif caliber not in PRICE_SHOCK_CALIBERS:
+            errors.append(
+                f"price_shock.caliber 只能是 {'/'.join(PRICE_SHOCK_CALIBERS)} 之一，收到 {caliber}"
+            )
 
     if strict:
         errors.extend(evidence_problems)
