@@ -950,6 +950,15 @@ def _render_report(
         else:
             st.write("- 暂无节点受到实质冲击。")
 
+        saturated = [row for row in rows if row.get("saturated")]
+        if saturated:
+            names = "、".join(row["entity"] for row in saturated)
+            st.warning(
+                f"**{len(saturated)} 个节点已触到利润率下限**：{names}。\n\n"
+                "它们显示的是**封顶值**，彼此之间的先后顺序不代表强弱——"
+                "想分出高低，需要下调强制成本占比或固定成本占比，或换一个口径来读。"
+            )
+
         gainers = [row for row in rows if row.get("gain_pct", 0) > 0.05][:5]
         if gainers:
             st.markdown("##### 📈 结构性受益方（替代/转单）")

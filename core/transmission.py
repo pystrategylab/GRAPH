@@ -236,6 +236,9 @@ class TransmissionModel:
             # 同一收入水平下、不含强制成本时的口径，用来把监管造成的损失单独归因
             baseline = (revenue - share) / margin
             agent.margin_factor = max(net, self.min_margin)
+            #: 记下「是否顶到了下限」。不记的话，多个节点会并列在同一个封顶值上，
+            #: 报告仍照常排序——这是最容易骗过自己的静默失效点。
+            agent.saturated = net < self.min_margin
             agent.regulatory_cost = max(0.0, baseline - agent.margin_factor)
             # 利润率被压缩的幅度（0-1）：只算刚性那部分，避免与监管通道重复计数
             agent.cost_penalty = max(0.0, 1.0 - agent.margin_factor / max(billed, 1e-9))

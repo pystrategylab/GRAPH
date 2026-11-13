@@ -62,6 +62,11 @@ class NationAgent:
         #: 输入是 ``regulatory_burden``（与利用率无关的强制成本占营收比），
         #: 这里记的是它经固定成本刚性放大后**实际**造成的损失，单独一路归因。
         self.regulatory_cost = 0.0
+        #: 利润率是否被压到了下限（``transmission.min_margin``）。
+        #: 为 True 表示「再糟也就显示这么多」——此时 damage_pct 是封顶值，
+        #: 多个节点会并列在同一个数字上，**排序不再有分辨力**。
+        #: 这是静默失效点：不加这个标记，报告会把封顶值当成精确读数。
+        self.saturated = False
         #: 累积损害系数（1 = 未受损）。与收益分开记账，
         #: 才能表达「一边被断供、一边接到转单」这种同时发生的现实。
         self.damage_factor = 1.0
@@ -271,6 +276,8 @@ class StrategicSandboxModel:
                         (1.0 - (1.0 - agent.price_damage) * (1.0 - agent.conflict_cost)) * 100, 1
                     ),
                     "buffer": agent.buffer_used or None,
+                    # 封顶标记：True 表示这个数字是「下限压出来的」，不是算出来的
+                    "saturated": bool(agent.saturated),
                 }
             )
         # 受损者在前（按伤害降序），受益者在后（按收益降序）

@@ -1237,6 +1237,59 @@ def test_nem3_case() -> None:
     assert rows["IOU"]["damage_pct"] == 0 and rows["TSLA"]["damage_pct"] < 15, (rows["IOU"], rows["TSLA"])
 
 
+def test_saturation_visibility() -> None:
+    """通道饱和必须可观测：顶到 min_margin 的节点，其 damage 是封顶值而不是读数。
+
+    为什么值得一条独立测试：2026-11-13 补 NEM 3.0 时差点把「出口补偿 −75%」直接
+    当 burden 写进卡片。那样做的后果不是报错，而是**所有节点并列在同一个封顶值上**，
+    报告照常给出排序——最典型的静默失效。这条测试钉住两个方向：
+      · 用真实跌幅当 burden → 必须出现触顶标记
+      · 按暴露折算后的 burden → 必须一个都不触顶
+    """
+    from core import backtest
+    from core import cards as card_store
+    from core.engine import StrategicSandboxModel
+
+    cards, _ = card_store.load_cards()
+    card = next(c for c in cards if c.key == "2023_nem3_california_solar")
+    case = backtest.card_to_case(card)
+
+    def run(burden: float) -> dict[str, dict]:
+        graph = {"nodes": [], "edges": case.graph["edges"]}
+        for node in case.graph["nodes"]:
+            item = dict(node)
+            if item["id"] != case.epicenter:
+                item["regulatory_burden"] = burden
+            graph["nodes"].append(item)
+        model = StrategicSandboxModel(
+            graph, card.profile, shock_target=case.epicenter, seed=7, step_days=case.step_days
+        )
+        model.run(case.steps)
+        return {row["id"]: row for row in model.damage_report()}
+
+    # ① 卡片实际用的折算值：没有一个节点触顶，排序可用
+    folded = run(card.regulatory_cost["burden"])
+    assert not any(row["saturated"] for row in folded.values()), [
+        node for node, row in folded.items() if row["saturated"]
+    ]
+
+    # ② 若把真实跌幅直接当 burden（−75% 参与价值 / 或资产价值 −70~85%）
+    raw = run(0.60)
+    hit = [node for node, row in raw.items() if row["saturated"]]
+    assert len(hit) >= 3, hit
+    # 封顶的含义：触顶节点的伤害值彼此相等（都被压到 min_margin），排序失去分辨力
+    capped = {round(raw[node]["damage_pct"], 6) for node in hit}
+    assert len(capped) == 1, (hit, capped)
+    # 而且这个封顶值远高于折算口径下的最高值——「报得更狠」不等于「算得更准」
+    assert max(raw[node]["damage_pct"] for node in hit) > max(
+        row["damage_pct"] for row in folded.values()
+    )
+
+    # ③ 回测汇总里也要能带出来（否则报告读的人看不到）
+    score = backtest.evaluate_case(case, "economic", seeds=(7,))
+    assert not score.saturated, score.saturated
+
+
 def test_counterfactual() -> None:
     """反事实检验：改一个字段，模型反应方向必须符合经济学直觉。"""
     from core import counterfactual
@@ -1462,6 +1515,7 @@ def main() -> None:
         test_historical_analogue,
         test_regulatory_cost,
         test_nem3_case,
+        test_saturation_visibility,
         test_counterfactual,
         test_sensitivity,
         test_conflict_channel,

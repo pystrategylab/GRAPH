@@ -98,6 +98,9 @@ class ModelScore:
     #: 收益命中率：模型判定的受益方与史实受益方的交集比例
     benefit_overlap: float | None = None
     model_gainers: tuple[str, ...] = ()
+    #: 顶到利润率下限的节点（任一随机种子触发即计入）。
+    #: 这些节点的 damage 是封顶值而不是算出来的值，**排名在它们之间没有分辨力**。
+    saturated: tuple[str, ...] = ()
 
     def as_row(self) -> dict[str, Any]:
         return {
@@ -110,6 +113,7 @@ class ModelScore:
             "幅度比": self.amplitude_ratio,
             "幅度误差%": self.amplitude_error,
             "受益命中": self.benefit_overlap,
+            "触顶节点": len(self.saturated),
             "判定": self.verdict,
         }
 
@@ -325,6 +329,7 @@ def evaluate_case(case: Case, model_key: str, seeds: Iterable[int] = DEFAULT_SEE
     per_loss: dict[str, list[float]] = {}
     benefit_hits: list[float] = []
     first_gainers: tuple[str, ...] = ()
+    saturated: set[str] = set()
 
     for seed in seeds:
         model = StrategicSandboxModel(
@@ -346,6 +351,9 @@ def evaluate_case(case: Case, model_key: str, seeds: Iterable[int] = DEFAULT_SEE
             per_loss.setdefault(node_id, []).append(value)
         for node_id, value in gains.items():
             per_gain.setdefault(node_id, []).append(value)
+        for row in rows:
+            if row.get("saturated"):
+                saturated.add(row["id"])
         victims = [node_id for node_id in damage if node_id != case.epicenter]
         ranked = tuple(sorted(victims, key=lambda node_id: (-damage[node_id], node_id)))
         if not first_rank:
@@ -404,6 +412,7 @@ def evaluate_case(case: Case, model_key: str, seeds: Iterable[int] = DEFAULT_SEE
         amplitude_skipped=skipped,
         benefit_overlap=round(sum(benefit_hits) / len(benefit_hits), 2) if benefit_hits else None,
         model_gainers=first_gainers,
+        saturated=tuple(sorted(saturated)),
     )
 
 
@@ -496,6 +505,31 @@ def format_markdown(report: BacktestReport) -> str:
             f"{row['通过案例']} | {row['案例数']} |"
         )
     lines.append("")
+    sat_by_case: dict[str, set[str]] = {}
+    for score in report.scores:
+        if score.saturated:
+            sat_by_case.setdefault(score.case_label, set()).update(score.saturated)
+    lines.append("### 触顶检查（通道饱和）")
+    lines.append("")
+    lines.append(
+        "利润率为负时会被压到下限（`transmission.min_margin`）。此时 `damage` 显示的是**封顶值**，"
+        "同一案例里只要有多个节点一起触顶，它们在表里的先后顺序就只是排序函数的副产物，"
+        "**不构成强弱判断**。这一节是每次回测都跑的检查，不是只在出问题时才出现。"
+    )
+    lines.append("")
+    if sat_by_case:
+        lines.append("| 案例 | 触顶节点（任一模型、任一种子触发即计入） |")
+        lines.append("| --- | --- |")
+        for label, nodes in sat_by_case.items():
+            names = "、".join(sorted(nodes))
+            lines.append(f"| {label} | {len(nodes)} 个：{names} |")
+    else:
+        lines.append(
+            "**本次回测无节点触顶**：所有案例的损害值都是算出来的，不是被下限截断的。"
+            "（不代表未来不会——把强制成本占比或固定成本占比调高就会触发。）"
+        )
+    lines.append("")
+
     lines.append("### 分冲击类型")
     lines.append("")
     lines.append("本系统的定位是**价格冲击沙盘**：只有价格型冲击提供可对账的幅度，其余类型只判方向。")
