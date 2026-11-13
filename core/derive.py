@@ -244,6 +244,88 @@ def physical(attrs: dict[str, Any]) -> Derived | None:
     return None
 
 
+def binding_import(attrs: dict[str, Any]) -> Derived | None:
+    """进口国口径：**买不买得到**与**买不买得起**两条约束取小。
+
+    这个口径存在的理由，是 2026 霍尔木兹的样本外检验给出的：模型给进口国只算了
+    实物缓冲（``stock_days``：日本 190 天、印度 66 天），于是印度的排名好于现实。
+    石油冲击对进口国有两条独立约束：
+
+    · 物理：库存能顶多久（``physical``，直接观测）
+    · 金融：外储能付多久的账单（``import_cover``，30 × 外储 ÷ 月度进口）
+
+    任一先到，就是真约束。取小是对的，**取大或加权都是错的**：加权会让一条
+    早已触底的约束被另一条宽裕的掩盖，这正是旧口径「越有钱越抗打」的来源。
+
+    ★★ 但 ``import_cover`` 对**储备货币发行国结构性失效**，必须显式排除
+    （``reserve_currency_issuer = 1``）。实测 2026 年数据：美国外储 2520 亿美元、
+    月进口 2830 亿 ⇒ 27 天，比它自己的战略储备 45 天还短，于是「取小」会把美国
+    判成比日本（190 天）还脆弱。荒谬的来源不是数据错，是**口径不适用**：
+    美国用本币付进口账单，不存在「外储耗尽」这一天；汇率会动，但不会违约。
+    同理欧元区（德国）与日本。这一条不能靠「反正取到物理」蒙过去——美国恰好
+    是取到金融的那个。
+
+    ★ 另一条实测结论（2026-11-13，必须写在这里免得下一轮又按老思路找）：
+    **外储覆盖在这批国家里几乎从不 binding**。中国 365 天、日本 365 天（触顶）、
+    韩国 246、印度 353、德国 125，全部长于各自的战略储备天数 ⇒ 取小一律取到物理。
+    也就是说，2026 霍尔木兹案例里印度排名偏好的原因**不是「付不起进口账单」**，
+    而是汇率贬值与资本外逃（卢比 REER −12%、外资抛股 295 亿美元）。那条通道
+    **不是一个「缓冲天数」能表达的**——它是放大器，不是缓冲，事后才可观测。
+    所以本口径解决的是「哪些国家真的会因外储而断供」，不是「谁会爆发汇率危机」。
+    两者混为一谈会得到一个填补了却仍然错位的模型，比空着更危险。
+
+    ★ 向后兼容的关键不在于「新公式好不好」，而在于**没数据时必须逐字退化成
+    ``physical``**——连 ``basis`` 都照抄（``observed`` 还是 ``observed``）。
+    只差在 ``inputs.finance_binding = False``。这样 12 个史料案例只要没填
+    ``reserves_usd_bn`` / ``monthly_import_usd_bn``，读数与 ``basis`` 一个字都不变，
+    「哪几个案例真的用上了金融约束」也就有了机器可查的答案。
+    """
+    phys = physical(attrs)
+    issuer = (_number(attrs, "reserve_currency_issuer") or 0.0) >= 0.5
+    # 储备货币发行国不适用「外储耗尽」这条约束：它用本币付账
+    fin = None if issuer else import_cover(attrs)
+
+    if phys is None and fin is None:
+        return None
+    if fin is None:
+        # 没有外储/进口数据，或本币是储备货币：原样交出物理口径
+        assert phys is not None
+        return Derived(
+            value=phys.value,
+            unit=phys.unit,
+            formula=phys.formula,
+            basis=phys.basis,
+            inputs={
+                **phys.inputs,
+                "finance_binding": False,
+                "finance_na": "reserve_currency" if issuer else "no_data",
+            },
+        )
+    if phys is None:
+        return Derived(
+            value=fin.value,
+            unit=fin.unit,
+            formula=f"仅金融：{fin.formula}（无库存数据）",
+            basis=fin.basis,
+            inputs={**fin.inputs, "finance_binding": True, "physical_binding": False},
+        )
+
+    binding = "physical" if phys.value <= fin.value else "finance"
+    return Derived(
+        value=min(phys.value, fin.value),
+        unit="天",
+        formula=f"min(库存 {phys.value:.0f} 天, 30 × 外储 ÷ 月度进口 {fin.value:.0f} 天)",
+        basis="computed",
+        inputs={
+            "physical_days": phys.value,
+            "finance_days": fin.value,
+            "binding_constraint": binding,
+            "finance_binding": binding == "finance",
+            "physical_binding": binding == "physical",
+        },
+    )
+
+
 FORMULAS: dict[str, Callable[[dict[str, Any]], Derived | None]] = {
     "import_cover": import_cover,
     "cash_runway": cash_runway,
@@ -251,7 +333,14 @@ FORMULAS: dict[str, Callable[[dict[str, Any]], Derived | None]] = {
     "market_access": market_access,
     "approved_capacity": approved_capacity,
     "approved_pipeline": approved_pipeline,
+    "binding_import": binding_import,
 }
+
+#: 属于「物理/实物」范畴的口径。``EconomicCascade`` 用它判断一条边是否被
+#: 「物理断供」打击，从而决定净出口方要不要短路（出口方不存在买不到的问题）。
+#: ``binding_import`` 必须在这里，否则把 ``trade`` 边换成它之后，
+#: 出口方的短路会静默失效——沙特、阿联酋、卡塔尔会开始被自己的出口打伤。
+PHYSICAL_KINDS = frozenset({"physical", "binding_import"})
 
 
 def compute(kind: str, attrs: dict[str, Any]) -> Derived | None:
@@ -267,4 +356,5 @@ def describe(kind: str) -> str:
         "market_access": "缓冲天数 = 30 × (1 - 对冲击源出口占比) × (市场数 - 1) × 转移效率",
         "approved_capacity": "缓冲天数 = 365 × 已批容量占管线比例（监管口径）",
         "approved_pipeline": "缓冲天数 = 365 × 已批容量占管线比例（准入口径）",
+        "binding_import": "缓冲天数 = min(库存天数, 30 × 外储 ÷ 月度进口额)（进口国双约束）",
     }.get(kind, "")

@@ -109,6 +109,12 @@ class Profile:
     transmission: str = "economic"
     #: 一个仿真步长代表的天数（时间尺度）。365 表示「一步 = 一年」。
     step_days: int = 365
+    #: 节点是不是**国家/地区**尺度。只影响一件事：``asset_multiplier``（权益乘数）
+    #: 是否参与敞口计算。权益乘数只在企业尺度有定义，国家没有「净资产」，
+    #: 卡里给国家填的 2.2–2.6 全是估的（真实宏观杠杆率日本最高约 400%，卡上最低），
+    #: 却曾经直接决定 2026 霍尔木兹案例的头名。国家对进口冲击的脆弱性改由
+    #: 两条能量出来的约束承担：库存天数 + 外储覆盖月数（``binding_import``）。
+    country_scale: bool = False
     #: 关系类型 → 缓冲口径（physical 实物库存 / import_cover 外储覆盖 / cash_runway 现金跑道）
     buffer_policy: tuple[tuple[str, str], ...] = ()
 
@@ -370,6 +376,37 @@ _INDEXATION = NodeField(
     dimension="1",
 )
 
+#: 国内价格传导率：世界价格涨幅 → 国内价格涨幅的折减（0-1）。
+#:
+#: 模型原来的账单通道算的是「世界价格涨了多少 × 进口占比」，而伤人的是
+#: 「国内价格涨了多少」。两者的差不是数据精度，是**制度**：成品油调价机制、
+#: 价格上限、财政补贴、国有炼厂让利，都会把世界价格的涨幅截断在边境外。
+#:
+#: 2026 霍尔木兹的样本外证据（这是这一列唯一的外部锚点）：
+#:   · 中国：发改委明示「对成品油价格实施调控，汽油价格远小于国际油价涨幅」，
+#:     10 月 CPI +0.7%、核心 +0.8%（汽油分项 +22.4%）
+#:   · 印度：靠财政吸收（前 78 天给油品公司补贴 1.23 万亿卢比、化肥补贴翻倍），
+#:     但 CPI 仍到 4.82% ⇒ 传导率高、财政代价大
+#:   · 美国/欧元区：零售油价基本跟随国际价格 ⇒ 接近 1
+#:
+#: 默认 **1.0（完全传导）**，因为这是「不折减」的中性值：没填这一列的案例
+#: 一个字都不变。不能反过来默认 0.5 之类的「温和值」——那会让每次历史回测
+#: 都静默改数，而事后找不到是哪次改动改的。
+_DOMESTIC_PASS_THROUGH = NodeField(
+    name="domestic_pass_through",
+    type="float",
+    description="国内价格传导率（0-1）：世界市场价格涨幅能传导到本国终端价格的比例。"
+                "成品油调价机制成熟、有价格上限或财政补贴吸收的经济体给 0.3-0.5；"
+                "零售价格基本跟随国际市场的给 0.9 以上。不填按 1.0（完全传导）处理。",
+    tooltip="国内价格传导率",
+    default=1.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
 #: 净出口方：供给侧断供对它不构成"缺货"，物理通道应跳过
 _NET_EXPORTER = NodeField(
     name="net_exporter",
@@ -377,6 +414,32 @@ _NET_EXPORTER = NodeField(
     description="净出口方标记（1=净出口，0=进口方）。填 1 时物理断供不造成伤害——"
                 "出口国不存在「买不到」的问题，它只受价格影响。",
     tooltip="净出口方",
+    default=0,
+    slider_min=0,
+    slider_max=1,
+    slider_step=1,
+    unit="0/1",
+    dimension="1",
+)
+
+#: 储备货币发行国：本币用于结算本国的进口，因此不存在「外储耗尽就付不出账」这一天。
+#:
+#: 这是**口径的作用域声明，不是量**——填 1 表示「``import_cover`` 这条约束不适用」，
+#: 不是「外储很多」。两者的区别在实测里非常具体：2026 年美国外储 2520 亿美元、
+#: 月进口 2830 亿，按公式只有 27 天，比它的战略储备（45 天）还短，于是「两条约束
+#: 取小」会把美国判成比日本（190 天）更脆弱。荒谬的来源不是数据错，是口径不适用：
+#: 美国用美元付进口账单，汇率会动，但不会因为外储见底而断供。
+#:
+#: 欧元区成员（德国、法国、意大利）同理——它们用欧洲央行的货币，本区域整体
+#: 不需要外储。日本、英国、瑞士也在此列。反例：印度、韩国、土耳其、巴西，
+#: 本币不是储备货币，外储是真的约束。
+_RESERVE_CURRENCY_ISSUER = NodeField(
+    name="reserve_currency_issuer",
+    type="int",
+    description="储备货币发行国标记（1=本币是国际储备货币）。填 1 时「外储覆盖进口」"
+                "这条约束不适用——本国用本币付账，不存在外储耗尽。美国、欧元区成员、"
+                "日本、英国、瑞士填 1；中国、印度、韩国等本币非储备货币填 0。",
+    tooltip="储备货币发行国",
     default=0,
     slider_min=0,
     slider_max=1,
@@ -491,8 +554,10 @@ _MACRO_FIELDS: tuple[NodeField, ...] = (
     _VOLATILITY,
     _GEOGRAPHIC_RISK,
     _NET_EXPORTER,
+    _RESERVE_CURRENCY_ISSUER,
     _SELF_SUFFICIENCY,
     _COMMODITY_IMPORT_SHARE,
+    _DOMESTIC_PASS_THROUGH,
     _INDEXATION,
     _CONFLICT,
     _COST_RIGIDITY,
@@ -531,6 +596,7 @@ _SHARED_DUAL_TRACK = """
 
 GEOPOLITICS = Profile(
     key="geo",
+    country_scale=True,
     page_title="GRAPH: 纵横大战略网络推演引擎",
     standby_title="Graph-纵横大战略推演引擎",
     standby_hint="👈 欢迎启动纵横系统。请在左侧栏注入情报数据，以开启战略网络沙盘。",
@@ -579,6 +645,7 @@ GEOPOLITICS = Profile(
 
 MACRO = Profile(
     key="macro",
+    country_scale=True,
     page_title="GRAPH: 纵横大战略推演引擎 (宏观版)",
     standby_title="Graph-纵横大战略推演引擎",
     standby_hint="👈 欢迎启动纵横系统。请在左侧栏注入情报数据，以开启战略网络沙盘。",

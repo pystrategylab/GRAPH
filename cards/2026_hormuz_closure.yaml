@@ -112,6 +112,12 @@ actors:
   gdp_usd_tn: 17.8
   asset_multiplier: 2.6
   stock_days: 70
+  # 外储 3.7894 万亿（2026-09，含黄金与 SDR 的广义口径）；月进口约 2170 亿美元
+  reserves_usd_bn: 3789
+  monthly_import_usd_bn: 217
+  reserve_currency_issuer: 0
+  # 发改委明示「对成品油价格实施调控，汽油价格远小于国际油价涨幅」；10 月 CPI +0.7%
+  domestic_pass_through: 0.4
   volatility: 0.4
   strategic_intent_group: 2
   commodity_import_share: 0.023
@@ -128,6 +134,12 @@ actors:
   gdp_usd_tn: 4.2
   asset_multiplier: 2.2
   stock_days: 190
+  # 外储 1.1784 万亿（2026-09）；月进口约 790 亿美元
+  reserves_usd_bn: 1178
+  monthly_import_usd_bn: 79
+  # 日元是储备货币，用本币付账 ⇒ 不存在「外储耗尽」
+  reserve_currency_issuer: 1
+  domestic_pass_through: 0.85
   volatility: 0.4
   strategic_intent_group: 2
   commodity_import_share: 0.024
@@ -144,6 +156,11 @@ actors:
   gdp_usd_tn: 1.7
   asset_multiplier: 2.4
   stock_days: 130
+  # 外储 4432 亿（2026-10）；月进口约 540 亿美元
+  reserves_usd_bn: 443
+  monthly_import_usd_bn: 54
+  reserve_currency_issuer: 0
+  domestic_pass_through: 0.85
   volatility: 0.4
   strategic_intent_group: 2
   commodity_import_share: 0.041
@@ -160,6 +177,13 @@ actors:
   gdp_usd_tn: 3.6
   asset_multiplier: 2.3
   stock_days: 66
+  # 外储 7350 亿（2026-10）；月进口约 625 亿美元。注意 11.8 个月覆盖 ⇒ 外储**不紧**，
+  # 印度真正的约束是汇率与资本账户（REER −12%、外资抛股 295 亿美元），不是付不出账
+  reserves_usd_bn: 735
+  monthly_import_usd_bn: 62.5
+  reserve_currency_issuer: 0
+  # 财政吸收（前 78 天给油品公司补贴 1.23 万亿卢比），但 CPI 仍到 4.82% ⇒ 传导高
+  domestic_pass_through: 0.8
   volatility: 0.45
   strategic_intent_group: 2
   commodity_import_share: 0.041
@@ -176,6 +200,12 @@ actors:
   gdp_usd_tn: 4.5
   asset_multiplier: 2.0
   stock_days: 100
+  # 外储 5530 亿（2026-06，广义）；月进口约 1330 亿美元
+  reserves_usd_bn: 553
+  monthly_import_usd_bn: 133
+  # 欧元区成员，用欧元付账
+  reserve_currency_issuer: 1
+  domestic_pass_through: 0.9
   volatility: 0.35
   strategic_intent_group: 3
   commodity_import_share: 0.013
@@ -192,6 +222,12 @@ actors:
   gdp_usd_tn: 27.4
   asset_multiplier: 1.6
   stock_days: 45
+  # 外储 2515 亿（2026-07）；月进口约 2830 亿美元 ⇒ 公式给出 27 天，**比战略储备还短**。
+  # 这不是数据错，是口径不适用：美元付账，不存在外储耗尽那一天。标记见下一行。
+  reserves_usd_bn: 252
+  monthly_import_usd_bn: 283
+  reserve_currency_issuer: 1
+  domestic_pass_through: 0.95
   volatility: 0.3
   strategic_intent_group: 3
   commodity_import_share: 0.02
@@ -206,7 +242,7 @@ relations:
   target: CHN
   type: sanction
   weight: 9
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -214,7 +250,7 @@ relations:
   target: JPN
   type: sanction
   weight: 3
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -222,7 +258,7 @@ relations:
   target: KOR
   type: sanction
   weight: 3
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -230,7 +266,7 @@ relations:
   target: IND
   type: sanction
   weight: 4
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -238,7 +274,7 @@ relations:
   target: DEU
   type: sanction
   weight: 2
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -246,7 +282,7 @@ relations:
   target: USA
   type: sanction
   weight: 2
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -254,7 +290,7 @@ relations:
   target: CHN
   type: trade
   weight: 9
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -262,7 +298,7 @@ relations:
   target: JPN
   type: trade
   weight: 9
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -270,7 +306,7 @@ relations:
   target: KOR
   type: trade
   weight: 8
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -278,7 +314,7 @@ relations:
   target: IND
   type: trade
   weight: 8
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -286,7 +322,7 @@ relations:
   target: USA
   type: trade
   weight: 4
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -294,7 +330,7 @@ relations:
   target: DEU
   type: trade
   weight: 4
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -302,7 +338,7 @@ relations:
   target: JPN
   type: trade
   weight: 9
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -310,7 +346,7 @@ relations:
   target: KOR
   type: trade
   weight: 6
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -318,7 +354,7 @@ relations:
   target: CHN
   type: trade
   weight: 5
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -326,7 +362,7 @@ relations:
   target: IND
   type: trade
   weight: 6
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -334,7 +370,7 @@ relations:
   target: KOR
   type: trade
   weight: 6
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -342,7 +378,7 @@ relations:
   target: JPN
   type: trade
   weight: 4
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
@@ -350,15 +386,19 @@ relations:
   target: DEU
   type: trade
   weight: 3
-  buffer: physical
+  buffer: binding_import
   evidence:
   - S1
   note: ''
 price_shock:
-  multiple: 2.2
+  multiple: 1.32
   caliber: annual_avg
   share_caliber: oil_import_bill
-  basis: 封锁半年情景：无绕行时油价可达年均 2.5 倍；扣除约 13% 的绕行产能后取 2.2 倍（价格对稀缺度的弹性略低于 1，此折减为简化假设）
+  basis: '2026-11-13 按已实现的 9 个月路径重设（原值 2.2，是「封锁 6 个月、无绕行 2.5 倍扣绕行后」的纯假设）。
+    实锚点：战前 2/27 布伦特收 71.32；3 月收 126.69（1.78×）、4/7 盘中 138.21（1.94×）、6/24 达成协议后跌回
+    70.46（0.99×）；2026-02 至 09 月度均价 93.81 ⇒ **1.32×**（FRED/IMF 基准价序列）。原 2.2 倍对应 157 美元，
+    比已实现的 9 个月均价高 67%，且高于全部日度峰值（1.94×）。保留 2.2 时这段推演只答「假设更极端会怎样」，
+    不答「这次冲击伤了谁」——而后者才是样本外检验要的。'
 power_anchor:
   reference_usd_tn: 27.4
   note: 2023 年名义 GDP，基准取美国 27.4 万亿

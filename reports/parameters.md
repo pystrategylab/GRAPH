@@ -7,23 +7,23 @@
 
 | 参数 | 当前值 | 代码读取 | 排序变化 | 最大幅度变化 | 受影响节点 | 判读 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `CONFLICT_AMPLIFY` | 2 | 1 | 0/24 | 0.5pp | 5 | 轻薄（只动受益方，不动排序） |
+| `CONFLICT_AMPLIFY` | 2 | 1 | 2/24 | 0.6pp | 5 | 承重（改变排序或幅度） |
 | `days_per_year` | 365 | 3 | 0/24 | 0.0pp | 0 | 惰性（改了完全不动） |
-| `import_demand_elasticity` | -0.08 | 1 | 0/24 | 0.3pp | 37 | 轻薄（只动受益方，不动排序） |
+| `import_demand_elasticity` | -0.08 | 1 | 0/24 | 0.3pp | 40 | 轻薄（只动受益方，不动排序） |
 | `max_conflict` | 0.15 | 1 | 0/24 | 0.0pp | 0 | 惰性（改了完全不动） |
 | `max_gain` | 0.5 | 1 | 0/24 | 0.0pp | 0 | 惰性（改了完全不动） |
 | `min_margin` | 0.05 | 2 | 0/24 | 0.0pp | 0 | 惰性（改了完全不动） |
-| `power_scale` | 100 | 1 | 7/24 | 12.8pp | 158 | 承重（改变排序或幅度） |
-| `severity_scale` | 0.5 | 1 | 7/24 | 41.7pp | 158 | 承重（改变排序或幅度） |
+| `power_scale` | 100 | 1 | 8/24 | 12.8pp | 158 | 承重（改变排序或幅度） |
+| `severity_scale` | 0.5 | 1 | 10/24 | 41.7pp | 157 | 承重（改变排序或幅度） |
 | `substitution_rate` | 0.5 | 1 | 8/24 | 10.1pp | 27 | 承重（改变排序或幅度） |
 
-**承重 3 个**：`severity_scale`（41.7pp）、`power_scale`（12.8pp）、`substitution_rate`（10.1pp）
+**承重 4 个**：`severity_scale`（41.7pp）、`power_scale`（12.8pp）、`substitution_rate`（10.1pp）、`CONFLICT_AMPLIFY`（0.6pp）
 
 **死参数 0 个**：无
 
 **惰性 4 个**：`days_per_year`、`max_conflict`、`max_gain`、`min_margin`
 
-**轻薄 2 个**：`CONFLICT_AMPLIFY`、`import_demand_elasticity`
+**轻薄 1 个**：`import_demand_elasticity`
 
 ## 怎么读这张表
 
@@ -45,34 +45,48 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `fixed_cost_share` | 7/12 | 59 | 28 | 5/24 | 50.5pp | 承重（改变排序或幅度） |
 | `regulatory_burden` | 3/12 | 22 | 6 | 1/24 | 29.8pp | 承重（改变排序或幅度） |
-| `export_markets` | 3/12 | 23 | 22 | 2/24 | 24.0pp | 承重（改变排序或幅度） |
-| `asset_multiplier` | 12/12 | 97 | 97 | 6/24 | 22.1pp | 承重（改变排序或幅度） |
-| `control` | 11/12 | 26 | 26 | 10/24 | 21.6pp | 承重（改变排序或幅度） |
+| `export_markets` | 3/12 | 23 | 22 | 3/24 | 24.0pp | 承重（改变排序或幅度） |
+| `asset_multiplier` | 12/12 | 97 | 97 | 4/24 | 22.1pp | 承重（改变排序或幅度） |
+| `control` | 11/12 | 26 | 26 | 13/24 | 21.6pp | 承重（改变排序或幅度） |
 | `export_to_shock_share` | 3/12 | 23 | 21 | 2/24 | 18.8pp | 承重（改变排序或幅度） |
 | `approved_capacity_share` | 1/12 | 7 | 7 | 0/24 | 13.4pp | 承重（改变排序或幅度） |
-| `monthly_import_usd_bn` | 5/12 | 42 | 42 | 4/24 | 10.1pp | 承重（改变排序或幅度） |
-| `buffer_days` | 9/12 | 72 | 72 | 3/24 | 9.4pp | 承重（改变排序或幅度） |
-| `stock_days` | 9/12 | 71 | 34 | 2/24 | 9.4pp | 承重（改变排序或幅度） |
-| `reserves_usd_bn` | 5/12 | 42 | 42 | 4/24 | 9.3pp | 承重（改变排序或幅度） |
-| `self_sufficiency` | 3/12 | 27 | 27 | 2/24 | 8.5pp | 承重（改变排序或幅度） |
-| `volatility` | 12/12 | 97 | 97 | 2/24 | 5.7pp | 承重（改变排序或幅度） |
-| `gdp_usd_tn` | 4/12 | 35 | 35 | 2/24 | 2.9pp | 承重（改变排序或幅度） |
-| `monthly_re_export_usd_bn` | 2/12 | 2 | 2 | 0/24 | 2.7pp | 承重（改变排序或幅度） |
-| `geographic_risk` | 5/12 | 43 | 26 | 1/24 | 2.2pp | 承重（改变排序或幅度） |
-| `commodity_import_share` | 3/12 | 27 | 19 | 0/24 | 1.8pp | 承重（改变排序或幅度） |
-| `indexation` | 3/12 | 27 | 19 | 1/24 | 1.1pp | 承重（改变排序或幅度） |
-| `conflict_sensitivity` | 2/12 | 9 | 2 | 0/24 | 0.5pp | 轻薄（只动受益方，不动排序） |
+| `reserves_usd_bn` | 5/12 | 42 | 42 | 7/24 | 10.1pp | 承重（改变排序或幅度） |
+| `buffer_days` | 9/12 | 72 | 72 | 4/24 | 9.4pp | 承重（改变排序或幅度） |
+| `stock_days` | 9/12 | 71 | 34 | 4/24 | 9.4pp | 承重（改变排序或幅度） |
+| `monthly_import_usd_bn` | 5/12 | 42 | 42 | 7/24 | 9.2pp | 承重（改变排序或幅度） |
+| `self_sufficiency` | 3/12 | 27 | 27 | 5/24 | 8.6pp | 承重（改变排序或幅度） |
+| `volatility` | 12/12 | 97 | 97 | 5/24 | 5.7pp | 承重（改变排序或幅度） |
+| `gdp_usd_tn` | 4/12 | 35 | 35 | 4/24 | 2.9pp | 承重（改变排序或幅度） |
+| `commodity_import_share` | 3/12 | 27 | 19 | 0/24 | 2.0pp | 承重（改变排序或幅度） |
+| `indexation` | 3/12 | 27 | 19 | 2/24 | 1.3pp | 承重（改变排序或幅度） |
+| `geographic_risk` | 5/12 | 43 | 26 | 2/24 | 1.3pp | 承重（改变排序或幅度） |
+| `monthly_re_export_usd_bn` | 2/12 | 2 | 2 | 1/24 | 0.9pp | 承重（改变排序或幅度） |
+| `conflict_sensitivity` | 2/12 | 9 | 2 | 1/24 | 0.6pp | 承重（改变排序或幅度） |
 | `cash_usd_bn` | 1/12 | 7 | 7 | 0/24 | 0.0pp | 惰性（改了完全不动） |
 | `daily_opex_usd_bn` | 1/12 | 7 | 7 | 0/24 | 0.0pp | 惰性（改了完全不动） |
 | `net_exporter` | 1/12 | 9 | 4 | 0/24 | 0.0pp | 惰性（改了完全不动） |
+| `domestic_pass_through` | 0/12 | 0 | 0 | — | — | 未激活（没有案例填这个字段） |
+| `reserve_currency_issuer` | 0/12 | 0 | 0 | — | — | 未激活（没有案例填这个字段） |
 
-**高优先——必须补外部数据（10 个）**：`approved_capacity_share`（13.4pp）、`asset_multiplier`（22.1pp）、`buffer_days`（9.4pp）、`control`（21.6pp）、`export_markets`（24.0pp）、`export_to_shock_share`（18.8pp）、`fixed_cost_share`（50.5pp）、`monthly_import_usd_bn`（10.1pp）、`regulatory_burden`（29.8pp）、`reserves_usd_bn`（9.3pp）
+**高优先——必须补外部数据（14 个）**：`approved_capacity_share`（13.4pp）、`asset_multiplier`（22.1pp）、`buffer_days`（9.4pp）、`control`（21.6pp）、`export_markets`（24.0pp）、`export_to_shock_share`（18.8pp）、`fixed_cost_share`（50.5pp）、`gdp_usd_tn`（2.9pp）、`monthly_import_usd_bn`（9.2pp）、`regulatory_burden`（29.8pp）、`reserves_usd_bn`（10.1pp）、`self_sufficiency`（8.6pp）、`stock_days`（9.4pp）、`volatility`（5.7pp）
 
-**承重但幅度有限（8 个）**：`commodity_import_share`（1.8pp）、`gdp_usd_tn`（2.9pp）、`geographic_risk`（2.2pp）、`indexation`（1.1pp）、`monthly_re_export_usd_bn`（2.7pp）、`self_sufficiency`（8.5pp）、`stock_days`（9.4pp）、`volatility`（5.7pp）
+**只在一种尺度上生效（另一种尺度上精确为 0）**：
 
-**只动受益方（1 个）**：`conflict_sensitivity`
+- `approved_capacity_share`：企业 13.4pp / 国家 0.0pp —— 在**国家尺度上不参与计算**。这不是漏改，是口径本身只在一种尺度上有定义；上面「高优先」里的数字只对另一种尺度成立。
+- `asset_multiplier`：企业 22.1pp / 国家 0.0pp —— 在**国家尺度上不参与计算**。这不是漏改，是口径本身只在一种尺度上有定义；上面「高优先」里的数字只对另一种尺度成立。
+- `commodity_import_share`：企业 0.0pp / 国家 2.0pp —— 在**企业尺度上不参与计算**。这不是漏改，是口径本身只在一种尺度上有定义；上面「高优先」里的数字只对另一种尺度成立。
+- `geographic_risk`：企业 0.0pp / 国家 1.3pp —— 在**企业尺度上不参与计算**。这不是漏改，是口径本身只在一种尺度上有定义；上面「高优先」里的数字只对另一种尺度成立。
+- `indexation`：企业 0.0pp / 国家 1.3pp —— 在**企业尺度上不参与计算**。这不是漏改，是口径本身只在一种尺度上有定义；上面「高优先」里的数字只对另一种尺度成立。
+- `monthly_import_usd_bn`：企业 0.0pp / 国家 9.2pp —— 在**企业尺度上不参与计算**。这不是漏改，是口径本身只在一种尺度上有定义；上面「高优先」里的数字只对另一种尺度成立。
+- `regulatory_burden`：企业 29.8pp / 国家 0.0pp —— 在**国家尺度上不参与计算**。这不是漏改，是口径本身只在一种尺度上有定义；上面「高优先」里的数字只对另一种尺度成立。
+- `reserves_usd_bn`：企业 0.0pp / 国家 10.1pp —— 在**企业尺度上不参与计算**。这不是漏改，是口径本身只在一种尺度上有定义；上面「高优先」里的数字只对另一种尺度成立。
+- `self_sufficiency`：企业 0.0pp / 国家 8.6pp —— 在**企业尺度上不参与计算**。这不是漏改，是口径本身只在一种尺度上有定义；上面「高优先」里的数字只对另一种尺度成立。
+
+**承重但幅度有限（5 个）**：`commodity_import_share`（2.0pp）、`conflict_sensitivity`（0.6pp）、`geographic_risk`（1.3pp）、`indexation`（1.3pp）、`monthly_re_export_usd_bn`（0.9pp）
 
 **拍了也没关系（惰性 3 个）**：`cash_usd_bn`、`daily_opex_usd_bn`、`net_exporter`
+
+**完全未使用（2 个）**：`domestic_pass_through`、`reserve_currency_issuer` —— 没有任何历史案例填它。
 
 读法：**这张表才是「输入可信度」那一节的行动清单**。承重的字段去补外部数据；惰性的字段不必再纠结估值精度——写「判断值」三个字并不等于「结论悬空」。而「接线但从未通电」比前两者都值得注意：它意味着某个机制的回测证据是空的。
 
@@ -124,25 +138,25 @@
 
 | 案例 | 受害者@0.35 | 受害者@0.50 | 受害者@0.65 | 弹性 | 判读 |
 | --- | --- | --- | --- | --- | --- |
-| `1973_oil_crisis` | 20.8% | 28.2% | 35.6% | 0.87 | 近线性 ⇒ 无法标定斜率 |
-| `1979_second_oil_crisis` | 24.5% | 33.7% | 42.8% | 0.90 | 近线性 ⇒ 无法标定斜率 |
+| `1973_oil_crisis` | 11.2% | 14.4% | 17.7% | 0.74 | 部分非线性 |
+| `1979_second_oil_crisis` | 17.7% | 24.0% | 30.3% | 0.87 | 近线性 ⇒ 无法标定斜率 |
 | `2011_thai_flood` | 24.8% | 35.4% | 46.0% | 1.00 | 近线性 ⇒ 无法标定斜率 |
 | `2011_tohoku_earthquake` | 21.1% | 30.2% | 39.2% | 1.00 | 近线性 ⇒ 无法标定斜率 |
 | `2013_eu_china_solar_undertaking` | 51.5% | 73.6% | 95.0% | 0.99 | 近线性 ⇒ 无法标定斜率 |
-| `2018_trade_war` | 28.4% | 40.5% | 52.7% | 1.00 | 近线性 ⇒ 无法标定斜率 |
+| `2018_trade_war` | 23.4% | 33.4% | 43.4% | 1.00 | 近线性 ⇒ 无法标定斜率 |
 | `2019_china_volume_procurement` | 56.4% | 81.7% | 95.0% | 0.84 | 部分非线性 |
-| `2019_japan_korea_materials` | 24.6% | 35.1% | 45.6% | 1.00 | 近线性 ⇒ 无法标定斜率 |
+| `2019_japan_korea_materials` | 19.0% | 27.1% | 35.2% | 1.00 | 近线性 ⇒ 无法标定斜率 |
 | `2021_chip_shortage` | 29.3% | 41.8% | 54.4% | 1.00 | 近线性 ⇒ 无法标定斜率 |
-| `2022_europe_energy` | 22.2% | 30.6% | 39.0% | 0.91 | 近线性 ⇒ 无法标定斜率；震中压过级联 |
+| `2022_europe_energy` | 13.5% | 18.1% | 22.8% | 0.85 | 部分非线性；震中压过级联 |
 | `2023_nem3_california_solar` | 78.2% | 83.2% | 88.2% | 0.19 | 被其他通道主导 |
-| `2023_red_sea_shipping` | 3.2% | 4.6% | 5.9% | 0.99 | 近线性 ⇒ 无法标定斜率 |
+| `2023_red_sea_shipping` | 1.1% | 1.5% | 2.0% | 0.97 | 近线性 ⇒ 无法标定斜率 |
 
-**受害者区间宽度：中位 21.0pp、最大 43.5pp。**
+**受害者区间宽度：中位 18.1pp、最大 43.5pp。**
 也就是说，回测表里那些百分之几十的数字，在斜率 ±30% 下的合理读法是「几十个百分点，
 ±一成」。**这不是给数字加根误差棒就完事**——它说明该系数需要外部锚点才能真正标定，
 而在拿到锚点之前，报告里唯一站得住的陈述是排序与相对差距。
 
-**更要紧的是「弹性」这一列**：有 10/12 个案例的弹性 > 0.85，即幅度近似**正比于斜率**（`1973_oil_crisis`、`1979_second_oil_crisis`、`2011_thai_flood`、`2011_tohoku_earthquake`、`2013_eu_china_solar_undertaking`、`2018_trade_war`、`2019_japan_korea_materials`、`2021_chip_shortage`、`2022_europe_energy`、`2023_red_sea_shipping`）。
+**更要紧的是「弹性」这一列**：有 8/12 个案例的弹性 > 0.85，即幅度近似**正比于斜率**（`1979_second_oil_crisis`、`2011_thai_flood`、`2011_tohoku_earthquake`、`2013_eu_china_solar_undertaking`、`2018_trade_war`、`2019_japan_korea_materials`、`2021_chip_shortage`、`2023_red_sea_shipping`）。
 
 这一条把「补锚点」的难度说清楚了：如果 `幅度 ≈ 斜率 × 几何`，那么**任何**单一观测
 都能被任意的斜率解释——史料说「损失 30%」，你只要把斜率调到 30%/几何 就拟合上了。
@@ -160,11 +174,13 @@
 
 **排序的免疫区间**（同一份数据、只改这个无依据的斜率）：
 
-- ×0.5 / ×1.5 / ×2.0 三档：**前三名集合一个案例都没变**。
-- ×0.5：`1973_oil_crisis` 的前三名**内部互换**（ρ 变，overlap 不变）。
-- ×2.0：`2013_eu_china_solar_undertaking` 的前三名**内部互换**（ρ 变，overlap 不变）。
-- ×0.2（斜率 = 0.10）：2 个案例的前三**换人**（`2018_trade_war`、`2023_red_sea_shipping`）。
-- ×4.0（斜率 = 2.00）：3 个案例的前三**换人**（`2013_eu_china_solar_undertaking`、`2019_china_volume_procurement`、`2023_nem3_california_solar`）。
+- ×1.5：**前三名集合一个案例都没变**。
+- ×0.2：`1973_oil_crisis`、`1979_second_oil_crisis`、`2022_europe_energy` 的前三名**内部互换**（ρ 变，overlap 不变）。
+- ×0.5：`1973_oil_crisis`、`1979_second_oil_crisis`、`2022_europe_energy` 的前三名**内部互换**（ρ 变，overlap 不变）。
+- ×0.2：`2023_red_sea_shipping` 的第 3 名**并列换位**（换人处两名差 < 0.5pp，本来就没定，不构成信息）。
+- ×0.5：`2023_red_sea_shipping` 的第 3 名**并列换位**（换人处两名差 < 0.5pp，本来就没定，不构成信息）。
+- ×2.0（斜率 = 1.00）：1 个案例的前三**换人**（`2018_trade_war`）。
+- ×4.0（斜率 = 2.00）：4 个案例的前三**换人**（`2013_eu_china_solar_undertaking`、`2018_trade_war`、`2019_china_volume_procurement`、`2023_nem3_california_solar`）。
 
-所以「只能读排序」这句可以收紧成：**排序在斜率的 4 倍区间内可信，幅度一直不可信。**
+所以「只能读排序」这句可以收紧成：**在 ×0.2 到 ×1.5 之间，没有任何案例真的换人**，幅度一直不可信。（2 个档位有并列换位，那是第 3 名本身没定，不是排序漂移。）
 这不是说排序一定对（对不对要跟史料比，见回测报告），而是说**它至少不随这个无锚点漂**——评审时不会因为有人把 0.5 改成 1.0 就换一套名次。

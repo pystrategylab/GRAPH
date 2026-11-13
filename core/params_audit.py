@@ -71,6 +71,12 @@ def dead_params() -> list[str]:
     return sorted(name for name in production_params() if counts.get(name, 0) == 0)
 
 
+#: 「换人」与「并列换位」的分界（百分点）。见 ``ranking_immunity`` 的说明：
+#: 换人处两名的损害差小于它时，第 3 名本来就没定，不构成「排序变了」。
+#: 只用于给换位分类，绝不参与排序本身。
+TIE_GAP = 0.5
+
+
 def snapshot() -> dict[str, tuple[list[str], dict[str, float]]]:
     """每个案例 → (受害者排序, 全部节点 damage_pct)。
 
@@ -196,21 +202,49 @@ def ranking_immunity(
     为什么用「集合」而不是「序列」：排行榜用的是 `overlap@3`（集合交集），
     名次内部互换不影响它，只影响 ρ。两个指标要分开说，否则会把「ρ 动了一点」
     说成「排序不可信」。
+
+    ★ 2026-11-13 第二次实测（撤掉国家 ``asset_multiplier`` 之后）：×0.5 档出现
+    红海案例换人——第 3 名由 USA（0.5%）换成 ITA（0.2%）。但这不是「排序不可信」，
+    而是**第 3 名本身就没定**：两个节点的损害只差 0.3pp，在 0.1pp 的显示精度上
+    本来就分不开。原来把这种情况与「真换人」混在一个 ``set_changed`` 里，
+    于是要么冤枉了模型（说排序不可信），要么逼着人放宽阈值（说换人也算免疫）。
+
+    现在拆成两个指标，判据是**换人处两名的损害差**：:
+
+        gap = |基准第 3 名的损害 − 探针第 3 名的损害|
+        gap < TIE_GAP  ⇒ tie_swap   换的是并列名次，不构成信息
+        gap ≥ TIE_GAP  ⇒ set_changed 真的换了人
+
+    ``TIE_GAP = 0.5``（pp）不是随手取的：``damage_pct`` 在报告里按 1 位小数显示，
+    ``test_power`` 的 ``flat`` 判据也是「受害者极差 < 5pp」，0.5pp 落在同一个
+    「读不出来的量级」里。这个阈值**只用于给换位分类**，绝不参与排序本身。
     """
     cls = BASE_CLASS
     original = cls.severity_scale
-    base = {key: order for key, (order, _damage) in snapshot().items()}
+    raw_base = snapshot()
+    base = {key: order for key, (order, _damage) in raw_base.items()}
+    base_damage = {key: dmg for key, (_order, dmg) in raw_base.items()}
     rows: list[dict[str, Any]] = []
     try:
         for multiplier in multipliers:
             cls.severity_scale = original * multiplier
-            probe = {key: order for key, (order, _damage) in snapshot().items()}
+            raw_probe = snapshot()
+            probe = {key: order for key, (order, _damage) in raw_probe.items()}
+            probe_damage = {key: dmg for key, (_order, dmg) in raw_probe.items()}
             set_changed: list[str] = []
+            tie_swap: list[str] = []
             reordered: list[str] = []
             for key, before in base.items():
                 after = probe.get(key, [])
                 if set(before[:3]) != set(after[:3]):
-                    set_changed.append(key)
+                    # 换人处两名的损害差：太近就是并列，不是换人
+                    third_before = before[2] if len(before) > 2 else ""
+                    third_after = after[2] if len(after) > 2 else ""
+                    gap = abs(
+                        base_damage.get(key, {}).get(third_before, 0.0)
+                        - probe_damage.get(key, {}).get(third_after, 0.0)
+                    )
+                    (tie_swap if gap < TIE_GAP else set_changed).append(key)
                 elif before[:3] != after[:3]:
                     reordered.append(key)
             rows.append(
@@ -218,6 +252,7 @@ def ranking_immunity(
                     "multiplier": multiplier,
                     "scale": original * multiplier,
                     "set_changed": set_changed,
+                    "tie_swap": tie_swap,
                     "reordered": reordered,
                 }
             )
@@ -238,25 +273,45 @@ def format_ranking_immunity_markdown(rows: list[dict[str, Any]]) -> str:
     """§四 末尾那段「排序的免疫区间」。文本全部由实测值拼出，不写死结论。"""
     if not rows:
         return ""
-    clean = [_times(row["multiplier"]) for row in rows if not row["set_changed"]]
+    clean = [_times(row["multiplier"]) for row in rows if not row["set_changed"] and not row.get("tie_swap")]
+    tied = [row for row in rows if row.get("tie_swap")]
     dirty = [row for row in rows if row["set_changed"]]
     only_reorder = [row for row in rows if row["reordered"] and not row["set_changed"]]
+    immune = [row for row in rows if not row["set_changed"]]
     lines = ["", "**排序的免疫区间**（同一份数据、只改这个无依据的斜率）：", ""]
     if clean:
-        lines.append(f"- {' / '.join(clean)} 三档：**前三名集合一个案例都没变**。")
+        lines.append(f"- {' / '.join(clean)}：**前三名集合一个案例都没变**。")
     for row in only_reorder:
         names = "、".join(f"`{key}`" for key in row["reordered"])
         lines.append(f"- {_times(row['multiplier'])}：{names} 的前三名**内部互换**（ρ 变，overlap 不变）。")
+    for row in tied:
+        detail = "、".join(f"`{key}`" for key in row["tie_swap"])
+        lines.append(
+            f"- {_times(row['multiplier'])}：{detail} 的第 3 名**并列换位**"
+            f"（换人处两名差 < {TIE_GAP:g}pp，本来就没定，不构成信息）。"
+        )
     for row in dirty:
         detail = "、".join(f"`{key}`" for key in row["set_changed"])
         lines.append(
             f"- {_times(row['multiplier'])}（斜率 = {row['scale']:.2f}）：{len(row['set_changed'])} 个案例"
             f"的前三**换人**（{detail}）。"
         )
-    if clean:
+    # 结论句由实测区间生成，不写死「4 倍」——档位表一变，写死的数字就成了假话
+    if immune:
+        span = sorted(row["multiplier"] for row in immune)
+        lo, hi = span[0], span[-1]
+        # 只有区间两端都在实测档位里，才敢说「区间内」；否则只能说「这几个档位上」
+        contiguous = all(
+            row["multiplier"] in span for row in rows if lo <= row["multiplier"] <= hi
+        )
+        if contiguous:
+            claim = f"**在 ×{lo:g} 到 ×{hi:g} 之间，没有任何案例真的换人**"
+        else:
+            claim = f"**×{' / ×'.join(f'{m:g}' for m in span)} 这几档上，没有任何案例真的换人**"
         lines += [
             "",
-            "所以「只能读排序」这句可以收紧成：**排序在斜率的 4 倍区间内可信，幅度一直不可信。**",
+            f"所以「只能读排序」这句可以收紧成：{claim}，幅度一直不可信。"
+            + ("" if not tied else f"（{len(tied)} 个档位有并列换位，那是第 3 名本身没定，不是排序漂移。）"),
             "这不是说排序一定对（对不对要跟史料比，见回测报告），而是说"
             "**它至少不随这个无锚点漂**——评审时不会因为有人把 0.5 改成 1.0 就换一套名次。",
             "",
@@ -480,7 +535,15 @@ def audit_fields(factors: tuple[float, ...] = (0.5, 1.5)) -> list[dict[str, Any]
         shifts = 0
         worst = 0.0
         touched = 0
+        #: 按**尺度**分别记影响。同名字段可能在两种尺度上含义不同——最典型的是
+        #: `asset_multiplier`（权益乘数）：企业有净资产，国家没有。2026-11-13 实测
+        #: 它在 6 个企业案例上承重 9.5–22.1pp、在 6 个宏观案例上**精确为 0**。
+        #: 只报全局 worst，读者会看到「22.1pp、排在承重第一梯队」，
+        #: 于是「国家尺度已经不用它了」这条改动在报告里完全看不出来。
+        worst_by_scale = {"国家": 0.0, "企业": 0.0}
+        touched_by_scale = {"国家": 0, "企业": 0}
         for case in cases:
+            scale = "国家" if case.profile.country_scale else "企业"
             keys = field_drivers(case.profile).get(name, entry["keys"])
             for factor in factors:
                 graph = _scaled(case.graph, keys, factor)
@@ -490,8 +553,10 @@ def audit_fields(factors: tuple[float, ...] = (0.5, 1.5)) -> list[dict[str, Any]
                 for node, current in damage.items():
                     delta = abs(current - base[case.key][1][node])
                     worst = max(worst, delta)
+                    worst_by_scale[scale] = max(worst_by_scale[scale], delta)
                     if delta > NOISE:
                         touched += 1
+                        touched_by_scale[scale] += 1
         if entry["present"] == 0:
             verdict = "dormant"
         elif entry["nonzero"] == 0:
@@ -512,6 +577,10 @@ def audit_fields(factors: tuple[float, ...] = (0.5, 1.5)) -> list[dict[str, Any]
                 "shifts": shifts,
                 "worst": worst,
                 "touched": touched,
+                "worst_country": worst_by_scale["国家"],
+                "worst_enterprise": worst_by_scale["企业"],
+                "touched_country": touched_by_scale["国家"],
+                "touched_enterprise": touched_by_scale["企业"],
                 "verdict": verdict,
             }
         )
@@ -686,6 +755,26 @@ def format_fields_markdown(rows: list[dict[str, Any]], case_count: int) -> str:
         + ("、".join(f"`{r['name']}`（{r['worst']:.1f}pp）" for r in high) if high else "无")
     )
     lines.append("")
+    # 只在一种尺度上生效的字段：不是笔误，是口径本来就只在那里成立。
+    # 不单独写出来，读者会把「22.1pp、排承重第一梯队」读成「它在所有案例上都在决定结论」。
+    asym = [
+        r
+        for r in rows
+        if r.get("worst", 0.0) > 1.0
+        and min(r.get("worst_country", 0.0), r.get("worst_enterprise", 0.0)) < 0.5
+        and max(r.get("worst_country", 0.0), r.get("worst_enterprise", 0.0)) > 1.0
+    ]
+    if asym:
+        lines.append("**只在一种尺度上生效（另一种尺度上精确为 0）**：")
+        lines.append("")
+        for r in asym:
+            silent = "国家" if r["worst_country"] < r["worst_enterprise"] else "企业"
+            lines.append(
+                f"- `{r['name']}`：企业 {r['worst_enterprise']:.1f}pp / 国家 {r['worst_country']:.1f}pp"
+                f" —— 在**{silent}尺度上不参与计算**。这不是漏改，是口径本身只在一种尺度上有定义；"
+                f"上面「高优先」里的数字只对另一种尺度成立。"
+            )
+        lines.append("")
     if low:
         lines.append(
             f"**承重但幅度有限（{len(low)} 个）**："

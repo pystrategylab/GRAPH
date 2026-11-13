@@ -294,9 +294,33 @@ class TransmissionModel:
                 continue
             indexation = min(max(float(getattr(agent, "indexation", 0.0) or 0.0), 0.0), 1.0)
 
+            #: 世界价格 → 国内价格的传导率。模型算的一直是「世界价格涨了多少」，
+            #: 而伤人的是「国内价格涨了多少」。2026 霍尔木兹的样本外证据：
+            #: 中国发改委原话「对成品油价格实施调控，汽油价格远小于国际油价涨幅」，
+            #: 10 月 CPI 只有 0.7%（汽油分项 +22.4%，但权重被调控与补贴压住）；
+            #: 印度靠财政吸收（前 78 天给油品公司补贴 1.23 万亿卢比、化肥补贴翻倍）。
+            #:
+            #: 默认 **1.0 = 完全传导**，即不折减，所以没填这一列的 12 个史料案例
+            #: 一个字都不变。填了才生效——不能反过来默认给个 0.5 之类的「温和值」，
+            #: 那会让每一次历史回测都静默改数，而找不到是哪次改动改的。
+            #:
+            #: 注意它折减的是**国内的损失流量**，不是进口账单本身：美元还是要按
+            #: 世界价格付出去，差额由财政（补贴）或炼厂（限价）承担，只是转化成了
+            #: 财政成本而非价格水平——所以这是「损失形式变了、量级小了」的一阶近似，
+            #: 不是「损失消失了」。
+            #:
+            #: ★ 这里**故意不用 `getattr(..., 1.0)` 兜底**（2026-11-13 改）。
+            #: `NationAgent` 上这个属性永远存在（缺省值由 `profiles._DOMESTIC_PASS_THROUGH`
+            #: 的 `default` 注入），所以那个兜底是**不可达死代码**——变异自证曾拿它当靶子，
+            #: 改坏了也没有任何测试会响（因为压根不执行）。更要紧的是它有害：一个静默的
+            #: 1.0 会让「字段没接上」长得和「完全传导」一模一样，而本项目所有口径回落的
+            #: 正确做法是**显式标 `basis: fallback`**，不是给个看起来中性的默认值。
+            #: 默认值的唯一来源是 `profiles`，坐标只有一处。
+            pass_through = min(max(float(agent.domestic_pass_through or 0.0), 0.0), 1.0)
+
             #: 账单倍数含数量响应：量按 m^ε 收缩，账单按 m^(1+ε) 涨。
             #: `bill - 1` 才是「比冲击前多付了多少」，也就是贸易条件损失。
-            agent.price_damage = min(share * (bill_factor - 1.0), 0.6)
+            agent.price_damage = min(share * (bill_factor - 1.0) * pass_through, 0.6)
             # 二轮螺旋（物价→工资）只影响通胀压力，不计入 GDP 损失
             agent.inflation_pressure = min(agent.price_damage * indexation, 0.6)
 
@@ -474,7 +498,19 @@ class EconomicCascade(TransmissionModel):
         attacker = float(getattr(source, "control", source.power) or source.power)
         pressure = min(max(attacker / self.power_scale, 0.0), 1.0)
         depth = min(max(float(weight) / 10.0, 0.0), 1.0)
-        multiplier = max(float(getattr(agent, "asset_multiplier", 1.0)), 1.0)
+
+        # ``asset_multiplier`` 是**权益乘数 = 总资产 ÷ 净资产**，只在企业尺度上有定义。
+        # 旧实现一律读它，于是国家节点也被「杠杆」放大敞口——卡片里给国家填的 2.2–2.6
+        # 全是拍的（真实宏观杠杆率日本最高约 400%，卡上反而最低），而它直接决定了
+        # 2026 霍尔木兹案例的头名：中国 ``commodity_import_share`` 只排第 4（0.023）、
+        # 纯账单口径也第 4，却靠 2.6 升到第 1。用「谁填的数大」决定「谁受损最重」，
+        # 这不是模型判断，是把参数当结论。
+        #
+        # 国家对进口冲击的脆弱性由**两条能量出来的约束**承担：① 库存天数（物理）
+        # ② 外储覆盖月数（金融），两者合成在 ``binding_import`` 口径里取小。
+        # 所以国家尺度上这里中性化，企业尺度照旧。
+        country_scale = bool(getattr(model.profile, "country_scale", False))
+        multiplier = 1.0 if country_scale else max(float(getattr(agent, "asset_multiplier", 1.0)), 1.0)
         volatility = min(max(float(getattr(agent, "volatility", 0.25)), 0.0), 1.0)
 
         # 地理邻近：同一场冲击，紧邻战区的实体承担难民、安全与物流外溢成本
@@ -486,8 +522,10 @@ class EconomicCascade(TransmissionModel):
         hit = rate * horizon  # 折算成"这段时间内损失的流量"，与缓冲同量纲
         days, kind, basis = self.buffer_days(model, agent, edge_type, buffer_override)
 
-        # 净出口方不存在「买不到」的问题：物理断供对它不产生伤害，只受价格影响
-        if kind == "physical" and int(getattr(agent, "net_exporter", 0) or 0) == 1:
+        # 净出口方不存在「买不到」的问题：物理断供对它不产生伤害，只受价格影响。
+        # ``in derive.PHYSICAL_KINDS`` 而不是 ``== "physical"``：``binding_import``
+        # 也是实物约束的一种，写成等号会让出口方在换成新口径后开始被自己的出口打伤。
+        if kind in derive.PHYSICAL_KINDS and int(getattr(agent, "net_exporter", 0) or 0) == 1:
             agent.buffer_used = {
                 "edge_type": edge_type,
                 "kind": "not_applicable",

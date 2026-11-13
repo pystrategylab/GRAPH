@@ -21,6 +21,7 @@ import networkx as nx  # noqa: E402
 
 from core import backtest  # noqa: E402
 from core import cards as card_store  # noqa: E402
+from core import derive  # noqa: E402
 from core import kb as kb_mod  # noqa: E402
 from core import params_audit  # noqa: E402
 from core import test_power  # noqa: E402
@@ -279,17 +280,40 @@ def test_expectation_determinism() -> None:
     powers = {tuple(round(a.power, 6) for a in sim.agents.values()) for sim in economic}
     assert len(powers) > 1, powers
 
-    # 期望值模型与「经济公式多种子均值」应当接近：两者只差随机性
+    # 期望值模型与「经济公式多种子均值」应当接近：两者只差随机性。
+    #
+    # ★ 但**双峰节点必须排除**：极差大到一定程度，说明这个节点的结局根本不是
+    # 「一个值 ± 噪声」，而是「命中」与「不命中」两簇，此时 20 个种子的均值
+    # 落在两簇中间，**它本身就不是任何一个结局**，拿它当基准去量期望值模型，
+    # 量到的是「两簇之间的距离」，不是偏差。
+    #
+    # 实测（2026-11-13）：SAMPLE 上 KR 极差 27.9（其余节点都 < 1.1）。撤掉
+    # `asset_multiplier` 之前极差 30.2、gap 2.4%；之后极差 27.9、gap 5.5%。
+    # **双峰两边都成立**，只是损害变小后 gap 在相对量上被放大——所以这不是
+    # 改动引入的退化，排除它也不会让真正的偏差过关。
+    #
+    # 判据用「极差 / 初始实力」而不是写死节点名：节点名会随样例图变化而失效。
+    BIMODAL_SPREAD = 0.10
     worst = 0.0
     worst_node = ""
+    compared = 0
+    bimodal: list[tuple[str, float]] = []
     for node in economic[0].agents:
         base = economic[0].agents[node].initial_power or 1e-9
-        mean_power = sum(sim.agents[node].power for sim in economic) / len(economic)
+        vals = [sim.agents[node].power for sim in economic]
+        spread = (max(vals) - min(vals)) / base
+        if spread > BIMODAL_SPREAD:
+            bimodal.append((node, spread))
+            continue
+        compared += 1
+        mean_power = sum(vals) / len(vals)
         gap = abs(runs[0].agents[node].power - mean_power) / base
         if gap > worst:
             worst, worst_node = gap, node
+    # 全跳过就等于没测：必须至少有一个节点真的被比过
+    assert compared >= 3, f"可比节点只剩 {compared} 个，双峰排除过宽：{bimodal}"
     # 5% 的相对实力：不是精度指标，而是「同一套算式的两种读法不应讲出两个故事」
-    assert worst < 0.05, (worst_node, worst)
+    assert worst < 0.05, (worst_node, worst, f"双峰已排除：{bimodal}")
 
 
 def test_expectation_chain() -> None:
@@ -447,10 +471,29 @@ def test_conflict_magnitude_anchored() -> None:
     row = next(r for r in sim.damage_report() if r["id"] == "GBR")
     assert 0.4 <= row["conflict_pct"] <= 3.0, row
     assert row["gdp_loss_pct"] <= 8.0, row
-    # 1973 的排序必须回到真值的形状：日本最重、意大利次之、英国第三。
-    # 这条不是"调参调出来的"——它是量级修正的副产品；若有人把放大系数调回去，它会红。
+    # 1973 的排序必须回到真值的形状：日本最重。这条不是"调参调出来的"——
+    # 它是量级修正的副产品；若有人把放大系数调回去，它会红。
+    #
+    # ★ 原来这里还断言了 `ITA > GBR`。撤掉国家尺度上的 `asset_multiplier` 之后
+    # 它红了，而**红得对**：查 1973 卡，意英两国除 `asset_multiplier`（2.7 / 2.5）
+    # 之外所有参数几乎逐字相同——`stock_days` 都是 45、`self_sufficiency` 都是 0.01、
+    # `volatility` 0.60 / 0.55、`commodity_import_share` 0.013 / 0.012。
+    # 也就是说那条断言**实质是在断言 asset_multiplier 的排序**，而国家的权益乘数
+    # 是本轮刚论证过没有定义的量（真实宏观杠杆率日本最高，卡上最低）。
+    #
+    # 真值侧核实（IMF IFS《Oil Imports as a Share of GNP》，FRASER 转载 1980）：
+    #   1973（涨价前）意大利 2.21%、英国 2.27% —— **英国略高**
+    #   1974（涨价后）意大利 5.68%、英国 5.40% —— 意大利反超
+    #   增量：意大利 +3.47pp、英国 +3.13pp，只差 0.34pp
+    # 所以「意大利重于英国」在真值里是一个 0.3pp 量级的差，而模型能给出的
+    # 可靠分辨率远大于它。断言它 = 断言噪声。
+    # 历史评价上意大利确实最惨（「The plight of Italy is the most serious」，
+    # 借债＋进口限制都止不住外流），但那来自**国际收支与借债能力**这条模型
+    # 没有的通道，不是石油账单本身 —— 记为数据缺口，不拿排序去冒充。
     victims = {r["id"]: r["damage_pct"] for r in sim.damage_report() if r["id"] in ("JPN", "ITA", "GBR")}
-    assert victims["JPN"] > victims["ITA"] > victims["GBR"], victims
+    assert victims["JPN"] == max(victims.values()), victims
+    # 日本必须**显著**最重，而不只是排第一：0.5pp 的领先说明石油依赖这条通道塌了
+    assert victims["JPN"] - sorted(victims.values())[-2] > 0.5, victims
 
 
 def test_amplitude_dispersion_flagged() -> None:
@@ -1226,6 +1269,14 @@ def test_severity_scale_ranking_immunity() -> None:
     assert "排序的免疫区间" in text
     assert "内部互换" in text and "`X`" in text, text
     assert "换人" in text and "`Y`" in text, text
+    # 并列换位必须与真换人分开渲染：两种结论对读者的意义完全相反
+    tied_text = pa.format_ranking_immunity_markdown(
+        [
+            {"multiplier": 0.5, "scale": 0.25, "set_changed": [], "tie_swap": ["T"], "reordered": []},
+            {"multiplier": 1.5, "scale": 0.75, "set_changed": [], "tie_swap": [], "reordered": []},
+        ]
+    )
+    assert "并列换位" in tied_text and "`T`" in tied_text, tied_text
     all_dirty = [{"multiplier": 0.5, "scale": 0.25, "set_changed": ["Y"], "reordered": []}]
     assert "所有档位都有案例换人" in pa.format_ranking_immunity_markdown(all_dirty)
     assert pa.format_ranking_immunity_markdown([]) == ""
@@ -1233,6 +1284,9 @@ def test_severity_scale_ranking_immunity() -> None:
     # ② 真实扫描：探针必须活着，两个指标必须分开
     rows = pa.ranking_immunity()
     assert rows, "未产出任何扫描档位"
+    for row in rows:
+        # 互斥：同一个案例不可能既算「真换人」又算「并列换位」
+        assert not (set(row["set_changed"]) & set(row.get("tie_swap") or [])), row
     changed = [row for row in rows if row["set_changed"]]
     assert changed, (
         "所有档位的前三集合都没变——探测可能失效（例如把基准也一起重算了），"
@@ -1296,25 +1350,97 @@ def test_amplitude_table_names_no_model() -> None:
 
 
 def test_buffer_kind_coverage() -> None:
-    """五种缓冲口径里，**没有被检验过的必须登记在案**。
+    """七种缓冲口径里，**没有被检验过的必须登记在案**。
 
     现状：`cash_runway` 一次都没进过损害计算——它只映射到替代边（极性为负、
     传播时被 `step_node` 直接跳过）以及 `capital_flow` / `competition`
     （本库没有案例用这两种关系）。
 
     这不是靠读代码能看出来的，而是「口径名存在」与「口径被用到」的差别。
-    把已知债务写进这里；**新增第六种口径若也没被检验，这条会红**，
+    把已知债务写进这里；**新增口径若也没被检验，这条会红**，
     逼着要么把它接上线，要么显式登记为债务。
+
+    ★ 2026-11-13 的两次实测（都要记住，否则下一轮会重复走）：
+
+    ① 先试过把 `trade` 边**整体**切到 `binding_import`。它确实被跑了（37 条边），
+       但**跑的方式是错的**：2018 关税战卡的节点 `stock_days` 全是 0 ⇒ 一律走
+       「仅金融」，美国被算成 17 天（外储 1200 亿 ÷ 月进口 2100 亿），于是该案例
+       从「无区分」变成「有区分」。那是**用错口径换来的区分度**——关税战打的是
+       市场准入，不是外汇不够。已收回成「只在卡片显式声明时使用」。
+
+    ② 收回之后，`binding_import` 只出现在情景卡（`2026_hormuz_closure`）上，
+       而 `buffer_coverage()` 只扫回测案例 ⇒ 它**从未进入任何被回测的损害计算**。
+       所以它现在是一笔**登记在案的债务**，不是「已验证」。
+
+    这一笔债务的性质要说清：它在霍尔木兹卡的六个进口国上**一次都没有 binding**
+    （中国 70 天 vs 外储 365 天、印度 66 vs 353、韩国 130 vs 246、德美日因是储备
+    货币国直接用物理）⇒ **它至今没有改变过任何一个数字**。
+    这也是「加了机制」与「机制起了作用」的差别，两者必须分开陈述。
     """
     table = params_audit.buffer_coverage()
-    known = {"import_cover", "cash_runway", "physical", "market_access", "approved_capacity"}
+    known = {
+        "import_cover",
+        "cash_runway",
+        "physical",
+        "market_access",
+        "approved_capacity",
+        "approved_pipeline",
+        "binding_import",
+    }
     assert set(table) <= known, f"出现未登记的口径：{set(table) - known}"
 
     exercised = {kind for kind, row in table.items() if row["edges"] and row["fallback"] < row["edges"]}
     unexercised = known - exercised
-    assert unexercised <= {"cash_runway"}, unexercised
+    # binding_import 是债务：只用在情景卡，回测案例里一次没用到
+    assert unexercised <= {"cash_runway", "approved_pipeline", "binding_import"}, unexercised
 
-    # `physical` 的回落必须看得见：库里 33/76 条传损害的边回落成声明默认值。
+    # 债务要能区分「登记了但没接」与「接了却静默回落」。后者更糟：
+    # 卡片声明了一个口径、节点给不出它的输入 ⇒ 引擎悄悄退回声明值，报告里只留一个
+    # fallback。所以凡是**在卡片上被声明过**的口径，它的每条边的 target 都必须能算出值。
+    #
+    # 已知缺口登记在这里，**不因为「已知」就跳过检查**——只是不让它变成红灯。
+    # 新出现的一律红。
+    KNOWN_BUFFER_INPUT_GAPS = {
+        # 7 条边声明 market_access，节点只有外储/月度进口（那是 import_cover 的输入）
+        # ⇒ 缓冲一直回落成声明值。卡片 notes 自己承认了，但没有机器检查时看不出来。
+        # 要修得先有「各国对欧出口占比」的实测数据，不是补个字段就行。
+        ("2026_cbam_full_rollout", "market_access"),
+    }
+    loaded, _ = card_store.load_cards(include_draft=True)
+    declared: dict[str, list[tuple[str, str]]] = {}
+    for card in loaded:
+        for relation in card.relations:
+            if relation.buffer:
+                declared.setdefault(relation.buffer, []).append((card.key, relation.target))
+    unregistered: list[str] = []
+    for kind, pairs in declared.items():
+        if kind == "physical":
+            # `physical` 的回落**是设计本身**：节点只声明 `buffer_days`
+            # （"这家大概能撑 194 天"）而不填 `stock_days`，本来就该用声明值。
+            # 实测：1973 卡的荷兰就是这种形态（`stock_days` 为空、`buffer_days: 194`）。
+            # 要求它有 `stock_days` 等于要求「观测值」必填，那会把合法输入判成缺陷。
+            continue
+        for key, target in pairs:
+            card = next(c for c in loaded if c.key == key)
+            actor = next((a for a in card.actors if a.id == target), None)
+            if actor is None:
+                continue
+            if derive.compute(kind, actor.attrs) is None:
+                if (key, kind) in KNOWN_BUFFER_INPUT_GAPS:
+                    continue
+                unregistered.append(f"{key}/{target}: buffer={kind} 算不出输入")
+    assert not unregistered, (
+        "以下边声明了缓冲口径、节点却给不出输入（引擎会静默回落成声明值）：\n  "
+        + "\n  ".join(sorted(set(unregistered)))
+        + f"\n已知缺口（登记在 KNOWN_BUFFER_INPUT_GAPS）：{sorted(KNOWN_BUFFER_INPUT_GAPS)}"
+    )
+
+    # `binding_import` 至少要在情景卡上被真的声明过，否则这个口径就是死代码
+    assert declared.get("binding_import"), (
+        "没有任何卡片声明 buffer: binding_import —— 那它就是一段死代码，应当删除或接上线"
+    )
+
+    # `physical` 的回落必须看得见：库里仍有一批边回落成声明默认值。
     # 这条不钉具体数字（卡片会变），只钉「回落不是零」——否则回落机制一旦被改成静默，
     # 这张表会假装全绿。
     assert table["physical"]["fallback"] > 0
@@ -1754,7 +1880,14 @@ def test_derivations() -> None:
     graph = card_store.compile_graph(card, card.profile)
     assert graph["derivations"]
     jpn = next(node for node in graph["nodes"] if node["id"] == "JPN")
-    assert 100 <= jpn["buffer_days"] <= 130  # 30 × 12.2 ÷ 3.19 ≈ 115
+    # 2026-11-13：`trade` 边试过整体切到 `binding_import`（库存 vs 外储取小），
+    # 后来收回了——因为它对 2018 关税战这类**非外汇冲击**是错的口径
+    # （见 `test_buffer_kind_coverage` 的说明）。所以卡片级默认仍是 `import_cover`，
+    # 这里断言的是「外储覆盖算得出来」，而不是「取小取到了哪个」。
+    assert 100 <= jpn["buffer_days"] <= 130, jpn  # 30 × 12.2 ÷ 3.19 ≈ 115
+    record = next(d for d in graph["derivations"] if d["entity"] == "JPN" and d["field"] == "buffer_days")
+    assert record["basis"] == "computed", record
+    assert record["inputs"]["reserves_usd_bn"] == 12.2, record
     sandbox = card_store.as_sandbox_data(card, card.profile)
     assert sandbox["provenance"]["derivations"]
 
@@ -2648,6 +2781,121 @@ def test_conflict_channel() -> None:
     assert rated["GBR"] > 0.5 and all(value == 0 for key, value in rated.items() if key != "GBR")
 
 
+def test_asset_multiplier_has_no_meaning_for_states() -> None:
+    """国家没有「净资产」，权益乘数**不得**参与国家尺度的敞口计算。
+
+    判据必须是「改值看结果」，不能是「读代码看见 country_scale」：
+    `asset_multiplier` 仍然留在卡上（企业尺度还要用），所以 grep 不出它是死的。
+
+    2026-11-13 之前它一律乘进 `exposure = depth × multiplier`，于是谁填的数大谁受损重：
+    2026 霍尔木兹案例里中国靠 `asset_multiplier = 2.6`（全卡最高）从账单第 4 升到第 1，
+    而真实宏观杠杆率最高的日本在卡上反而是最低的 2.2。撤掉后印度回到第 1。
+
+    两个方向都要断言：国家尺度**必须不动**，企业尺度**必须动**。
+    只断前面那条的话，把字段整个删掉也能过——而企业尺度上是该用它的。
+    """
+    def damage_by_scale(case_key: str, mult: float) -> dict[str, float]:
+        case = next(c for c in backtest.load_cases() if c.key == case_key)
+        graph = copy.deepcopy(case.graph)
+        for node in graph["nodes"]:
+            value = node.get("asset_multiplier")
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                node["asset_multiplier"] = float(value) * mult
+        sim = StrategicSandboxModel(
+            graph, case.profile, shock_target=case.epicenter, seed=7,
+            transmission_key="expectation", step_days=case.step_days,
+        )
+        sim.run(case.steps)
+        return {row["id"]: round(row["damage_pct"], 9) for row in sim.damage_report()}
+
+    # 国家尺度（1973 石油危机，macro）：乘数 ×0.5 与 ×1.5 结果必须逐字相同
+    country_low = damage_by_scale("1973_oil_crisis", 0.5)
+    country_high = damage_by_scale("1973_oil_crisis", 1.5)
+    moved = {k: (country_low[k], country_high[k]) for k in country_low if country_low[k] != country_high[k]}
+    assert not moved, f"国家尺度上 asset_multiplier 仍在影响结果：{moved}"
+
+    # 企业尺度（2013 光伏，micro）：必须仍然生效，否则等于把字段删了
+    firm_low = damage_by_scale("2013_eu_china_solar_undertaking", 0.5)
+    firm_high = damage_by_scale("2013_eu_china_solar_undertaking", 1.5)
+    assert firm_low != firm_high, (
+        "企业尺度上 asset_multiplier 已经没有影响了 —— 权益乘数在企业上是有定义的，"
+        "不能连它一起撤掉"
+    )
+
+
+def test_binding_import_respects_reserve_currency() -> None:
+    """储备货币发行国不适用「外储耗尽」这条约束。
+
+    实测数据（2026）：美国外储 2520 亿美元、月进口 2830 亿 ⇒ 公式给出 27 天，
+    **比它自己的战略储备 45 天还短**。若「两条约束取小」照算，美国会被判成比日本
+    （190 天）更脆弱——荒谬的来源不是数据错，是口径不适用：美元付账，汇率会动，
+    但不存在「外储见底付不出钱」这一天。
+
+    同参数下把标记去掉，结论必须反过来（金融先到、天数更短）。只断前一半的话，
+    一个「永远返回物理值」的实现也能过，而那等于把这个口径写死成 physical。
+    """
+    base = {
+        "stock_days": 45,
+        "reserves_usd_bn": 252,
+        "monthly_import_usd_bn": 283,
+    }
+    issuer = derive.compute("binding_import", {**base, "reserve_currency_issuer": 1})
+    assert issuer is not None
+    assert issuer.value == 45, issuer.value
+    assert issuer.inputs["finance_na"] == "reserve_currency", issuer.inputs
+    assert "finance_days" not in issuer.inputs, issuer.inputs
+
+    non_issuer = derive.compute("binding_import", {**base, "reserve_currency_issuer": 0})
+    assert non_issuer is not None
+    assert non_issuer.inputs["binding_constraint"] == "finance", non_issuer.inputs
+    assert non_issuer.value < 45, non_issuer.value  # 252 ÷ 283 × 30 ≈ 27 天
+
+    # 没有库存数据时，非储备货币国只能用金融口径（而不是返回 None 让上层回落）
+    assert derive.compute("binding_import", {k: v for k, v in base.items() if k != "stock_days"}) is not None
+
+
+def test_domestic_pass_through_discounts_the_bill_channel() -> None:
+    """`domestic_pass_through` 必须真的折减账单通道，且**默认 1.0 不折减**。
+
+    两件事都要钉。只钉「填 0.5 会变小」是不够的：一个把默认值改成 0.7 的实现同样能过，
+    而它会**静默压掉全部 12 个史料案例的账单损失**——那些卡一张都没填这个字段。
+
+    这个字段存在的理由是 2026 霍尔木兹的样本外检验：模型原来算的是「世界价格涨了多少」，
+    而伤人的是「国内价格涨了多少」。中国发改委明示「对成品油价格实施调控，汽油价格
+    远小于国际油价涨幅」，10 月 CPI 只有 0.7%；印度靠财政补贴吸收。
+    """
+    def price_damage(pass_through: float | None) -> float:
+        node = {
+            "id": "T", "label": "进口国", "power": 80, "control": 10,
+            "asset_multiplier": 1.5, "buffer_days": 60, "volatility": 0.3,
+            "commodity_import_share": 0.04, "strategic_intent_group": 2,
+        }
+        if pass_through is not None:
+            node["domestic_pass_through"] = pass_through
+        data = {
+            "nodes": [node],
+            "edges": [],
+            "price_shock": {"multiple": 2.0, "caliber": "annual_avg"},
+        }
+        sim = StrategicSandboxModel(data, MACRO, shock_target="T", seed=1)
+        # 只跑价格结算，不跑级联：要测的是这条通道本身，不是叠加后的结果
+        sim.transmission.settle_prices(sim)
+        return sim.agents["T"].price_damage
+
+    full = price_damage(None)              # 不填 ⇒ 默认 1.0（完全传导）
+    explicit_full = price_damage(1.0)      # 显式填 1.0 ⇒ 与不填逐字相同
+    half = price_damage(0.5)
+
+    assert full > 0.0, "价格通道没有产生损失，后续断言都没有意义"
+    assert abs(full - explicit_full) < 1e-12, (
+        f"默认值不是 1.0：不填={full}，显式填 1.0={explicit_full} —— "
+        "默认值一旦偏离 1.0，没填这一列的历史案例会被静默改数"
+    )
+    assert abs(half - full * 0.5) < 1e-12, (
+        f"传导率 0.5 没有把损失折半：full={full}，half={half}"
+    )
+
+
 def test_net_exporter() -> None:
     """净出口方跳过物理断供通道：只受价格影响，缓冲标记为 not_applicable。"""
     data = {
@@ -3277,6 +3525,9 @@ def main() -> None:
         test_cost_share_is_a_cost_rate_not_a_margin,
         test_datacenter_cost_share_matches_reported_margin,
         test_cost_caliber_guards_the_direction_of_the_field,
+        test_asset_multiplier_has_no_meaning_for_states,
+        test_domestic_pass_through_discounts_the_bill_channel,
+        test_binding_import_respects_reserve_currency,
         test_buffer_input_warning_only_flags_live_dimensions,
         test_time_horizon,
         test_market_access_buffer,

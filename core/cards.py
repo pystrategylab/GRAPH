@@ -48,7 +48,21 @@ _E_REF = re.compile(r"^E(\d+)$")
 _KEY = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 
 #: 允许的缓冲口径；边可逐条覆盖档案默认策略
-BUFFER_KINDS = ("physical", "import_cover", "cash_runway", "market_access", "approved_capacity", "approved_pipeline")
+BUFFER_KINDS = (
+    "physical",
+    "import_cover",
+    "cash_runway",
+    "market_access",
+    "approved_capacity",
+    "approved_pipeline",
+    # 进口国双约束（库存 vs 外储覆盖，取小）。**只作为边/卡的显式声明使用**，
+    # 不进 `buffer_policy` 的默认映射：2026-11-13 试过把 `trade` 边整体切到它，
+    # 结果 2018 关税战案例的节点 `stock_days` 全是 0 ⇒ 一律「仅金融」，
+    # 美国被算成 17 天（外储 1200 亿 ÷ 月进口 2100 亿），于是该案例从「无区分」
+    # 变成「有区分」——那是**用错口径换来的区分度**，不是模型变好。
+    # 关税战打的是市场准入，不是外汇不够。口径要跟着「被什么打」走。
+    "binding_import",
+)
 
 #: 「**必须**从节点属性算出来」的缓冲口径 —— 声明了却没有输入，就是这一维没生效。
 #:

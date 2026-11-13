@@ -297,9 +297,22 @@ class BacktestReport:
                     f"**这个名次不构成「最优」**：第一档 {len(power['lead'])} 个模型并列，"
                     f"{proven_txt}{near_txt}，见 12.1。"
                 )
+            # 文案必须区分「参考模型」与「均值第一」。旧措辞写成「均值第一的模型
+            # （经济公式）0.77」，而表里均值第一是期望值 0.82 —— 一句话里两个说法
+            # 打架，读者只会看到「0.77 是第一名」这个错误结论。
+            # 这里两件事分开说：参考模型是哪个、均值最高的是哪个。
+            top = self.by_model()
+            leader = top[0] if top else None
+            leader_note = ""
+            if leader and leader["传导模型"] != best["传导模型"]:
+                # 不写死胜负数字（会随案例集漂移），只指路到配对表
+                leader_note = (
+                    f"（均值最高的是{leader['传导模型']} {leader['平均 overlap@3']}，"
+                    f"但它与参考模型同属第一档、彼此未达显著，见 12.1 的配对表）"
+                )
             return (
-                f"定位：价格冲击沙盘。均值第一的模型（{best['传导模型']}）在 {best['案例数']} 个历史案例上平均 "
-                f"overlap@3 = {best['平均 overlap@3']}，方向性可用{benefit_note}；{magnitude_note}。"
+                f"定位：价格冲击沙盘。默认位的参考模型（{best['传导模型']}）在 {best['案例数']} 个历史案例上平均 "
+                f"overlap@3 = {best['平均 overlap@3']}{leader_note}，方向性可用{benefit_note}；{magnitude_note}。"
                 f"{tie_note}"
                 f"{scope_note}"
                 f"震中已支持「先亏、后赚、再回落、再扩大」四段，"
