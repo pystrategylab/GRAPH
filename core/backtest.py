@@ -273,15 +273,29 @@ class BacktestReport:
             tie_note = ""
             if power and power["lead_is_tied"]:
                 closest = power["closest"]
-                tie_note = (
-                    f"**这个名次不构成「最优」**：第一档 {len(power['lead'])} 个模型并列"
-                    + (
-                        f"，最接近显著的一对也只有 {closest['wins']} 胜 {closest['losses']} 负"
-                        f"（双边 p={closest['p']:.3f}）"
-                        if closest
-                        else ""
+                # 有显著关系时必须先报它，否则「第一档并列」会被读成「全都一样」——
+                # 而事实上「两个模型显著赢过朴素基线」是一条**可以引用**的结论。
+                proven = power.get("proven") or []
+                proven_txt = (
+                    "已证实的显著关系只有 "
+                    + "、".join(
+                        f"「{item['label_a']}」胜过「{item['label_b']}」"
+                        f"（{item['wins']} 胜 {item['losses']} 负，p={item['p']:.3f}）"
+                        for item in proven
                     )
-                    + "，见 12.1。"
+                    + "；"
+                    if proven
+                    else "还没有任何配对跨过显著性门槛；"
+                )
+                near_txt = (
+                    f"其余最接近的一对是 {closest['wins']} 胜 {closest['losses']} 负"
+                    f"（双边 p={closest['p']:.3f}）"
+                    if closest
+                    else ""
+                )
+                tie_note = (
+                    f"**这个名次不构成「最优」**：第一档 {len(power['lead'])} 个模型并列，"
+                    f"{proven_txt}{near_txt}，见 12.1。"
                 )
             return (
                 f"定位：价格冲击沙盘。均值第一的模型（{best['传导模型']}）在 {best['案例数']} 个历史案例上平均 "
@@ -708,14 +722,21 @@ def format_markdown(report: BacktestReport) -> str:
     lines.append("")
     lines.append(
         "档位由**逐案例配对胜负 + 双边精确符号检验**决定（见 12.1），不是均值排名次："
-        "只有 `separated`（p < 0.05）才换档，同档内一律表述为「不可区分」。"
+        "**只要上面有任何一个模型显著赢过我，我的档位就必须比它低**（偏序下界），"
+        "同档内一律表述为「不可区分」。**注意跨档不代表可区分**——"
+        "一个模型掉档只说明它被人显著赢过，不说明它比同档低一位的那个差；"
+        "两个模型之间到底能不能分，只看 12.1 里那一对的具体胜负。"
     )
     lines.append("")
     power = test_power.summarise(report)
     tier_of = {row["label"]: row["tier"] + 1 for row in power["board"]}
     lines.append("| 档 | 传导模型 | 平均 overlap@3 | 平均 ρ | 通过案例 | 案例数 |")
     lines.append("| --- | --- | --- | --- | --- | --- |")
-    for row in report.by_model():
+    # 按 (档位, 均值) 排：只按均值排会让「档位 2 的行夹在档位 1 中间」，
+    # 读者会以为表做错了。档位是显示的第一关键字。
+    for row in sorted(
+        report.by_model(), key=lambda item: (tier_of.get(item["传导模型"], 1), -item["平均 overlap@3"])
+    ):
         rho = "—" if row["平均 ρ"] is None else f"{row['平均 ρ']:.2f}"
         lines.append(
             f"| {tier_of.get(row['传导模型'], 1)} | {row['传导模型']} | {row['平均 overlap@3']:.2f} | {rho} | "
@@ -726,7 +747,7 @@ def format_markdown(report: BacktestReport) -> str:
     lines.append("")
     lines.append(
         "它不是为了「更准」而加的，而是为了回答另一个问题：**把随机性去掉，排序会不会变**。"
-        "同一想定每次给出完全相同的结果（跨 10 个案例实测跨种子标准差 = 0），"
+        "同一想定每次给出完全相同的结果（跨全部案例实测跨种子标准差 = 0），"
         "代价是不再有「可能完全不发生」这一档——它算的是期望，不是一次实现。"
     )
     lines.append("")

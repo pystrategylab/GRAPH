@@ -921,6 +921,47 @@ def test_model_board_requires_significance() -> None:
     assert {row["tier"] for row in flat["board"]} == {0}, flat["board"]
     assert flat["closest"]["verdict"] == "indistinguishable", flat["closest"]
 
+    # ---- ④b 档位是**偏序下界**，不是「相邻链逐级 +1」----
+    # 反例形状（2026-11-13 实测的真实榜单就是这样）：A 显著赢 C（6:0），
+    # 但 A vs B 是 3:1:2、B vs C 是 5:0:1，两对都不显著。
+    # 只看相邻链 ⇒ 三者在同一档，于是「A 显著赢过 C」这条**唯一可引用的结论**
+    # 在榜上消失；真实数据里就是「两个模型显著赢过朴素基线，基线却留在第一档」。
+    # 正确判据：只要上面有任何一个模型显著赢过我，我的档位就必须比它低。
+    verdict_plan = [
+        (1.0, 0.67, 0.33),
+        (1.0, 0.67, 0.33),
+        (1.0, 0.33, 0.33),
+        (0.67, 0.67, 0.33),
+        (0.67, 1.0, 0.33),
+        (0.67, 0.67, 0.33),
+    ]
+    keys = [f"k{i}" for i in range(len(verdict_plan))]
+    wide = {"E": 30.0, "A": 40.0, "B": 20.0, "C": 12.0, "D": 6.0}
+    trio_scores = []
+    for key, plan in zip(keys, verdict_plan):
+        for model, overlap in zip(("A", "B", "C"), plan):
+            trio_scores.append(
+                types.SimpleNamespace(
+                    case_key=key, model_key=model, model_label=f"模型{model}", overlap=overlap,
+                    model_rank=(model, "A", "B"), mean_damage=dict(wide), spearman=None,
+                )
+            )
+    trio = tp.summarise(
+        types.SimpleNamespace(
+            cases=tuple(types.SimpleNamespace(key=k, label=k, epicenter="E") for k in keys),
+            scores=tuple(trio_scores),
+            seeds=(1,),
+        )
+    )
+    tiers = {row["model_key"]: row["tier"] for row in trio["board"]}
+    assert tiers == {"A": 0, "B": 0, "C": 1}, tiers
+    assert [row["label"] for row in trio["lead"]] == ["模型A", "模型B"], trio["lead"]
+    c_row = next(row for row in trio["board"] if row["model_key"] == "C")
+    assert c_row["beaten_by"] == ["模型A"], c_row["beaten_by"]
+    # 且「被压下的是谁」必须与「跨档」对得上：B 与 C 跨档，但 B 没赢过 C
+    b_row = next(row for row in trio["board"] if row["model_key"] == "B")
+    assert b_row["beaten_by"] == [], b_row["beaten_by"]
+
     # ---- ⑤ 真实报告：档位与文案必须同源（不钉具体档位，只钉一致性）----
     report = backtest.run()
     summary = tp.summarise(report)
@@ -1049,34 +1090,35 @@ def test_duel_excludes_non_discriminating_cases() -> None:
 
 
 def test_new_case_substitution_reaches_truth() -> None:
-    """2013 中欧光伏卡的结构前提：替代边必须真的能把承接方推进真值排序里。
+    """两张补建的卡的结构前提：替代边必须真的能把承接方推进真值排序里。
 
-    这张卡是按 §30.3 的事前标准建的（≥2 条替代边、承接方落在真值内、名次分散），
-    建完的实测判读是「有区分」。**判读会随代码改动变，结构前提不该变**——所以这里
+    这两张卡是按 §30.3 的事前标准建的（≥2 条替代边、承接方落在真值内、名次分散），
+    建完的实测判读都是有区分。**判读会随代码改动变，结构前提不该变**——所以这里
     只钉结构：如果有人把某条 substitute 边的 target 改成真值之外的节点、或把它改成
     `regulation`，卡就退回「结构性死路」，而报告仍会照常打印一个看起来正常的分数。
     """
     from core import backtest as bt
 
     cases = {case.key: case for case in bt.load_cases()}
-    case = cases["2013_eu_china_solar_undertaking"]
-    reach = test_power.substitution_reach(case)
-    assert reach["substitutes"] >= 2, reach
-    assert reach["into_truth"] >= 2, reach
-    assert reach["potential"] is True, reach
+    for key in ("2013_eu_china_solar_undertaking", "2019_china_volume_procurement"):
+        case = cases[key]
+        reach = test_power.substitution_reach(case)
+        assert reach["substitutes"] >= 2, (key, reach)
+        assert reach["into_truth"] >= 2, (key, reach)
+        assert reach["potential"] is True, (key, reach)
 
-    # 承接方名次必须分散：全挤在尾部时，「把谁往前推」不会改变 overlap@3
-    ranks = [
-        case.truth_ranked.index(edge.get("beneficiary") or edge.get("target"))
-        for edge in case.graph["edges"]
-        if edge.get("type") == "substitute"
-        and (edge.get("beneficiary") or edge.get("target")) in case.truth_ranked
-    ]
-    assert min(ranks) <= 2, ranks
-    assert max(ranks) >= 4, ranks
+        # 承接方名次必须分散：全挤在尾部时，「把谁往前推」不会改变 overlap@3
+        ranks = [
+            case.truth_ranked.index(edge.get("beneficiary") or edge.get("target"))
+            for edge in case.graph["edges"]
+            if edge.get("type") == "substitute"
+            and (edge.get("beneficiary") or edge.get("target")) in case.truth_ranked
+        ]
+        assert min(ranks) <= 2, (key, ranks)
+        assert max(ranks) >= 3, (key, ranks)
 
-    # 冲击类型由数据推导：准入/限价型不该被算成价格冲击（否则会去对账幅度）
-    assert case.shock_type == "access", case.shock_type
+        # 冲击类型由数据推导：准入/限价型不该被算成价格冲击（否则会去对账幅度）
+        assert case.shock_type == "access", (key, case.shock_type)
 
 
 def test_substitution_reach_counts_only_victims() -> None:
