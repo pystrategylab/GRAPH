@@ -146,6 +146,14 @@ class GroundTruth:
     #: 幅度口径：gdp（占 GDP 的损失，对应模型的贸易条件+对峙）/
     #: output（产出或营收损失，对应模型的分配层折损）
     magnitude_kind: str = "gdp"
+    #: **这个数字实际测的是什么**，一句话写清（如「石油进口账单增量 ÷ 当年 GDP」）。
+    #:
+    #: 为什么单独一个字段：``magnitude_kind`` 只说是 gdp 还是 output，不足以判断
+    #: 史料数与模型输出是不是同一个量。1979 卡曾把「1980 年工业生产指数降幅」填进
+    #: ``gdp`` 口径，而模型的 gdp 口径按定义是 ``进口账单占 GDP × (价格倍数 − 1)``——
+    #: 一个工业国的进口账单占 GDP 只有 1%–2%，乘以 1.5 最多 3%，**6.8% 这个数在该口径里
+    #: 结构上无法表达**，于是比值 0.3× 全是口径错配，不含模型质量信息。
+    magnitude_caliber: str = ""
     #: 为什么没有幅度锚点（有值时表示该案例只判方向，不判幅度）
     magnitude_gap: str = ""
     #: 排序中属于**推断**而非史料直陈的实体（供应链连带、第三国波及等）。
@@ -320,6 +328,8 @@ class Card:
                 payload["ground_truth"]["inferred"] = list(self.ground_truth.inferred)
             if self.ground_truth.magnitude:
                 payload["ground_truth"]["magnitude_kind"] = self.ground_truth.magnitude_kind
+            if self.ground_truth.magnitude_caliber:
+                payload["ground_truth"]["magnitude_caliber"] = self.ground_truth.magnitude_caliber
             if self.ground_truth.magnitude_gap:
                 payload["ground_truth"]["magnitude_gap"] = self.ground_truth.magnitude_gap
         return payload
@@ -548,6 +558,11 @@ def validate(
                 errors.append(f"ground_truth.magnitude[{node_id}] 应为正数百分比")
         if truth.get("magnitude") and not truth.get("magnitude_basis"):
             warnings.append("提供了 magnitude 但未说明 magnitude_basis（幅度口径）")
+        if truth.get("magnitude") and not truth.get("magnitude_caliber"):
+            warnings.append(
+                "提供了 magnitude 但未写 magnitude_caliber（这个数字实际测的是什么）"
+                "——只写 kind=gdp/output 不足以判断史料与模型输出是不是同一个量"
+            )
         if truth.get("magnitude") and str(truth.get("magnitude_kind") or "gdp") not in ("gdp", "output"):
             errors.append("magnitude_kind 只能是 gdp 或 output")
         shock_type = payload.get("shock_type")
@@ -639,6 +654,7 @@ def _card_from_payload(
             },
             magnitude_basis=str(truth_payload.get("magnitude_basis") or ""),
             magnitude_kind=str(truth_payload.get("magnitude_kind") or "gdp"),
+            magnitude_caliber=str(truth_payload.get("magnitude_caliber") or ""),
             magnitude_gap=str(truth_payload.get("magnitude_gap") or ""),
         )
 

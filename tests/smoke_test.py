@@ -487,6 +487,63 @@ def test_amplitude_dispersion_flagged() -> None:
 
 
 
+def test_magnitude_caliber_declared() -> None:
+    """有幅度锚点就必须写清「这个数实际测的是什么」。
+
+    `magnitude_kind` 只区分 gdp / output，不足以判断史料与模型输出是不是同一个量。
+    1979 卡曾把「1980 年工业生产指数降幅」填进 gdp 口径，而该口径按定义是
+    `进口账单占 GDP × (价格倍数 − 1)`——工业国的账单只占 GDP 1%–5%，乘 1.5 上限约 3%，
+    6.8% 结构上无法表达。少了这个字段，谁都没法在评审时看出错配。
+    """
+    report = backtest.run()
+    missing = [case.key for case in report.cases if case.truth_magnitude and not case.magnitude_caliber]
+    assert not missing, f"以下案例给了幅度却没声明口径：{missing}"
+    suspects = [
+        case.key
+        for case in report.cases
+        if case.truth_magnitude
+        and case.magnitude_kind == "gdp"
+        and any(token in case.magnitude_caliber for token in ("工业生产指数", "产出降幅"))
+    ]
+    if suspects:
+        print(f"    [注意] {suspects} 声明为 gdp 口径但史料是产出降幅——比值不可解释，待换口径")
+
+
+def test_magnitude_ceiling_disclosed() -> None:
+    """超出「本口径结构上限」的锚点，必须在报告里逐个点名，且不计入总体倍数。
+
+    上限 = `commodity_import_share × (价格倍数 − 1)`。这是该通道**能表达的最大损失**，
+    由卡片输入决定。史料数越过它，比值就不再含模型质量信息——要么史料是别的口径，
+    要么卡片占比填低了。两种情况都必须披露，否则「模型准不准」会被填错的输入回答。
+    """
+    report = backtest.run()
+    md = backtest.format_markdown(report)
+    over = 0
+    for case in report.cases:
+        if not case.truth_magnitude or case.magnitude_kind != "gdp":
+            continue
+        multiple = float((case.graph.get("price_shock") or {}).get("multiple") or 0.0)
+        if multiple <= 1.0:
+            continue
+        share = {
+            node.get("id"): float(node.get("commodity_import_share") or 0.0)
+            for node in case.graph.get("nodes", [])
+        }
+        hits = []
+        for node, truth in case.truth_magnitude.items():
+            cap = share.get(node, 0.0) * (multiple - 1.0) * 100.0
+            if cap > 0 and truth > cap * 1.05:
+                hits.append((node, truth, cap))
+        if not hits:
+            continue
+        over += len(hits)
+        assert f"有 {len(hits)} 个锚点超出本口径的结构上限" in md, case.key
+        for node, truth, cap in hits:
+            assert f"史料 {truth:.1f}% > 上限 {cap:.1f}%" in md, (case.key, node)
+    if not over:
+        print("    [注意] 当前没有超上限锚点，本测试未实际覆盖任何案例（说明各卡占比都填对了）")
+
+
 def test_analogue_thin_dimension() -> None:
     """极差不足以支撑判据的维度，不许被放大成满格差异。
 
@@ -1919,6 +1976,8 @@ def main() -> None:
         test_conflict_dimension_has_support,
         test_conflict_magnitude_anchored,
         test_amplitude_dispersion_flagged,
+        test_magnitude_caliber_declared,
+        test_magnitude_ceiling_disclosed,
         test_buffer_kind_coverage,
         test_compare,
         test_gdelt_pipeline,

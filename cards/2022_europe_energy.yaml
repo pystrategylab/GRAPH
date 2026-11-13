@@ -339,6 +339,7 @@ ground_truth:
   magnitude_basis: 能源进口账单增量占 GDP 的比重（%，与模型的贸易条件损失同口径，置信度中等）：德国约 2.5、意大利约 3.0、波兰约 3.5。2022
     年欧洲工业总产出降幅很小（服务业对冲、财政补贴），用 IP 会严重低估能源冲击。
   magnitude_kind: gdp
+  magnitude_caliber: 能源进口账单增量 ÷ GDP（贸易条件口径，与模型的 tot_loss 同一量纲）
 epicenter_rent:
   after_steps: 1
   rate: 0.3

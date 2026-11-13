@@ -56,6 +56,9 @@ class Case:
     magnitude_basis: str = ""
     #: gdp = 占 GDP 的损失（对账用贸易条件+对峙）；output = 产出/营收损失（对账用分配层折损）
     magnitude_kind: str = "gdp"
+    #: 这个数字**实际测的是什么**（「石油进口账单增量 ÷ GDP」这类）。
+    #: `magnitude_kind` 只区分 gdp/output，不足以判断史料与模型输出是否同一个量。
+    magnitude_caliber: str = ""
     #: 没有幅度锚点的原因（有值时表示该案例只判方向）
     magnitude_gap: str = ""
     #: 冲击类型：price / physical / access / mixed（只有 price 型报幅度）
@@ -283,6 +286,7 @@ def card_to_case(card: card_store.Card) -> Case:
         truth_magnitude=dict(truth.magnitude) if truth else {},
         magnitude_basis=truth.magnitude_basis if truth else "",
         magnitude_kind=truth.magnitude_kind if truth else "gdp",
+        magnitude_caliber=truth.magnitude_caliber if truth else "",
         magnitude_gap=truth.magnitude_gap if truth else "",
         shock_type=card.impact_kind,
         step_days=card.step_days,
@@ -684,6 +688,9 @@ def format_markdown(report: BacktestReport) -> str:
         lines.append("当前基准集未提供 `ground_truth.magnitude`，只能验证方向，无法验证幅度。")
     else:
         ratios: list[float] = []
+        #: 只统计**没有超出本口径结构上限**的锚点。超上限的那些比值不含模型质量信息，
+        #: 把它们平均进来会让「模型准不准」这个问题被卡片填错的数据回答。
+        usable_ratios: list[float] = []
         skipped_total = 0
         for case in calibrated:
             scores = [item for item in report.scores if item.case_key == case.key]
@@ -694,6 +701,9 @@ def format_markdown(report: BacktestReport) -> str:
             lines.append(f"### {case.label}")
             lines.append("")
             lines.append(f"口径：**{kind_label}**（`magnitude_kind = {case.magnitude_kind}`）")
+            if case.magnitude_caliber:
+                lines.append("")
+                lines.append(f"史料数实际测的是：{case.magnitude_caliber}")
             lines.append("")
             if case.magnitude_basis:
                 lines.append(f"史料依据：{case.magnitude_basis}")
@@ -701,23 +711,66 @@ def format_markdown(report: BacktestReport) -> str:
             error_text = "无" if best.amplitude_error is None else f"{best.amplitude_error}%"
             lines.append(f"模型：{best.model_label}（平均相对误差 {error_text}）")
             lines.append("")
-            lines.append("| 实体 | 模型% | 史料% | 倍数 |")
-            lines.append("| --- | --- | --- | --- |")
+            # 结构上限：gdp 口径按定义是 `进口账单占 GDP × (价格倍数 − 1)`，也就是说
+            # **这个口径能表达的最大损失由卡片自己的 commodity_import_share 决定**。
+            # 史料数一旦越过它，比值就不再含模型质量信息——要么史料是别的口径，
+            # 要么卡片的进口占比填低了。两者都必须明写，不能靠比值"看起来还行"糊过去。
+            shock = case.graph.get("price_shock") or {}
+            multiple = float(shock.get("multiple") or 0.0)
+            import_share = {
+                node.get("id"): float(node.get("commodity_import_share") or 0.0)
+                for node in case.graph.get("nodes", [])
+            }
+
+            def _ceiling(node_id: str) -> float | None:
+                if case.magnitude_kind != "gdp" or multiple <= 1.0:
+                    return None
+                share = import_share.get(node_id, 0.0)
+                if share <= 0:
+                    return None
+                return share * (multiple - 1.0) * 100.0
+
+            lines.append("| 实体 | 模型% | 史料% | 倍数 | 本口径上限% |")
+            lines.append("| --- | --- | --- | --- | --- |")
             anchor = best.mean_loss if case.magnitude_kind == "gdp" else best.mean_damage
             case_ratios: list[float] = []
+            over_ceiling: list[tuple[str, float, float]] = []
             for node_id, truth in case.truth_magnitude.items():
                 value = anchor.get(node_id, 0.0)
+                cap = _ceiling(node_id)
+                cap_text = "—" if cap is None else f"{cap:.1f}"
+                over = cap is not None and truth > cap * 1.05
+                if over:
+                    over_ceiling.append((case.label_of(node_id), truth, cap))
                 if value <= 0:
                     skipped_total += 1
-                    lines.append(f"| {case.label_of(node_id)} | —（模型无该口径输出） | {truth:.1f} | — |")
+                    lines.append(
+                        f"| {case.label_of(node_id)} | —（模型无该口径输出） | {truth:.1f} | — | {cap_text} |"
+                    )
                     continue
                 ratios.append(value / truth if truth else 0.0)
                 case_ratios.append(value / truth if truth else 0.0)
-                lines.append(f"| {case.label_of(node_id)} | {value:.1f} | {truth:.1f} | {value / truth:.1f}× |")
+                if not over:
+                    usable_ratios.append(value / truth if truth else 0.0)
+                lines.append(
+                    f"| {case.label_of(node_id)} | {value:.1f} | {truth:.1f} | "
+                    f"{value / truth:.1f}× | {cap_text} |"
+                )
             lines.append("")
+            if over_ceiling:
+                detail = "；".join(
+                    f"{name} 史料 {truth:.1f}% > 上限 {cap:.1f}%" for name, truth, cap in over_ceiling
+                )
+                lines.append(
+                    f"> **有 {len(over_ceiling)} 个锚点超出本口径的结构上限**（{detail}）。"
+                    "这说明其中至少有一处不成立：要么史料不是贸易条件口径，"
+                    "要么该节点的 `commodity_import_share` 填低了。**比值此时不含模型质量信息**，"
+                    "不能据此判断模型偏高或偏低。"
+                )
+                lines.append("")
             # 案例级比值是**节点中位数**，单看它会把一个偏得厉害的节点藏起来。
-            # 2026-11-13 的实例：1979 的英国读 0.3×，中位数却仍是 0.8×——差值不是噪声，
-            # 是那个锚点混入了 1980 年货币紧缩。只要比值极差超过一倍就明写出来，
+            # 2026-11-13 的实例：1979 三节点曾是 0.3 / 0.8 / 1.2，中位数 0.8，而那个
+            # 0.3 恰好是唯一有问题的节点。只要比值极差超过一倍就明写出来，
             # 免得读者从"案例级 0.8×"读成"每个节点都大致对得上"。
             if len(case_ratios) > 1 and max(case_ratios) >= 2 * min(case_ratios):
                 lines.append(
@@ -736,27 +789,59 @@ def format_markdown(report: BacktestReport) -> str:
             )
             lines.append("")
         if ratios:
-            ratio = median(ratios)
+            dropped = len(ratios) - len(usable_ratios)
+            basis_pool = usable_ratios or ratios
+            ratio = median(basis_pool)
             if ratio >= 10:
                 tone = "相差一个数量级，说明 `power` 是排序指数而非产出口径——只能定优先级，不能报数。"
             elif ratio >= 2:
                 tone = "同量级但系统性偏高，说明缓冲口径偏紧或 `power` 略高于实际承受力；排序可用，报数需打折。"
+            elif ratio >= 1.25:
+                tone = "系统性偏高，排序可用，报数需按这个倍数打折。"
             else:
                 tone = "与史料同量级，已具备报数参考价值（样本量仍小，需继续验证）。"
-            lines.append(f"**幅度结论**：模型折损约为史料的 {ratio:.1f} 倍（中位数）。{tone}")
+            lines.append(
+                f"**幅度结论**：在 {len(basis_pool)} 个口径内锚点上，模型折损约为史料的 {ratio:.1f} 倍（中位数）。{tone}"
+            )
+            if dropped:
+                lines.append("")
+                lines.append(
+                    f"> 另有 {dropped} 个锚点超出本口径的结构上限，**未计入上面的中位数**。"
+                    "这些比值由卡片的 `commodity_import_share` 决定，不由模型决定——"
+                    "把它们平均进来，等于让填错的输入去回答「模型准不准」。"
+                )
+    best_label = (report.best_model() or {}).get("传导模型")
+    case_lookup = {case.key: case for case in report.cases}
     cross = [
-        score.amplitude_ratio
+        (case_lookup[score.case_key], score.amplitude_ratio)
         for score in report.scores
-        if (report.best_model() or {}).get("传导模型") == score.model_label and score.amplitude_ratio
+        if score.model_label == best_label
+        and score.amplitude_ratio
+        and score.case_key in case_lookup
     ]
     if len(cross) > 1:
         lines.append("")
+        lines.append("**跨案例汇总**（每个数是该案例内部的节点中位数，不是节点级读数）：")
+        lines.append("")
+        lines.append("| 案例 | 史料数实际测的是 | 案例节点中位数（含超上限锚点） |")
+        lines.append("| --- | --- | --- |")
+        for case, ratio in cross:
+            caliber = case.magnitude_caliber or "（未声明）"
+            lines.append(f"| {case.label} | {caliber} | {ratio:.1f}× |")
+        lines.append("")
         lines.append(
-            f"**跨案例汇总**：{len(cross)} 个可对账案例，幅度比中位数 "
-            f"{median(cross):.1f}×（{min(cross):.1f}–{max(cross):.1f}）。"
-            "这里的每个数都是**案例内部的节点中位数**，不是节点级读数——"
-            "它能把一个偏得厉害的节点压平，所以凡有案例内部不齐，上面已单独标出。"
+            "> 这一列**与上面的结论不是同一个池**：上面只数口径内锚点，这一列把超上限的也算进来，"
+            "所以两者不可直接对照。想看干净的读数，请回到各案例的表，按「本口径上限」一列自己筛。"
         )
+        calibers = {case.magnitude_caliber for case, _ in cross if case.magnitude_caliber}
+        if len(calibers) > 1:
+            lines.append("")
+            lines.append(
+                "> **口径不止一种，别把这些倍数直接平均。**"
+                "「产出降幅」与「贸易条件损失」是两个量，在第一次石油危机里恰好大小相近"
+                "（油价四倍 ⇒ 3 × 进口占比 ≈ 3%–4%，当年的 IP 降幅也正好 3%–4%），"
+                "换一次冲击就会分开。跨口径的中位数会把这种差别抹平。"
+            )
     lines.append("")
     lines.append("## 六、受益方识别")
     lines.append("")
