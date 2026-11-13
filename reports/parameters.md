@@ -7,20 +7,22 @@
 
 | 参数 | 当前值 | 代码读取 | 排序变化 | 最大幅度变化 | 受影响节点 | 判读 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `CONFLICT_AMPLIFY` | 15 | 1 | 2/20 | 1.9pp | 3 | 承重（改变排序或幅度） |
+| `CONFLICT_AMPLIFY` | 2 | 1 | 0/20 | 0.6pp | 5 | 轻薄（只动受益方，不动排序） |
 | `days_per_year` | 365 | 3 | 0/20 | 0.0pp | 0 | 惰性（改了完全不动） |
 | `max_conflict` | 0.15 | 1 | 0/20 | 0.0pp | 0 | 惰性（改了完全不动） |
 | `max_gain` | 0.5 | 1 | 0/20 | 0.0pp | 0 | 惰性（改了完全不动） |
 | `min_margin` | 0.05 | 2 | 0/20 | 0.0pp | 0 | 惰性（改了完全不动） |
 | `power_scale` | 100 | 1 | 5/20 | 9.3pp | 129 | 承重（改变排序或幅度） |
-| `severity_scale` | 0.5 | 1 | 5/20 | 20.9pp | 129 | 承重（改变排序或幅度） |
+| `severity_scale` | 0.5 | 1 | 4/20 | 20.9pp | 129 | 承重（改变排序或幅度） |
 | `substitution_rate` | 0.5 | 1 | 4/20 | 8.7pp | 14 | 承重（改变排序或幅度） |
 
-**承重 4 个**：`severity_scale`（20.9pp）、`power_scale`（9.3pp）、`substitution_rate`（8.7pp）、`CONFLICT_AMPLIFY`（1.9pp）
+**承重 3 个**：`severity_scale`（20.9pp）、`power_scale`（9.3pp）、`substitution_rate`（8.7pp）
 
 **死参数 0 个**：无
 
 **惰性 4 个**：`days_per_year`、`max_conflict`、`max_gain`、`min_margin`
+
+**轻薄 1 个**：`CONFLICT_AMPLIFY`
 
 ## 怎么读这张表
 
@@ -45,29 +47,29 @@
 | `approved_capacity_share` | 1/10 | 7 | 7 | 0/20 | 13.4pp | 承重（改变排序或幅度） |
 | `monthly_import_usd_bn` | 5/10 | 42 | 42 | 4/20 | 10.1pp | 承重（改变排序或幅度） |
 | `asset_multiplier` | 10/10 | 80 | 80 | 4/20 | 10.1pp | 承重（改变排序或幅度） |
-| `control` | 9/10 | 24 | 24 | 8/20 | 9.9pp | 承重（改变排序或幅度） |
+| `control` | 9/10 | 24 | 24 | 9/20 | 9.9pp | 承重（改变排序或幅度） |
 | `buffer_days` | 9/10 | 72 | 72 | 3/20 | 9.4pp | 承重（改变排序或幅度） |
 | `stock_days` | 9/10 | 71 | 34 | 2/20 | 9.4pp | 承重（改变排序或幅度） |
-| `reserves_usd_bn` | 5/10 | 42 | 42 | 4/20 | 9.2pp | 承重（改变排序或幅度） |
+| `reserves_usd_bn` | 5/10 | 42 | 42 | 5/20 | 9.2pp | 承重（改变排序或幅度） |
 | `self_sufficiency` | 3/10 | 27 | 27 | 2/20 | 8.5pp | 承重（改变排序或幅度） |
-| `indexation` | 3/10 | 27 | 19 | 2/20 | 7.5pp | 承重（改变排序或幅度） |
 | `export_markets` | 1/10 | 8 | 8 | 1/20 | 4.5pp | 承重（改变排序或幅度） |
 | `volatility` | 10/10 | 80 | 80 | 1/20 | 3.2pp | 承重（改变排序或幅度） |
 | `gdp_usd_tn` | 4/10 | 35 | 35 | 2/20 | 2.9pp | 承重（改变排序或幅度） |
 | `monthly_re_export_usd_bn` | 2/10 | 2 | 2 | 0/20 | 2.7pp | 承重（改变排序或幅度） |
-| `commodity_import_share` | 3/10 | 27 | 19 | 2/20 | 2.5pp | 承重（改变排序或幅度） |
 | `geographic_risk` | 5/10 | 43 | 26 | 1/20 | 2.2pp | 承重（改变排序或幅度） |
-| `conflict_sensitivity` | 1/10 | 8 | 1 | 1/20 | 1.8pp | 承重（改变排序或幅度） |
+| `commodity_import_share` | 3/10 | 27 | 19 | 0/20 | 2.1pp | 承重（改变排序或幅度） |
+| `indexation` | 3/10 | 27 | 19 | 1/20 | 1.4pp | 承重（改变排序或幅度） |
 | `export_to_shock_share` | 1/10 | 8 | 8 | 0/20 | 1.0pp | 轻薄（只动受益方，不动排序） |
+| `conflict_sensitivity` | 2/10 | 9 | 2 | 0/20 | 0.5pp | 轻薄（只动受益方，不动排序） |
 | `cash_usd_bn` | 1/10 | 7 | 7 | 0/20 | 0.0pp | 惰性（改了完全不动） |
 | `daily_opex_usd_bn` | 1/10 | 7 | 7 | 0/20 | 0.0pp | 惰性（改了完全不动） |
 | `net_exporter` | 1/10 | 9 | 4 | 0/20 | 0.0pp | 惰性（改了完全不动） |
 
 **高优先——必须补外部数据（8 个）**：`approved_capacity_share`（13.4pp）、`asset_multiplier`（10.1pp）、`buffer_days`（9.4pp）、`control`（9.9pp）、`fixed_cost_share`（45.5pp）、`monthly_import_usd_bn`（10.1pp）、`regulatory_burden`（29.8pp）、`reserves_usd_bn`（9.2pp）
 
-**承重但幅度有限（10 个）**：`commodity_import_share`（2.5pp）、`conflict_sensitivity`（1.8pp）、`export_markets`（4.5pp）、`gdp_usd_tn`（2.9pp）、`geographic_risk`（2.2pp）、`indexation`（7.5pp）、`monthly_re_export_usd_bn`（2.7pp）、`self_sufficiency`（8.5pp）、`stock_days`（9.4pp）、`volatility`（3.2pp）
+**承重但幅度有限（9 个）**：`commodity_import_share`（2.1pp）、`export_markets`（4.5pp）、`gdp_usd_tn`（2.9pp）、`geographic_risk`（2.2pp）、`indexation`（1.4pp）、`monthly_re_export_usd_bn`（2.7pp）、`self_sufficiency`（8.5pp）、`stock_days`（9.4pp）、`volatility`（3.2pp）
 
-**只动受益方（1 个）**：`export_to_shock_share`
+**只动受益方（2 个）**：`conflict_sensitivity`、`export_to_shock_share`
 
 **拍了也没关系（惰性 3 个）**：`cash_usd_bn`、`daily_opex_usd_bn`、`net_exporter`
 

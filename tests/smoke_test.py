@@ -423,6 +423,36 @@ def test_conflict_dimension_has_support() -> None:
         print(f"    [注意] conflict_share 极差 {span:.3f} ≤ MIN_SPAN，该维在当前库中被跳过")
 
 
+def test_conflict_magnitude_anchored() -> None:
+    """对峙成本必须落在史料能支撑的量级内，不能靠放大系数硬顶上去。
+
+    两个锚点，都用可数的量，**都不涉及真值排序**（否则就是拿答案反推参数）：
+
+      1979 英国：「不满之冬」罢工损失约 2974 万个工作日 ÷ 当时约 62.5 亿个年工作日
+                  ≈ 0.48% 直接产出损失，乘 1.5–2 倍供应链中断 ⇒ 0.7%–1.0%。
+      1973 英国：NIESR 1975 年报记 1974 年全部工业指数跌近 3%（制造业 −2%），
+                  其中对峙的额外贡献约 1.5pp。
+
+    旧值 `CONFLICT_AMPLIFY = 15` 让 1973 英国产生 11.3% 的对峙损失、gdp 口径合计
+    14.5%，而同口径史料是 3% 量级——高估 5 倍。更麻烦的是它曾「对上」1979 卡的
+    6.8% 锚点，但那个锚点是 1980 年工业生产降幅，主因是英镑升值 30%–40% 与利率 17%
+    （见该卡 magnitude_basis 的归因警告）：**两个错误互相抵消出一个好看的比值**。
+    """
+    case = next(c for c in backtest.load_cases() if c.key == "1973_oil_crisis")
+    sim = StrategicSandboxModel(
+        case.graph, case.profile, shock_target=case.epicenter, seed=7,
+        transmission_key="expectation", step_days=case.step_days,
+    )
+    sim.run(case.steps)
+    row = next(r for r in sim.damage_report() if r["id"] == "GBR")
+    assert 0.4 <= row["conflict_pct"] <= 3.0, row
+    assert row["gdp_loss_pct"] <= 8.0, row
+    # 1973 的排序必须回到真值的形状：日本最重、意大利次之、英国第三。
+    # 这条不是"调参调出来的"——它是量级修正的副产品；若有人把放大系数调回去，它会红。
+    victims = {r["id"]: r["damage_pct"] for r in sim.damage_report() if r["id"] in ("JPN", "ITA", "GBR")}
+    assert victims["JPN"] > victims["ITA"] > victims["GBR"], victims
+
+
 def test_analogue_thin_dimension() -> None:
     """极差不足以支撑判据的维度，不许被放大成满格差异。
 
@@ -1853,6 +1883,7 @@ def main() -> None:
         test_case_power_classification,
         test_analogue_thin_dimension,
         test_conflict_dimension_has_support,
+        test_conflict_magnitude_anchored,
         test_buffer_kind_coverage,
         test_compare,
         test_gdelt_pipeline,
