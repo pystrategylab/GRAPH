@@ -155,6 +155,8 @@ def _render_sidebar(profile: Profile) -> str:
                     "step_days": match.card.step_days,
                     "label": match.card.label,
                 }
+                st.session_state["_autorun"] = True
+                st.session_state["_card_shock"] = match.card.epicenter
                 state.set_original(card_store.as_sandbox_data(match.card, profile), profile)
                 st.rerun()
 
@@ -294,6 +296,8 @@ def _render_card_panel(profile: Profile, api_key: str) -> None:
                         "step_days": card.step_days,
                         "label": card.label,
                     }
+                    st.session_state["_autorun"] = True
+                    st.session_state["_card_shock"] = card.epicenter
                     state.set_original(card_store.as_sandbox_data(card, profile), profile)
                     st.rerun()
             with col_verify:
@@ -609,9 +613,14 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
         # 不设 key：选项随新沙盘变化时自动归零，避免旧选中值不在候选集中
         # 选项值仍是节点 id（下游要用），但显示中文名——原始 id（N1/N2）对使用者没有意义
         node_labels = {node["id"]: node.get("label", node["id"]) for node in data["nodes"]}
+        shock_options = ["无"] + [node["id"] for node in data["nodes"]]
+        # 载入卡片时默认选中卡片的震中，省掉"翻名单"这一步
+        wanted = st.session_state.get("_card_shock") or "无"
+        shock_index = shock_options.index(wanted) if wanted in shock_options else 0
         target = st.selectbox(
             "🎯 引爆危机的中心节点 (遭受极端制裁/断供/违约)",
-            ["无"] + [node["id"] for node in data["nodes"]],
+            shock_options,
+            index=shock_index,
             format_func=lambda value: "无（不推演）" if value == "无" else node_labels.get(value, value),
         )
     options = tx.available([field.name for field in profile.node_fields])
@@ -656,6 +665,17 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
         transmission_key=model_option.key,
         step_days=int(step_days),
     ).model
+
+    # 载入卡片后自动跑一次：点一下卡片就直接落在"有结果"的页面上
+    if st.session_state.get("_autorun") and shock is not None and model.step_count == 0:
+        st.session_state.pop("_autorun", None)
+        with st.spinner("已按卡片假设自动推演…"):
+            model.run(int(steps))
+        card_label = (st.session_state.get("_card_time") or {}).get("label", "")
+        st.caption(
+            f"已按卡片《{card_label}》的假设自动推演 {int(steps)} 步 × {int(step_days)} 天；"
+            "改参数后可重新运行。"
+        )
 
     col_run, col_reset, col_compare = st.columns(3)
     with col_run:
@@ -728,7 +748,17 @@ def _render_backtest() -> None:
 # ==========================================
 # 历史同构检索（只读面板）
 # ==========================================
-_TYPE_TEXT = {"price": "价格冲击", "physical": "物理断供", "access": "市场准入", "mixed": "混合"}
+#: 类型中文名统一从 analogue.TYPE_TEXT 取，避免新增类型时各处标签表漏标
+_TYPE_TEXT = dict(analogue.TYPE_TEXT)
+
+#: 坐标维度的中文名（面板与"超极差被截断"列共用）
+_FEATURE_TEXT = {
+    "price_share": "价格份额",
+    "conflict_share": "对峙成本",
+    "regulatory_share": "监管成本",
+    "buffer": "缓冲",
+    "substitute_rate": "补偿供给",
+}
 
 
 def _cards_stamp() -> float:
@@ -748,8 +778,9 @@ def _analogue_pool(stamp: float) -> tuple[list, dict]:
 def _render_analogue_panel() -> None:
     with st.expander("🔍 历史同构检索（按机制坐标，不比文本相似）"):
         st.caption(
-            "四维坐标：价格份额 / 对峙成本 / 缓冲厚度 / 补偿供给。"
+            "机制坐标：价格份额 / 对峙成本 / 监管成本 / 缓冲厚度 / 补偿供给。"
             "冲击类型不同直接排除；同组内按极差归一化的平均绝对差排序。"
+            "参照库里整列为零的维度不参与比对——「双方都没有」不是同构。"
         )
         try:
             pool, spans = _analogue_pool(_cards_stamp())
@@ -781,6 +812,7 @@ def _render_analogue_panel() -> None:
                 {
                     "价格份额": f"{v['price_share']:.3f}",
                     "对峙成本": f"{v['conflict_share']:.3f}",
+                    "监管成本": f"{v['regulatory_share']:.3f}",
                     "缓冲（年）": f"{v['buffer']:.3f}",
                     "补偿供给": f"{v['substitute_rate']:.3f}",
                 }
@@ -811,11 +843,16 @@ def _render_analogue_panel() -> None:
         rows = []
         for dist, fp in analogue.neighbours(target, same, k=k, ranges=spans):
             same_items, diff_items = analogue.compare(target, fp, spans)
-            clipped = [
-                f"{name}（{ratio:.1f}× 极差）"
-                for name in analogue.FEATURES
-                if (ratio := abs(target.values[name] - fp.values[name]) / (spans.get(name) or 1.0)) > 1.0
-            ]
+            clipped = []
+            for name in analogue.FEATURES:
+                span = spans.get(name) or 0.0
+                delta = abs(target.values[name] - fp.values[name])
+                if span > 0:
+                    if delta / span > 1.0:
+                        clipped.append(f"{_FEATURE_TEXT[name]}（{delta / span:.1f}× 极差）")
+                elif delta > 0:
+                    # 参照库这一维全是零：没有极差可归一，只能直说"库里没有参照"
+                    clipped.append(f"{_FEATURE_TEXT[name]}（本库无参照）")
             if not pairs:
                 grade = "—"
             elif dist <= max(pairs):
@@ -985,6 +1022,8 @@ def _load_card_into_sandbox(card: Any, profile: Profile) -> None:
         "step_days": card.step_days,
         "label": card.label,
     }
+    st.session_state["_autorun"] = True
+    st.session_state["_card_shock"] = card.epicenter
     state.set_original(card_store.as_sandbox_data(card, profile), profile)
 
 

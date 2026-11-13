@@ -303,6 +303,38 @@ _COST_RIGIDITY = NodeField(
     aliases=("cost_rigidity",),
 )
 
+#: 监管强制成本：与设备利用率无关的一笔固定支出
+_REGULATORY_BURDEN = NodeField(
+    name="regulatory_burden",
+    type="float",
+    description="监管强制成本占营收的比例（0-1）。指「签了就得付、与利用率无关」的那部分："
+                "按合同需量的固定电费、自备发电与储能的摊销、可再生配额溢价。"
+                "它不是商品涨价（不改变单位成本），也不是断供（不影响供货），"
+                "而是从营收里先扣走一块，再由固定成本刚性放大。",
+    tooltip="强制成本占营收",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=0.85,
+    slider_step=0.01,
+    unit="ratio",
+    dimension="1",
+)
+
+#: 监管口径的缓冲输入：已批容量占管线比例
+_APPROVED_CAPACITY = NodeField(
+    name="approved_capacity_share",
+    type="float",
+    description="已获批准/已并网的容量占在建管线的比例（0-1）。监管收紧只咬未批的那部分，"
+                "因此它决定缓冲厚度：比例 0.6 意味着六成管线不受新规约束，等效 219 天。",
+    tooltip="已批容量占比",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.01,
+    unit="ratio",
+    dimension="1",
+)
+
 #: 价格通道的两个输入：进口依赖 + 指数化程度
 _COMMODITY_IMPORT_SHARE = NodeField(
     name="commodity_import_share",
@@ -458,6 +490,8 @@ _MACRO_FIELDS: tuple[NodeField, ...] = (
     _INDEXATION,
     _CONFLICT,
     _COST_RIGIDITY,
+    _REGULATORY_BURDEN,
+    _APPROVED_CAPACITY,
 )
 
 _MICRO_FIELDS: tuple[NodeField, ...] = (
@@ -470,6 +504,8 @@ _MICRO_FIELDS: tuple[NodeField, ...] = (
     _buffer_field("cash_runway", ("stock_days", "cash_usd_bn", "daily_opex_usd_bn"), "现金 ÷ 日均运营支出"),
     _VOLATILITY,
     _COST_RIGIDITY,  # 企业的固定成本同样降不下来
+    _REGULATORY_BURDEN,  # 监管强制成本：签了就得付，与利用率无关
+    _APPROVED_CAPACITY,  # 监管口径的缓冲：已批容量占管线比例
 )
 
 _SHARED_DUAL_TRACK = """
@@ -590,12 +626,15 @@ MICRO = Profile(
         ("tech_license", "physical"),
         ("capital_flow", "cash_runway"),
         ("competition", "cash_runway"),
+        # 监管约束不消耗库存、也不动现金：缓冲是「已批容量还能撑多久」
+        ("regulatory", "approved_capacity"),
     ),
     relations=(
         RelationStyle("supply_chain", "供应链", "#2ECC71"),
         RelationStyle("capital_flow", "资金/股权", "#F1C40F", dashes=(10, 5)),
         RelationStyle("tech_license", "技术授权", "#9B59B6", dashes=(2, 2)),
         RelationStyle("competition", "竞品", "#FF5555", dashes=True, polarity=-1),
+        RelationStyle("regulation", "监管约束", "#E67E22", dashes=(6, 3)),
         RelationStyle("substitute", "替代/转单", "#2ECC71", dashes=(2, 4), polarity=-1),
     ),
     id_desc="企业代码或英文简写，如 AAPL, TSMC, CATL",

@@ -163,6 +163,41 @@ def market_access(attrs: dict[str, Any]) -> Derived | None:
     )
 
 
+#: 已批容量折算成「可支撑天数」时，假设一批准入的有效期是一年。
+#: 这是显式假设：不引入它就得再加一个「项目周期」参数，而历史库里没有一个案例
+#: 能校准那个参数。宁可只留一个可核对的比例，也不加第二个拍脑袋的数。
+APPROVED_CAPACITY_HORIZON_DAYS = 365.0
+
+
+def approved_capacity(attrs: dict[str, Any]) -> Derived | None:
+    """监管口径：已批容量占比能撑多久。
+
+    适用场景是「可以建，但要加条件」——自备发电、可再生配额、按需量付的固定电费、
+    地方前置审批。这类冲击**不消耗库存，也不切断市场**，用 ``physical`` 或
+    ``import_cover`` 都会得到"越有钱越抗打"的错误结论。
+
+    公式（显式假设，可校准）::
+
+        缓冲天数 = 365 × 已批容量占管线比例
+
+    含义：已经批下来、不受新规约束的那部分管线，够顶多久。比例 0.6 → 219 天。
+    只用一个输入，是因为这是卡片里唯一查得到、又能被外部复核的量。
+    """
+    share = _number(attrs, "approved_capacity_share")
+    if share is None or share < 0:
+        return None
+    return Derived(
+        value=_clamp(APPROVED_CAPACITY_HORIZON_DAYS * min(share, 1.0)),
+        unit="天",
+        formula="365 × 已批容量占管线比例",
+        basis="computed",
+        inputs={
+            "approved_capacity_share": share,
+            "horizon_days": APPROVED_CAPACITY_HORIZON_DAYS,
+        },
+    )
+
+
 def physical(attrs: dict[str, Any]) -> Derived | None:
     """物理口径：库存/储备天数（直接观测）。没有观测值时返回 None，由调用方回落。"""
     stock_days = _number(attrs, "stock_days")
@@ -182,6 +217,7 @@ FORMULAS: dict[str, Callable[[dict[str, Any]], Derived | None]] = {
     "cash_runway": cash_runway,
     "physical": physical,
     "market_access": market_access,
+    "approved_capacity": approved_capacity,
 }
 
 
@@ -196,4 +232,5 @@ def describe(kind: str) -> str:
         "cash_runway": "缓冲天数 = 现金 ÷ 日均运营支出（金融口径）",
         "physical": "缓冲天数 = 库存/储备天数（直接观测；无数据时退回金融缓冲）",
         "market_access": "缓冲天数 = 30 × (1 - 对冲击源出口占比) × (市场数 - 1) × 转移效率",
+        "approved_capacity": "缓冲天数 = 365 × 已批容量占管线比例（监管口径）",
     }.get(kind, "")

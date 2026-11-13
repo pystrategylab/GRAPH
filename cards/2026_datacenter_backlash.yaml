@@ -1,0 +1,291 @@
+key: 2026_datacenter_backlash
+label: 欧美反数据中心建设的监管成本冲击（2026）
+profile: micro
+profiles:
+- micro
+epicenter: VA_SCC
+steps: 6
+step_days: 60
+time_window: 情景假设：2026 下半年「加条件」型监管全面落地并持续一年
+narrative: |
+  2026 年欧美对数据中心的收紧主流不是禁令，而是「可以建，但要加条件」：
+  按合同需量计费的固定电费、自备发电与储能、可再生配额、地方前置审批。
+  典型如弗吉尼亚 GS-5 新费率类（25MW 以上按合同需量 85% 付配电、60% 付发电，
+  签约 14 年，用不用都得付）。这类冲击既不消耗库存、也不切断市场，
+  而是从营收里先扣走一块固定支出，再由重资产的固定成本刚性放大。
+  结果是再分配而非总量收缩：能自付的继续建，靠出租回收资本的出局。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-11-13'
+sources:
+- 弗吉尼亚州公司委员会 GS-5 新费率类（2027-01 生效）：25MW 以上按合同需量 85% 付配电、60% 付发电，签约 14 年
+- 美国众议院《电费缴费人保护法案》2026 年表决 417 : 3（「建可以，自己付」的两党共识）
+- Data Center Watch 类统计：2026 年因地方反对取消的规划投资 2600 亿美元（Q3 单季 1300 亿），2024-01 以来取消 69 个项目、其中 33 个列明居民反对
+- 爱尔兰《大型能源用户行动计划》（2026-01）、丹麦紧急立法（供电顺序数据中心排最后）、德国能效修正案（PUE ≤ 1.2）
+- 2026-11-04 选后首个交易日市场反应：CoreWeave −10%、Hut 8 与 Cipher 各约 −20%、GE Vernova / Constellation / Vistra 收跌；微软、亚马逊、Alphabet 上涨
+regulatory_cost:
+  burden: 0.04
+  duration_years: 14
+  exempt_actors:
+  - MSFT
+  - AMZN
+  basis: |
+    强制成本 = max(0, 合同需量下限 − 实际利用率) × 需量电费占电费比 × 电费占营收比
+             = (0.85 − 0.70) × 0.35 × 0.28 ≈ 0.015
+    叠加可再生配额溢价与自备发电/储能摊销约 2.5pp，取 0.04。
+    区间 0.015–0.08：下限是纯 GS-5 需量差；上限是同时被要求自备发电（爱尔兰式）的园区。
+    这是估算，不是观测值——底稿里没有单个项目的电费与营收明细。
+  exempt_basis: |
+    微软、亚马逊在受影响辖区以自建发电/长期购电协议为主，且现金流可覆盖超配需量，
+    所以不承担这笔强制成本；它们通过承接别人的退单获益（见 substitute 边）。
+    市场反应支持这个切分：2026-11-04 大厂上涨、出租型与设备型下跌。
+actors:
+- id: VA_SCC
+  label: 弗吉尼亚州公司委员会（GS-5 费率监管方）
+  role: 震中
+  power: 60
+  control: 60
+  asset_multiplier: 1.2
+  volatility: 0.2
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  - S2
+  confidence: high
+- id: MSFT
+  label: 微软（自建为主，可自付电网成本）
+  role: 受益方
+  power: 98
+  asset_multiplier: 1.8
+  volatility: 0.25
+  strategic_intent_group: 1
+  fixed_cost_share: 0.30
+  approved_capacity_share: 0.65
+  evidence:
+  - S5
+  confidence: medium
+- id: AMZN
+  label: 亚马逊 AWS（自建为主，可自付电网成本）
+  role: 受益方
+  power: 95
+  asset_multiplier: 1.8
+  volatility: 0.25
+  strategic_intent_group: 1
+  fixed_cost_share: 0.30
+  approved_capacity_share: 0.60
+  evidence:
+  - S5
+  confidence: medium
+- id: DLR
+  label: Digital Realty（数据中心 REIT，出租型）
+  role: 受害方
+  power: 70
+  asset_multiplier: 1.7
+  volatility: 0.3
+  strategic_intent_group: 2
+  fixed_cost_share: 0.55
+  approved_capacity_share: 0.55
+  evidence:
+  - S1
+  - S5
+  confidence: medium
+- id: EQIX
+  label: Equinix（数据中心 REIT，以互联与城域小站为主）
+  role: 受害方
+  power: 72
+  asset_multiplier: 1.7
+  volatility: 0.3
+  strategic_intent_group: 2
+  fixed_cost_share: 0.55
+  approved_capacity_share: 0.60
+  evidence:
+  - S1
+  - S5
+  confidence: medium
+- id: CRWV
+  label: CoreWeave（算力租赁商，GPU 重资产）
+  role: 受害方
+  power: 68
+  asset_multiplier: 2.4
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.60
+  approved_capacity_share: 0.30
+  evidence:
+  - S3
+  - S5
+  confidence: medium
+- id: GEV
+  label: GE Vernova（电力设备）
+  role: 受害方
+  power: 78
+  asset_multiplier: 1.5
+  volatility: 0.35
+  strategic_intent_group: 3
+  fixed_cost_share: 0.45
+  approved_capacity_share: 0.70
+  evidence:
+  - S5
+  confidence: medium
+- id: CEG
+  label: Constellation Energy（独立发电商）
+  role: 受害方
+  power: 76
+  asset_multiplier: 1.6
+  volatility: 0.3
+  strategic_intent_group: 3
+  fixed_cost_share: 0.50
+  approved_capacity_share: 0.60
+  evidence:
+  - S5
+  confidence: medium
+relations:
+- source: VA_SCC
+  target: CRWV
+  type: regulation
+  weight: 3
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 管线最激进、已批比例最低的一家，最先被需量下限卡住
+- source: VA_SCC
+  target: DLR
+  type: regulation
+  weight: 3
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 出租型 REIT 的扩容项目集中在受影响辖区
+- source: VA_SCC
+  target: EQIX
+  type: regulation
+  weight: 2
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: VA_SCC
+  target: GEV
+  type: regulation
+  weight: 2
+  buffer: approved_capacity
+  evidence:
+  - S3
+  note: 二跳影响：项目延期 → 设备交付后移
+- source: VA_SCC
+  target: CEG
+  type: regulation
+  weight: 2
+  buffer: approved_capacity
+  evidence:
+  - S3
+  note: 二跳影响：数据中心购电协议（PPA）需求下修
+- source: VA_SCC
+  target: MSFT
+  type: regulation
+  weight: 2
+  buffer: approved_capacity
+  evidence:
+  - S2
+  note: 大厂同样受约束，但可自付，且无强制成本负担
+- source: VA_SCC
+  target: AMZN
+  type: regulation
+  weight: 1
+  buffer: approved_capacity
+  evidence:
+  - S2
+  note: ''
+- source: CRWV
+  target: MSFT
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S5
+  note: 租赁商退单后，自建方以自有产能承接同一批算力需求
+- source: CRWV
+  target: AMZN
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S5
+  note: ''
+- source: DLR
+  target: MSFT
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S5
+  note: 租户把需求从第三方托管转回自建
+- source: DLR
+  target: AMZN
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S5
+  note: ''
+indicators:
+- entity: VA_SCC
+  name: GS-5 需量计费下限（配电 / 发电）
+  value: 85.0
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+- entity: VA_SCC
+  name: GS-5 合同期限
+  value: 14.0
+  unit: 年
+  evidence:
+  - S1
+  confidence: high
+- entity: VA_SCC
+  name: 强制成本占营收（本卡设定）
+  value: 4.0
+  unit: '%'
+  evidence:
+  - S1
+  confidence: low
+- entity: CRWV
+  name: 选后首个交易日跌幅
+  value: -10.0
+  unit: '%'
+  evidence:
+  - S5
+  confidence: medium
+calibration:
+  sourced:
+  - approved_capacity_share
+  - buffer_days
+  - control
+  judgment:
+  - regulatory_burden
+  - fixed_cost_share
+  - asset_multiplier
+  - volatility
+  - power
+  note: |
+    sourced = 可由 GS-5 条款或已批容量口径复核；judgment = 领域判断值，无公开数据支撑。
+    regulatory_burden 是这张卡最不确定的参数：它由「需量差 × 电费占比 × 电费占营收」推出，
+    但三个乘数里只有需量下限（85%）是条款原文，另两个是行业区间中值。
+    本卡的结论对量级敏感、对方向不敏感——这也是为什么只报排序、不报绝对幅度。
+notes: |
+  这张卡回答「谁受损更深、传导几跳、再分配往哪个方向」，不回答「取消多少 GW、多少钱」。
+  系统输出是百分比，量纲上的绝对额（2600 亿美元 / 15910 MW）在模型里不存在。
+
+  单震中是一处结构性简化：现实中是 41 项地方公投 + 约 379 个辖区 + 15 国同时爆发，
+  没有单一源头，也没有先后顺序。这里用「一个费率监管方」代表这一整套收紧，
+  因此传导路径只有一跳，扩散速度被系统性低估。
+
+  与 access 型的区别：2018 贸易战打掉的是「卖得出去吗」，本卡打掉的是「建得起吗」——
+  营收没少，账单变重。指标上体现为 regulatory_share 高、price_share 为 0。
+
+  稳定性实测（30 个随机种子，2026-11-13）：受损方向 30/30 一致（出租型受损、自建方受益），
+  受损最深者 23/30 是 CRWV。但**幅度是双峰的**：CRWV 在中位 −40.7% 与 −10.0% 之间跳，
+  因为级联按步掷骰，6 步内未被波及就只剩强制成本那一档。
+  引用具体数字时必须说清用的是哪个种子，或者直接报中位数。

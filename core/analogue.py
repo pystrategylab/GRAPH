@@ -6,12 +6,20 @@
     本模块只比较**模型自己的一等量**：损失来自哪条通道、余粮多厚、能否转单。
 
 坐标（全部无量纲，可直接比）：
-    price_share      贸易条件损失 / 总折损
-    conflict_share   劳资对峙损失 / 总折损
-    buffer           受损方缓冲天数的中位数（年）
-    substitute_rate  承接缺口的边（替代供给源 / 受害转单）占全部边的比例
+    price_share       贸易条件损失 / 总折损
+    conflict_share    劳资对峙损失 / 总折损
+    regulatory_share  监管强制成本损失 / 总折损
+    buffer            受损方缓冲天数的中位数（年）
+    substitute_rate   承接缺口的边（替代供给源 / 受害转单）占全部边的比例
 
-硬门槛：冲击类型（price / physical / access）不同不互比——这一刀能砍掉大部分错配。
+零值不等于同构（2026-11-13 修正）：
+    参照库里某一维若所有案例都为零，说明这一维在历史上**没有出现过分歧**，
+    此时"双方都为零"不构成同构证据——那是"双方都没有这个机制"。
+    因此 ``compare()`` 在双方均为零时直接跳过该维，``distance()`` 也不计入它；
+    只有一方非零时，才按"落在极差之外、差异最大化"计为差异项。
+
+硬门槛：冲击类型（price / physical / access / regulatory_cost）不同不互比——
+这一刀能砍掉大部分错配。
 """
 
 from __future__ import annotations
@@ -23,7 +31,37 @@ from typing import Iterable, Sequence
 from . import backtest
 from .engine import StrategicSandboxModel
 
-FEATURES = ("price_share", "conflict_share", "buffer", "substitute_rate")
+FEATURES = ("price_share", "conflict_share", "regulatory_share", "buffer", "substitute_rate")
+
+#: 冲击类型的中文名。**唯一来源**：报告、界面、LLM 支路都从这里取，
+#: 避免新增类型时三处标签表各漏一处（2026-11-12 就出现过这种漏标）。
+TYPE_TEXT = {
+    "price": "价格冲击",
+    "physical": "物理断供",
+    "access": "市场准入",
+    "regulatory_cost": "监管成本",
+    "mixed": "混合",
+}
+
+#: 浮点等值判定的容差。坐标都做过四位小数舍入，1e-9 足够区分"真为零"与"舍入后的零"。
+_EPS = 1e-9
+
+
+def _dim_diff(left: float, right: float, span: float) -> tuple[float, bool]:
+    """单维归一化差异，以及该维是否参与比较。
+
+    ``span`` 取自参照库的极差。三种情况：
+      - 极差为正：正常归一化，超出 1.0 截断（外推场景不该被无限放大）。
+      - 极差为零且两值相等：**不参与比较**——参照库里这一维没有分歧，
+        相同只是"都没有"，不是同构。
+      - 极差为零但两值不等：其中一方落在参照库的包围盒之外，按最大差异 1.0 计。
+    """
+    delta = abs(left - right)
+    if span > _EPS:
+        return min(delta / span, 1.0), True
+    if delta < _EPS:
+        return 0.0, False
+    return 1.0, True
 
 #: 用于评估的「现象类别」标签（人工标注，只服务留一验证，不进入产品逻辑）
 PHENOMENON = {
@@ -51,15 +89,19 @@ class Fingerprint:
 
         必须按极差归一化：否则 buffer（0.07—0.42 年）会压过 price_share（0—0.19），
         距离看起来"很近"，实际却由单一维度主导。
+
+        分母只数**参与比较**的维度：参照库里整列为零的那一维不参与，
+        否则「双方都没有这个机制」会白送一个同构项、把距离凭空压低。
         """
         if self.shock_type != other.shock_type:
             return 1.0
         spans = ranges or {name: 1.0 for name in FEATURES}
-        parts = [
-            min(abs(self.values[name] - other.values[name]) / (spans.get(name) or 1.0), 1.0)
-            for name in FEATURES
-        ]
-        return sum(parts) / len(parts)
+        parts = []
+        for name in FEATURES:
+            diff, counted = _dim_diff(self.values[name], other.values[name], spans.get(name) or 0.0)
+            if counted:
+                parts.append(diff)
+        return sum(parts) / len(parts) if parts else 0.0
 
 
 def fingerprint(card, seed: int = 7) -> Fingerprint:
@@ -78,6 +120,9 @@ def fingerprint(card, seed: int = 7) -> Fingerprint:
     total = sum(row["damage_pct"] for row in rows) or 1.0
     price_share = sum(row.get("price_pct", 0.0) for row in rows) / total
     conflict_share = sum(row.get("conflict_pct", 0.0) for row in rows) / total
+    #: 监管强制成本造成的折损占比。它由 ``regulatory_burden`` 经固定成本刚性放大而来，
+    #: 与 price_share / conflict_share 是三条互不重叠的通道（见 transmission.settle_costs）。
+    regulatory_share = sum(row.get("regulatory_pct", 0.0) for row in rows) / total
     buffers = [
         row["buffer"]["days"] / 365.0
         for row in rows
@@ -105,6 +150,7 @@ def fingerprint(card, seed: int = 7) -> Fingerprint:
         values={
             "price_share": round(price_share, 4),
             "conflict_share": round(conflict_share, 4),
+            "regulatory_share": round(regulatory_share, 4),
             "buffer": round(statistics.median(buffers), 4) if buffers else 0.5,
             "substitute_rate": round(subs / max(len(card.relations), 1), 4),
         },
@@ -140,6 +186,10 @@ CONDITION_RULES = {
         "对峙成本",
         lambda v: "有对峙" if v >= 0.01 else "无对峙",
     ),
+    "regulatory_share": (
+        "监管成本",
+        lambda v: "监管主导" if v >= 0.5 else ("监管次要" if v >= 0.1 else "监管可忽略"),
+    ),
 }
 
 
@@ -149,12 +199,17 @@ def conditions(fp: Fingerprint) -> dict[str, str]:
 
 
 def feature_ranges(pool: Sequence[Fingerprint]) -> dict[str, float]:
-    """各维极差，用于归一化距离与判定阈值。"""
+    """各维极差，用于归一化距离与判定阈值。
+
+    这里**不再把零极差补成 1.0**：补一个假极差会让"参照库里整列为零"的维度
+    看起来可以正常比较，于是「双方都是零」被算成同构。零就是零，
+    怎么处理由 ``_dim_diff`` 决定（跳过，或按超出包围盒计最大差异）。
+    """
     out: dict[str, float] = {}
     for name in FEATURES:
         values = [fp.values[name] for fp in pool]
         span = max(values) - min(values)
-        out[name] = span if span > 1e-9 else 1.0
+        out[name] = span if span > _EPS else 0.0
     return out
 
 
@@ -168,15 +223,21 @@ def compare(
     neighbour: Fingerprint,
     ranges: dict[str, float] | None = None,
 ) -> tuple[list[str], list[str]]:
-    """返回 (同构项, 差异项)，判定与距离用同一套归一化，保证两者不矛盾。"""
+    """返回 (同构项, 差异项)，判定与距离用同一套归一化，保证两者不矛盾。
+
+    参照库里整列为零的维度：双方都为零时**既不算同构也不算差异**，直接跳过
+    （"都没有这个机制"不是证据）；只有一方非零时才算差异。
+    """
     spans = ranges or feature_ranges([target, neighbour])
     left, right = conditions(target), conditions(neighbour)
     same: list[str] = []
     diff: list[str] = []
     for name in FEATURES:
         unit = "年" if name == "buffer" else ""
-        span = spans.get(name) or 1.0
-        ratio = abs(target.values[name] - neighbour.values[name]) / span
+        span = spans.get(name) or 0.0
+        ratio, counted = _dim_diff(target.values[name], neighbour.values[name], span)
+        if not counted:
+            continue
         if ratio <= SAME_TOLERANCE:
             same.append(f"{left[name]}")
             continue

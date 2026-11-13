@@ -38,7 +38,7 @@ from . import analogue, cards as card_store, llm
 DOCS = Path(__file__).resolve().parents[1] / "data" / "docs"
 
 #: 代码侧的标签阈值来自 analogue.CONDITION_RULES，这里只做文字转换
-_SHOCK_TEXT = {"price": "价格冲击", "physical": "实物断供", "access": "市场准入"}
+_SHOCK_TEXT = dict(analogue.TYPE_TEXT)
 
 _CONDITION_PROMPT = """你在做史料标注：只读下面这段史料，把它的机制特征转成四个标签。
 禁止引入史料以外的知识，禁止给结论、排名或建议。

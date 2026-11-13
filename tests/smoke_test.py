@@ -377,11 +377,11 @@ def test_kb_and_citations() -> None:
 def test_cards() -> None:
     cards, problems = card_store.load_cards()
     assert not problems, problems
-    # 9 张已签核史料卡片 + 4 张情景卡（draft，不参与回测、不打分）
+    # 9 张已签核史料卡片 + 5 张情景卡（draft，不参与回测、不打分）
     verified = [card for card in cards if card.usable]
     scenarios = [card for card in cards if not card.usable]
     assert len(verified) == 9, len(verified)
-    assert len(scenarios) == 4, [card.key for card in scenarios]
+    assert len(scenarios) == 5, [card.key for card in scenarios]
 
     # 每张情景卡落在哪个冲击类型完全由卡片数据推导。钉住它：改了 price_shock
     # 或边上的 buffer 声明，这里会立刻失败，避免「检索进了错误的组」这种静默错误。
@@ -391,6 +391,7 @@ def test_cards() -> None:
         "2026_shipping_carbon_levy": "price",
         "2026_cbam_full_rollout": "access",
         "2026_critical_minerals_controls": "physical",
+        "2026_datacenter_backlash": "regulatory_cost",
     }, kinds
 
     scenario = next(card for card in cards if card.key == "2026_hormuz_closure")
@@ -1105,6 +1106,67 @@ def test_historical_analogue() -> None:
     assert price.distance(physical) == 1.0
 
 
+def test_regulatory_cost() -> None:
+    """监管成本型冲击：类型由数据推导、机制真的生效、豁免真的豁免、零值维度不算同构。
+
+    这组守卫针对的是「加了个标签但机制没跑」这种假修复——
+    2026-11-12 在 2023 红海那张卡上踩过一次：改了 impact_kind 但坐标纹丝不动。
+    """
+    from core import analogue, backtest
+    from core import cards as card_store
+    from core.engine import StrategicSandboxModel
+
+    cards, _ = card_store.load_cards()
+    card = next(c for c in cards if c.key == "2026_datacenter_backlash")
+    assert card.impact_kind == "regulatory_cost"
+    assert card.regulatory_cost.get("burden") == 0.04
+
+    graph = card_store.compile_graph(card, card.profile)
+    nodes = {node["id"]: node for node in graph["nodes"]}
+    # 卡片级默认值下发到每个项目节点；震中不交自己的费，豁免名单不承担
+    assert nodes["DLR"]["regulatory_burden"] == 0.04
+    assert "regulatory_burden" not in nodes["MSFT"], "豁免节点不该带强制成本"
+    assert "regulatory_burden" not in nodes["VA_SCC"], "震中不该带强制成本"
+    # 监管口径的缓冲来自「已批容量占比」，不是库存、现金或出口市场
+    assert nodes["CRWV"]["approved_capacity_share"] == 0.30
+
+    case = backtest.card_to_case(card)
+    model = StrategicSandboxModel(
+        case.graph, card.profile, shock_target=case.epicenter, seed=7, step_days=case.step_days
+    )
+    model.run(case.steps)
+    rows = {row["id"]: row for row in model.damage_report()}
+
+    # 机制确实跑出来了：受损方有监管归因损失，豁免方为 0
+    assert rows["DLR"]["regulatory_pct"] > 0, rows["DLR"]
+    assert rows["MSFT"]["regulatory_pct"] == 0, rows["MSFT"]
+    # 缓冲天数按新口径算出（0.30 × 365 = 109.5 天），不是回落的默认值
+    assert rows["CRWV"]["buffer"]["days"] == 109.5, rows["CRWV"]["buffer"]
+    # 没有价格冲击：价格通道必须整体为零，不能有一分钱漏到别的口径上
+    assert all(row["price_pct"] == 0 for row in rows.values())
+
+    # 回归：既有 9 例没有强制成本，regulatory_pct 必须全为 0（新字段不得污染老案例）
+    for old in (c for c in cards if c.usable):
+        old_case = backtest.card_to_case(old)
+        m = StrategicSandboxModel(
+            old_case.graph, old.profile, shock_target=old_case.epicenter, seed=7, step_days=old_case.step_days
+        )
+        m.run(old_case.steps)
+        assert all(row["regulatory_pct"] == 0 for row in m.damage_report()), old.key
+
+    # 零值维度：历史库里监管成本整列为零，不能白送一个同构项
+    fps = analogue.fingerprints(include_scenario=False)
+    spans = analogue.feature_ranges(fps)
+    assert spans["regulatory_share"] == 0.0
+    left = next(fp for fp in fps if fp.key == "2011_thai_flood")
+    right = next(fp for fp in fps if fp.key == "2021_chip_shortage")
+    same, diff = analogue.compare(left, right, spans)
+    assert not any("监管" in item for item in same + diff), (same, diff)
+
+    # 监管成本型没有历史同类：检索必须返回空，而不是硬凑一个
+    assert analogue.analogue_for("2026_datacenter_backlash") == []
+
+
 def test_counterfactual() -> None:
     """反事实检验：改一个字段，模型反应方向必须符合经济学直觉。"""
     from core import counterfactual
@@ -1328,6 +1390,7 @@ def main() -> None:
         test_mass_vs_control,
         test_price_channel,
         test_historical_analogue,
+        test_regulatory_cost,
         test_counterfactual,
         test_sensitivity,
         test_conflict_channel,

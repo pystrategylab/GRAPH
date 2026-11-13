@@ -128,7 +128,9 @@ class BacktestReport:
 
         只看总分会掩盖一件事：不同冲击类型下，机制的价值完全不同。
         """
-        labels = {"price": "价格冲击", "physical": "物理断供", "access": "市场准入", "mixed": "混合"}
+        from . import analogue as analogue_mod  # 延迟导入，避免循环依赖
+
+        labels = dict(analogue_mod.TYPE_TEXT)
         short = {"economic": "经济公式", "sir": "SIR", "fixed": "固定概率", "threshold": "阈值级联"}
         index = {case.key: case for case in self.cases}
         order = [key for key in short if any(score.model_key == key for score in self.scores)]
@@ -762,11 +764,16 @@ def format_markdown(report: BacktestReport) -> str:
             if score.model_key == "economic" and score.amplitude_ratio
         }
         scenario_lines: list[str] = []
+        #: 没有同类型历史案例的情景卡必须点名，不能静默跳过——
+        #: 「报告里没有它」和「报告说它没有同构」是两件不同的事，读者必须能分清。
+        skipped: list[str] = []
         # 情景卡没有 ground_truth，不在 report.cases 里，必须单独取
         scenario_cards = [c for c in card_store.load_cards(include_draft=True)[0] if not c.ground_truth]
         for card in scenario_cards:
             candidates = analogue_mod.analogue_for(card.key)
             if not candidates or card.key not in by_key:
+                kind = analogue_mod.TYPE_TEXT.get(card.impact_kind, card.impact_kind)
+                skipped.append(f"{card.label}（{kind}）")
                 continue
             dist, neighbour = candidates[0]
             factor = ratios.get(neighbour.key)
@@ -786,6 +793,13 @@ def format_markdown(report: BacktestReport) -> str:
             lines.append(
                 "迁移系数 = 同构案例的（史料幅度 / 模型幅度）。它只校正**系统性偏差**，"
                 "差异项列出的维度若影响大，应当先修正情景输入再迁移。"
+            )
+        if skipped:
+            lines.append("")
+            lines.append(
+                "**以下情景卡在历史库中没有同类型案例，因此未做幅度迁移**"
+                "（不是漏算，是库里没有同类；应当补史料案例，不要放宽类型门槛）："
+                + "、".join(skipped)
             )
             lines.append("")
     lines.append("")

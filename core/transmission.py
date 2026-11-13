@@ -205,25 +205,40 @@ class TransmissionModel:
         这是把「成本刚性」从拍系数改成会计恒等式：
 
             revenue = 初始 × 损害系数 × (1 + 租金/转单收益)
-            profit  = revenue − 固定成本占比
+            billed  = revenue × (1 − 强制成本占比)
+            profit  = billed − 固定成本占比
             power   = 初始 × profit ÷ (1 − 固定成本占比)
 
         举例：固定成本占 60%，收入掉到 70% → 利润率从 40% 掉到 10%（只剩四分之一）。
         **同样 30% 的收入下滑，在重资产行业等于 75% 的实力蒸发**——这就是
         「折价出口 + 替代产能建设」这种净损失扩大的来源，不需要额外拍参数。
 
-        默认 ``fixed_cost_share = 0``，等价于纯收入口径，不影响既有案例。
+        ``regulatory_burden``（2026-11-13 加入）是第二类成本：它**与利用率和收入无关**，
+        签了就得付（按合同需量计费的固定电费、自备发电摊销、可再生配额溢价）。
+        它乘在 revenue 上而不是加在固定成本上，因为账单是按营收规模开出来的；
+        扣完再由固定成本刚性放大——这就是「可以建，但你要自己付」的会计形状。
+        该通道单独记账（``regulatory_cost``），不与成本刚性混成一个数。
+
+        两个参数为 0 时本函数是恒等的，既有案例行为不变。
         """
         for agent in model.agents.values():
             share = float(getattr(agent, "fixed_cost_share", 0.0) or 0.0)
-            if share <= 0 or share >= 0.95:
+            burden = min(max(float(getattr(agent, "regulatory_burden", 0.0) or 0.0), 0.0), 0.85)
+            if share >= 0.95:
                 continue
+            if share <= 0 and burden <= 0:
+                continue
+            share = max(share, 0.0)
             margin = 1.0 - share
             revenue = agent.damage_factor * (1.0 + agent.gain)
-            net = (revenue - share) / margin
+            billed = revenue * (1.0 - burden)
+            net = (billed - share) / margin
+            # 同一收入水平下、不含强制成本时的口径，用来把监管造成的损失单独归因
+            baseline = (revenue - share) / margin
             agent.margin_factor = max(net, self.min_margin)
-            # 利润率被压缩的幅度（0-1）：收入没跌那么多，实力却跌了这么多
-            agent.cost_penalty = max(0.0, 1.0 - agent.margin_factor / max(revenue, 1e-9))
+            agent.regulatory_cost = max(0.0, baseline - agent.margin_factor)
+            # 利润率被压缩的幅度（0-1）：只算刚性那部分，避免与监管通道重复计数
+            agent.cost_penalty = max(0.0, 1.0 - agent.margin_factor / max(billed, 1e-9))
             agent.power = agent.initial_power * agent.margin_factor
 
     @staticmethod

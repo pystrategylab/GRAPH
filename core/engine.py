@@ -58,6 +58,10 @@ class NationAgent:
         self.price_damage = 0.0  # 贸易条件损失（占体量的比例，由价格冲击算出）
         self.inflation_pressure = 0.0  # 二轮螺旋压力（CPI 口径，不计入 GDP 损失）
         self.conflict_cost = 0.0  # 劳资对峙造成的额外产出损失（事件标注驱动）
+        #: 监管强制成本造成的实力折损（占初始体量的比例）。
+        #: 输入是 ``regulatory_burden``（与利用率无关的强制成本占营收比），
+        #: 这里记的是它经固定成本刚性放大后**实际**造成的损失，单独一路归因。
+        self.regulatory_cost = 0.0
         #: 累积损害系数（1 = 未受损）。与收益分开记账，
         #: 才能表达「一边被断供、一边接到转单」这种同时发生的现实。
         self.damage_factor = 1.0
@@ -260,6 +264,8 @@ class StrategicSandboxModel:
                     "price_pct": round(agent.price_damage * 100, 1),
                     "inflation_pct": round(agent.inflation_pressure * 100, 1),
                     "conflict_pct": round(agent.conflict_cost * 100, 1),
+                    # 监管强制成本经成本刚性放大后的归因损失（与 cost_pct 不重叠）
+                    "regulatory_pct": round(agent.regulatory_cost * 100, 1),
                     # 有量纲的总量损失：贸易条件损失 + 对峙停产损失（两者都是占体量的百分比）
                     "gdp_loss_pct": round(
                         (1.0 - (1.0 - agent.price_damage) * (1.0 - agent.conflict_cost)) * 100, 1

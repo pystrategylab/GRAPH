@@ -47,10 +47,16 @@ _E_REF = re.compile(r"^E(\d+)$")
 _KEY = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 
 #: 允许的缓冲口径；边可逐条覆盖档案默认策略
-BUFFER_KINDS = ("physical", "import_cover", "cash_runway", "market_access")
+BUFFER_KINDS = ("physical", "import_cover", "cash_runway", "market_access", "approved_capacity")
 
 #: 冲击类型：只有 price 型案例报幅度，其余只判方向（路线 A）
-SHOCK_TYPES = ("price", "physical", "access", "mixed")
+#:
+#: regulatory_cost 是 2026-11-13 新增的第四类。为什么必须单列：
+#: 现实里最主流的收紧手段是「可以建，但要加条件」（自备发电、可再生配额、
+#: 按需量付的固定电费、地方前置审批），它既不是商品涨价，也不是买不到货，
+#: 更不是失去某个市场。塞进 price 没有 price_shock，塞进 access 又与出口市场无关，
+#: 两种都是错标——错标比没有这一类更糟，因为它会污染同构检索的分组。
+SHOCK_TYPES = ("price", "physical", "access", "regulatory_cost", "mixed")
 
 
 @dataclass(frozen=True)
@@ -180,8 +186,14 @@ class Card:
     power_anchor: dict[str, Any] = field(default_factory=dict)
     #: 价格冲击：{multiple, basis}——进口价格翻几倍，用于贸易条件损失
     price_shock: dict[str, Any] = field(default_factory=dict)
-    #: 冲击类型：price（价格冲击）/ physical（物理断供）/ access（市场准入）/ mixed
-    #: 留空则自动判定：有 price_shock → price，有 market_access 边 → access，否则 physical
+    #: 监管强制成本：{burden, duration_years, exempt_actors, basis}
+    #: ``burden`` = 与利用率无关的强制成本占营收比例（0-1），由 ``settle_costs`` 逐节点扣除；
+    #: ``exempt_actors`` = 不受约束的节点（自备发电方、已签长期协议方）
+    regulatory_cost: dict[str, Any] = field(default_factory=dict)
+    #: 冲击类型：price（价格冲击）/ physical（物理断供）/ access（市场准入）
+    #: / regulatory_cost（监管强制成本）/ mixed
+    #: 留空则自动判定：有 regulatory_cost / price_shock → 对应类型，
+    #: 有 market_access 边 → access，有 approved_capacity 边 → regulatory_cost，否则 physical
     shock_type: str = ""
     path: Path | None = None
     errors: tuple[str, ...] = ()
@@ -192,21 +204,33 @@ class Card:
         """冲击类型：**完全由数据推导**，不靠手填（避免填错的静默错误）。
 
         推导顺序：
-            1. 有 ``price_shock``            → price（价格冲击）
-            2. 有边显式声明 market_access     → access
-            3. 有边显式声明 physical          → physical（卡口断供、通道中断）
-            4. 否则看档案的关系类型策略        → access / physical
+            0. 显式 ``shock_type: mixed``      → mixed（唯一的例外，允许手填）
+            1. 有 ``regulatory_cost``          → regulatory_cost（对参与权收费）
+            2. 有 ``price_shock``              → price（价格冲击）
+            3. 有边显式声明 approved_capacity  → regulatory_cost
+            4. 有边显式声明 market_access      → access
+            5. 有边显式声明 physical           → physical（卡口断供、通道中断）
+            6. 否则看档案的关系类型策略        → access / physical
+
+        regulatory_cost 排在 price 之前：它是对「参与权」收费，与商品是否涨价无关。
+        两者同时存在时说明卡片混了两种机制，应显式声明 ``shock_type: mixed``。
         """
         if self.shock_type == "mixed":
             return "mixed"
+        if self.regulatory_cost:
+            return "regulatory_cost"
         if self.price_shock:
             return "price"
         declared = {relation.buffer for relation in self.relations if relation.buffer}
+        if "approved_capacity" in declared:
+            return "regulatory_cost"
         if "market_access" in declared:
             return "access"
         if "physical" in declared:
             return "physical"
         kinds = {self.profile.buffer_kind(relation.type) for relation in self.relations}
+        if "approved_capacity" in kinds:
+            return "regulatory_cost"
         if "market_access" in kinds:
             return "access"
         return "physical"
@@ -277,6 +301,8 @@ class Card:
             payload["power_anchor"] = dict(self.power_anchor)
         if self.price_shock:
             payload["price_shock"] = dict(self.price_shock)
+        if self.regulatory_cost:
+            payload["regulatory_cost"] = dict(self.regulatory_cost)
         if self.shock_type:
             payload["shock_type"] = self.shock_type
         if self.ground_truth:
@@ -435,6 +461,24 @@ def validate(
         _check_evidence(
             relation.get("evidence") or [], f"relations[{index}] 的证据", sources, kb, evidence_problems
         )
+
+    mandate = payload.get("regulatory_cost")
+    if isinstance(mandate, dict) and mandate:
+        burden = mandate.get("burden")
+        if burden is None:
+            errors.append("regulatory_cost 缺少 burden（与利用率无关的强制成本占营收比例）")
+        elif not (0 < float(burden) < 1):
+            errors.append(f"regulatory_cost.burden 应在 0-1 之间（当前 {burden}）")
+        if not str(mandate.get("basis") or "").strip():
+            errors.append("regulatory_cost 缺少 basis：必须写明这个比例是怎么算出来的")
+        for node_id in mandate.get("exempt_actors") or ():
+            if str(node_id) not in seen:
+                errors.append(f"regulatory_cost.exempt_actors 含未知节点：{node_id}")
+        if float(mandate.get("duration_years") or 0) <= 0:
+            warnings.append(
+                "regulatory_cost 未声明 duration_years：强制成本在本模型里是全程按比例扣除的，"
+                "约束期短于推演窗口时这个假设会高估损害"
+            )
 
     for index, indicator in enumerate(payload.get("indicators") or []):
         if not isinstance(indicator, dict):
@@ -623,6 +667,7 @@ def _card_from_payload(
         calibration=dict(payload.get("calibration") or {}),
         power_anchor=dict(payload.get("power_anchor") or {}),
         price_shock=dict(payload.get("price_shock") or {}),
+        regulatory_cost=dict(payload.get("regulatory_cost") or {}),
         shock_type=str(payload.get("shock_type") or ""),
         path=path,
         errors=errors,
@@ -689,9 +734,20 @@ def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
     nodes: list[dict[str, Any]] = []
     derivations: list[dict[str, Any]] = []
     reference = float(card.power_anchor.get("reference_usd_tn") or 0) if card.power_anchor else 0.0
+    # 强制成本的默认值：同一辖区内项目通常承担同一档约束，所以写在卡片级，
+    # 而不是在每个节点上抄一遍。三类例外：
+    #   1. 震中（监管方自己）不交自己的费；
+    #   2. ``exempt_actors`` 里列出的节点（自备发电、已签长期协议）豁免；
+    #   3. 节点自己写了 ``regulatory_burden`` 的，以节点为准（setdefault）。
+    mandate = card.regulatory_cost or {}
+    default_burden = float(mandate.get("burden") or 0.0)
+    exempt = {str(item) for item in (mandate.get("exempt_actors") or ())}
     for actor in card.actors:
-        power = float(actor.attrs.get("power", 50))
-        gdp = actor.attrs.get("gdp_usd_tn")
+        attrs = dict(actor.attrs)
+        if default_burden > 0 and actor.id != card.epicenter and actor.id not in exempt:
+            attrs.setdefault("regulatory_burden", default_burden)
+        power = float(attrs.get("power", 50))
+        gdp = attrs.get("gdp_usd_tn")
         if gdp and reference:
             computed_power = derive.power_from_gdp(float(gdp), reference)
             if computed_power is not None:
@@ -701,14 +757,14 @@ def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
             "id": actor.id,
             "label": actor.label,
             "power": int(round(power)),
-            "strategic_intent_group": int(actor.attrs.get("strategic_intent_group", 1) or 1),
+            "strategic_intent_group": int(attrs.get("strategic_intent_group", 1) or 1),
         }
         for item in target.node_fields:
-            declared = item.name in actor.attrs or any(alias in actor.attrs for alias in item.aliases)
-            has_inputs = any(name in actor.attrs for name in item.inputs)
+            declared = item.name in attrs or any(alias in attrs for alias in item.aliases)
+            has_inputs = any(name in attrs for name in item.inputs)
             if not (declared or has_inputs):
                 continue
-            value, computed = item.resolve(actor.attrs)  # 有输入按公式算，否则用声明值
+            value, computed = item.resolve(attrs)  # 有输入按公式算，否则用声明值
             # 小数位按字段步长给：比率类字段（步长 0.002）不能用 2 位小数，
             # 否则 0.014 会被舍成 0.01，价格通道直接失真 30%
             digits = 4 if item.slider_step < 0.01 else 2
