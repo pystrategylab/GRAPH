@@ -536,6 +536,27 @@ def amplitude_dispersion_note(ratios: list[float]) -> str | None:
     return None
 
 
+def model_agreement(scores, node_ids) -> tuple[bool, float]:
+    """各传导模型在这些节点上的 gdp 口径读数是否一致，以及最大差距（pp）。
+
+    为什么需要：`mean_loss` 在 gdp 口径下等于 `commodity_import_share × (multiple − 1)`
+    （§23 实测 11 个锚点，最大偏差 0.05pp）——**它不含任何传导机制**，所以五个模型必然
+    给出同一个数。此时报告若还写「模型：SIR 仓室传播」，等于谎称是 SIR 算出来的。
+
+    反过来，若将来某个模型改走别的通道（不调 `settle_prices`），这里会返回 False 与一个
+    非零差距，报告随之改口为「模型间最大相差 X pp」——**结论跟着数据走，不用记得来改**。
+    """
+    per_node: dict[str, list[float]] = {node: [] for node in node_ids}
+    for score in scores:
+        for node in node_ids:
+            per_node[node].append(float(score.mean_loss.get(node, 0.0)))
+    spread = 0.0
+    for values in per_node.values():
+        if len(values) > 1:
+            spread = max(spread, max(values) - min(values))
+    return (spread <= 0.1, round(spread, 1))
+
+
 def price_caliber_text(caliber: str) -> str:
     """价格倍数的口径 → 中文短名。空字符串返回「未声明」。"""
     return {
@@ -775,7 +796,19 @@ def format_markdown(report: BacktestReport) -> str:
             scores = [item for item in report.scores if item.case_key == case.key]
             if not scores:
                 continue
-            best = max(scores, key=lambda item: (item.overlap, -(item.amplitude_error or 1e9)))
+            # **不取「本案例最优模型」**（2026-11-13 改）。§23 已证明 gdp 口径的读数是
+            # `占比 × (倍数 − 1)`，与传导模型无关；按 overlap 选模型只会让表头写着
+            # 「SIR 仓室传播」而数字其实是任何模型都会给出的同一个乘积——读者会以为
+            # SIR 算出了那 2.2%。这里统一以参考模型为准，并逐一核对五个模型是否真的相同：
+            # 相同就明说「与本口径无关」，不同就报出最大差距（那才是模型差异）。
+            ref_label = tx.build(tx.DEFAULT_KEY).label
+            best = next((item for item in scores if item.model_label == ref_label), None)
+            if best is None:  # 参考模型没跑（理论上不该发生）→ 退回差距最小的那个并标注
+                best = min(scores, key=lambda item: item.amplitude_error or 1e9)
+                model_note = f"参考模型不在本例结果中，改用 `{best.model_label}`"
+            else:
+                model_note = ""
+            shared, spread = model_agreement(scores, list(case.truth_magnitude))
             kind_label = "占 GDP 的损失" if case.magnitude_kind == "gdp" else "产出/营收损失"
             lines.append(f"### {case.label}")
             lines.append("")
@@ -794,7 +827,17 @@ def format_markdown(report: BacktestReport) -> str:
                     f"（`price_shock.caliber = {shock_caliber}`）"
                 )
                 lines.append("")
-            lines.append(f"模型：{best.model_label}（平均相对误差 {error_text}）")
+            if shared:
+                lines.append(
+                    f"模型：**与本口径无关** —— 五个传导模型在这一列上读数相同（最大差 {spread:.1f}pp）。"
+                    f"以下数字以参考模型 {ref_label} 呈现，换成任何一个模型都是同一个数（原因见下）。"
+                )
+            else:
+                lines.append(
+                    f"模型：{ref_label}（参考模型；平均相对误差 {error_text}）"
+                    f" —— 其余模型在这一列上与它最多相差 **{spread:.1f}pp**"
+                    + (f"；{model_note}" if model_note else "")
+                )
             lines.append("")
             # 结构上限：gdp 口径按定义是 `进口账单占 GDP × (价格倍数 − 1)`，也就是说
             # **这个口径能表达的最大损失由卡片自己的 commodity_import_share 决定**。

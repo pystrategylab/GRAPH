@@ -866,6 +866,42 @@ def test_severity_scale_ranking_immunity() -> None:
     )
 
 
+def test_amplitude_table_names_no_model() -> None:
+    """gdp 口径的幅度表不许写「本案例最优模型」——那个数是所有模型的同一个乘积。
+
+    背景：报告 §五 原来按 `overlap` 给每个案例挑一个模型来展示幅度，
+    于是 1979 那张表的表头写着「SIR 仓室传播（平均相对误差 34.0%）」。
+    但 §23 已实测：`mean_loss = commodity_import_share × (multiple − 1)`，
+    与传导模型无关（11 个锚点最大偏差 0.05pp）。**读者会以为 SIR 算出了那 2.2%。**
+
+    现在改成以参考模型呈现 + 明说「与本口径无关」，若真有模型差异则报出最大差距。
+    两段断言：① 合成输入钉 `model_agreement` 的判定；② 真实报告钉措辞已改正。
+    """
+    from types import SimpleNamespace
+
+    def fake(label: str, loss: dict[str, float]):
+        return SimpleNamespace(model_label=label, mean_loss=loss)
+
+    # ① 五个模型给出同一组数 → 一致；有一个偏了 → 不一致，且报出差距
+    same = [fake(f"m{i}", {"A": 2.2, "B": 3.4}) for i in range(3)]
+    shared, spread = backtest.model_agreement(same, ["A", "B"])
+    assert shared and spread == 0.0, (shared, spread)
+
+    differ = same + [fake("odd", {"A": 5.2, "B": 3.4})]
+    shared, spread = backtest.model_agreement(differ, ["A", "B"])
+    assert not shared, "有一个模型偏了 3pp 却判成一致"
+    assert abs(spread - 3.0) < 1e-6, spread
+
+    # ② 真实报告：§五 不许再出现「模型：<某个模型名>（平均相对误差 …）」
+    report = backtest.run()
+    md = backtest.format_markdown(report)
+    section = md.split("## 五、幅度校准", 1)[1].split("## 六、", 1)[0]
+    assert "与本口径无关" in section, "§五 没有说明这一列与传导模型无关"
+    assert "（平均相对误差" not in section, (
+        "§五 仍在给某个模型挂「平均相对误差」——那个数是所有模型共有的输入乘积"
+    )
+
+
 def test_buffer_kind_coverage() -> None:
     """五种缓冲口径里，**没有被检验过的必须登记在案**。
 
@@ -2183,6 +2219,7 @@ def main() -> None:
         test_magnitude_ceiling_disclosed,
         test_price_shock_caliber_declared,
         test_gdp_amplitude_is_input_product,
+        test_amplitude_table_names_no_model,
         test_severity_scale_ranking_immunity,
         test_buffer_kind_coverage,
         test_compare,
