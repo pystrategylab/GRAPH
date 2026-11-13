@@ -400,6 +400,71 @@ def test_param_names_match_their_arithmetic() -> None:
     assert "`severity_scale`" in markdown
 
 
+def test_conflict_dimension_has_support() -> None:
+    """对峙维度不能只有一例支撑——单例维度的极差由那一个点决定。
+
+    这条守的是数据，不是逻辑：`test_conflict_channel` 已经用合成图证明了机制正确，
+    但机制正确不等于这一维在**同构坐标里**有判据力。全库只有一例非零时，
+    极差就是那一例的值，任何微小差异都会被归一到满格（见 `MIN_SPAN` 的注释）。
+
+    2026-11-13 之前正是这个状态：`conflict_share` 全库只有 1979 年英国一处非零 0.029。
+    补上 1973 年英国（NUM 加班禁令 → 三日报工作制）后有两例，极差升到 0.077。
+    """
+    from core import analogue
+
+    fps = [fp for fp in analogue.fingerprints(include_scenario=False) if fp.key in analogue.PHENOMENON]
+    holders = sorted(fp.key for fp in fps if fp.values["conflict_share"] > 0)
+    assert len(holders) >= 2, f"对峙维度只有一例支撑：{holders}"
+    # 两例之外还得真的分布开：极差不过闸的话，这一维会被 MIN_SPAN 整体跳过，
+    # 那「有支撑」就是名义上的。跳过是允许的，但必须意识到它没在起作用。
+    span = analogue.feature_ranges(fps)["conflict_share"]
+    if span <= analogue.MIN_SPAN:
+        # 不报错：数据可能确实还没补齐。但要把事实说出来，别让报告继续声称它承重。
+        print(f"    [注意] conflict_share 极差 {span:.3f} ≤ MIN_SPAN，该维在当前库中被跳过")
+
+
+def test_analogue_thin_dimension() -> None:
+    """极差不足以支撑判据的维度，不许被放大成满格差异。
+
+    背景（2026-11-13 实测）：``conflict_share`` 全库只有 1979 年英国一处非零时，
+    极差只有 0.029。按极差归一化，两个案例在这一维上差 0.029——不到三个百分点——
+    就会被算成满格差异 1.0，与「一个有、一个没有」等价。于是这一维从**区分力最弱**
+    变成**区分力最强**，而它只有一例支撑。
+
+    阈值 0.05 与 `test_power.FLAT_GAP` 同源：本系统里受害者损害差 5pp 就算并列
+    （排序由舍入噪声决定），那么 5pp 以下的**极差**也不该构成判据。
+    """
+    from core import analogue
+
+    thin = analogue.MIN_SPAN / 2  # 0.025：一个撑不起判据的极差
+    # ① 双方都为零 → 不参与比较（"都没有这个机制"不是同构证据）
+    assert analogue._dim_diff(0.0, 0.0, thin) == (0.0, False)
+    # ② 一方有一点点 → 计入，但只走半程，不是满格
+    ratio, counted = analogue._dim_diff(thin, 0.0, thin)
+    assert counted and 0.4 < ratio < 0.6, (ratio, counted)
+    # ③ 差距超过闸门 → 照样满格（闸只压微小差异，不压真差异）
+    assert analogue._dim_diff(analogue.MIN_SPAN * 4, 0.0, thin) == (1.0, True)
+    # ④ 极差越过闸时按极差归一，闸不改变原有行为
+    assert analogue._dim_diff(0.1, 0.0, 0.4) == (0.25, True)
+    assert analogue._dim_diff(0.0, 0.0, 0.4) == (0.0, True)
+
+    # 端到端：两个只在「薄维」上不同的指纹，距离不该被放大到 1.0。
+    # 其余四维在这组数据里双方相等且极差为零 → 全部跳过，所以距离就等于
+    # 那一维的比例（0.5），这也顺带证明分母只数参与比较的维度。
+    base = {"price_share": 0.0, "conflict_share": 0.0, "regulatory_share": 0.0,
+            "buffer": 0.2, "substitute_rate": 0.0}
+    left = analogue.Fingerprint("a", "甲", "price", dict(base))
+    right = analogue.Fingerprint("b", "乙", "price", {**base, "conflict_share": thin})
+    spans = {"price_share": 0.0, "conflict_share": thin, "regulatory_share": 0.0,
+             "buffer": 0.0, "substitute_rate": 0.0}
+    assert left.distance(right, spans) == 0.5, left.distance(right, spans)
+    # 若闸失效（分母改回极差），同一对会变成 1.0——这条是变异自证的靶心
+    assert left.distance(right, spans) < 1.0
+    # 冲击类型不同仍然直接判 1.0，闸不影响硬门槛
+    other = analogue.Fingerprint("c", "丙", "physical", {**base, "conflict_share": thin})
+    assert left.distance(other, spans) == 1.0
+
+
 def test_case_power_classification() -> None:
     """回测案例的「区分力」分档必须是可证伪的分类，不是恒真标签。
 
@@ -1786,6 +1851,8 @@ def main() -> None:
         test_impact_has_no_hidden_probability_cap,
         test_param_names_match_their_arithmetic,
         test_case_power_classification,
+        test_analogue_thin_dimension,
+        test_conflict_dimension_has_support,
         test_buffer_kind_coverage,
         test_compare,
         test_gdelt_pipeline,

@@ -104,6 +104,10 @@ def case_power(report) -> list[dict[str, Any]]:
                 "spread": round(spread, 2),
                 "consensus": round(consensus, 2),
                 "modal_overlap": modal_overlap,
+                # 参考模型对真值的得分。**与「区分力」是两件事**：一个案例可以完全
+                # 分不出模型（所有人都一样）而所有模型都答对了，也可以区分力极强而
+                # 所有人都答错。`flat` 只否定前者，不对后者表态。
+                "truth_overlap": round(reference.overlap, 2),
                 "gap": round(gap, 1),
                 "active": active,
                 "spread_rho": spread_rho,
@@ -160,12 +164,18 @@ def summarise(report) -> dict[str, Any]:
         for row in rows
         if row["flip"]
     ]
+    # 「分不出模型」与「答错了」是两件事。一个案例可以毫无区分力（所有模型同答案）
+    # 而那个答案恰好是对的——红海就是这样：损害极差 2.7pp 判 flat，但参考模型
+    # 的 overlap@3 是 0.67，前二命中真值（EGY、DEU）。把它单独拎出来，
+    # 否则读者会从「无信息」直接读成「模型在这案例上什么都没做对」。
+    flat_hit = [row["key"] for row in rows if row["verdict"] == "flat" and row["truth_overlap"] >= PASS]
     return {
         "cases": len(rows),
         "effective": sorted(effective),
         "effective_fine": sorted(effective_fine),
         "board": board,
         "flips": flips,
+        "flat_hit": sorted(flat_hit),
         "counts": dict(Counter(row["verdict"] for row in rows)),
     }
 
@@ -197,8 +207,8 @@ def format_markdown(report) -> str:
         "- **同分且不过线**：所有模型同分且都判不过——这一类最要紧，它说明**换传导模型救不了"
         "这个案例**，问题在卡片，不在机制。",
         "",
-        "| 案例 | 模型数 | overlap 极差 | ρ 极差 | 共识度 | 共识得分 | 损害极差 | 有效节点 | 判读 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 案例 | 模型数 | overlap 极差 | ρ 极差 | 共识度 | 共识得分 | 方向命中 | 损害极差 | 有效节点 | 判读 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         rho = "—" if row["spread_rho"] is None else f"{row['spread_rho']:.2f}"
@@ -207,7 +217,8 @@ def format_markdown(report) -> str:
             label += f" → 细口径：{VERDICT_TEXT[row['verdict_fine']]}"
         lines.append(
             f"| {row['label']} | {row['models']} | {row['spread']:.2f} | {rho} | {row['consensus']:.0%} | "
-            f"{row['modal_overlap']:.2f} | {row['gap']:.1f}pp | {row['active']} | {label} |"
+            f"{row['modal_overlap']:.2f} | {row['truth_overlap']:.2f} | {row['gap']:.1f}pp | "
+            f"{row['active']} | {label} |"
         )
     lines.append("")
     lines.append(
@@ -223,6 +234,17 @@ def format_markdown(report) -> str:
         "它说的是「在这个指标上分不出来」，不是说「模型之间真的没有差别」。"
     )
     lines.append("")
+    if summary["flat_hit"]:
+        lines.append(
+            "**注意「方向命中」这一列与「判读」正交。** 判读说的是**案例有没有区分力**，"
+            "方向命中说的是**模型答得对不对**——一个案例可以毫无区分力而答案恰好正确。"
+            "当前 "
+            + "、".join(f"`{key}`" for key in summary["flat_hit"])
+            + " 就是这种情况：受害者损害全部落在 5pp 以内（判读为「无信息」），"
+            "但参考模型的 overlap@3 仍然过了命中线。把它们从「有效案例」里剔除是对的"
+            "（它们无法比较模型优劣），但**不能读成「模型在这里错了」**。"
+        )
+        lines.append("")
     if summary["flips"]:
         lines.append(
             "**用连续指标 ρ 复核后，有 "
