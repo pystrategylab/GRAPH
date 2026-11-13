@@ -93,6 +93,7 @@ actors:
   volatility: 0.25
   strategic_intent_group: 1
   fixed_cost_share: 0.30
+  cost_caliber: cash_operating
   approved_capacity_share: 0.65
   evidence:
   - S5
@@ -105,6 +106,7 @@ actors:
   volatility: 0.25
   strategic_intent_group: 1
   fixed_cost_share: 0.30
+  cost_caliber: cash_operating
   approved_capacity_share: 0.60
   evidence:
   - S5
@@ -117,6 +119,7 @@ actors:
   volatility: 0.3
   strategic_intent_group: 2
   fixed_cost_share: 0.45
+  cost_caliber: cash_operating
   approved_capacity_share: 0.18
   evidence:
   - S1
@@ -130,6 +133,7 @@ actors:
   volatility: 0.3
   strategic_intent_group: 2
   fixed_cost_share: 0.51
+  cost_caliber: cash_operating
   approved_capacity_share: 0.63
   evidence:
   - S1
@@ -143,6 +147,7 @@ actors:
   volatility: 0.45
   strategic_intent_group: 2
   fixed_cost_share: 0.40
+  cost_caliber: cash_operating
   approved_capacity_share: 0.37
   evidence:
   - S3
@@ -156,6 +161,7 @@ actors:
   volatility: 0.35
   strategic_intent_group: 3
   fixed_cost_share: 0.45
+  cost_caliber: cash_operating
   approved_capacity_share: 0.70
   regulatory_burden: 0.0
   evidence:
@@ -169,6 +175,7 @@ actors:
   volatility: 0.3
   strategic_intent_group: 3
   fixed_cost_share: 0.50
+  cost_caliber: cash_operating
   approved_capacity_share: 0.60
   regulatory_burden: 0.0
   evidence:

@@ -101,6 +101,45 @@ SHARE_CALIBERS = {
     "unstated_estimate": "未声明口径的估计值（越界时不可判读）",
 }
 
+#: ``fixed_cost_share`` 填的是**哪一种成本占收入的比例** —— 节点级，与声明值同级放置。
+#:
+#: 为什么需要这个字段：``settle_costs`` 的恒等式是
+#: ``profit = (revenue − share) / (1 − share)``，无冲击时恒等于 1。这个形状要求
+#: ``share`` 是**成本率**（收入里跟着消失的那部分是成本，剩下 ``1 − share`` 是利润）。
+#: 2026-11-13 把两张数据中心卡逐家对 FY2025 财报反算才发现：卡上填的值
+#: 逐家等于 **EBITDA margin 本身**（DLR 差 +0.4pp、CRWV 差 −0.3pp），
+#: 即变量搞反了。错的方向不是"数大数小"，而是**把高毛利读成高成本刚性**：
+#: EBITDA margin 60% 的公司收入掉 30%，真实利润 −50%，填 0.60 却算出 −75%，
+#: 而填 0.40 才对。于是轻资产的 GPU 租赁商排到了重资产云厂商前面——**被污染的是排序**。
+#:
+#: 全库 12 张史料卡 + 6 张情景卡此前没有一张写过这一列的口径，所以无法从数据判断
+#: 哪些是成本率、哪些是 margin。这个枚举的用处就是让存量能被机器点名，
+#: 并且让**填了就必须合法**。
+#:
+#: ``ebitda_margin`` 是**合法值但校验报错**：它准确描述了「这个节点填的是什么」，
+#: 能让审计脚本精确统计「还有多少个节点在放大损害」；但把它留在卡上等于书面承认
+#: 一个已知错误，所以载入即 error。要过关只有两条路：改成 ``1 − margin``，
+#: 或承认它是 ``judgment``（确实没有财报可算）。
+COST_CALIBERS = {
+    "cash_operating": "1 − 调整后 EBITDA margin（含营业成本/销售/管理/研发，不含折旧摊销）",
+    "cogs_only": "1 − 毛利率（只扣营业成本，漏掉期间费用 ⇒ 重销售费用行业会低估刚性）",
+    "full_cost_incl_depreciation": "1 − 净利率（含折旧摊销、利息与税 ⇒ 比现金口径高，会高估刚性）",
+    "ebitda_margin": "★ 填的是 EBITDA margin 本身（变量搞反），应改为 1 − 它",
+    "judgment": "口径对应不到企业会计科目（国家主体、财政刚性支出等），只表示「这类成本降不下来」",
+}
+
+#: 合法但会系统偏移的口径 → 偏移方向（给 warning 用）。
+#: 两者都不是「填错」，而是读某个数时天然带上/漏掉的成本项：
+#: - ``cogs_only`` 漏掉期间费用。2026-11-13 核 2019 集采三家：毛利率 66%–80%，
+#:   而 1 − 毛利率 只有 0.20–0.34；若按 1 − EBITDA margin 算则在 0.62–0.80 之间。
+#:   **同一个「成本率」在两种口径下差 40pp**，因为制药销售费用率就有三成。
+#: - ``full_cost_incl_depreciation`` 把折旧摊销也算成刚性，对 REIT / 电网这类
+#:   重资产主体会把 share 顶到 0.95 附近，然后 ``settle_costs`` 直接跳过该节点。
+COST_CALIBER_BIAS = {
+    "cogs_only": "口径偏窄：只扣营业成本，期间费用（销售/管理/研发）未计入，会低估成本刚性",
+    "full_cost_incl_depreciation": "口径偏宽：含折旧摊销，会高估成本刚性；重资产主体可能顶到 0.95 被跳过",
+}
+
 
 @dataclass(frozen=True)
 class Actor:
@@ -530,11 +569,51 @@ def validate(
         power = actor.get("power")
         if power is not None and not (0 < float(power) <= 100):
             errors.append(f"{actor_id} 的 power 应在 1-100 之间")
+        # `cost_caliber` 缺失**不报警**：存量 18 张卡全是判断值，逐个补齐前不该一片红。
+        # 填了就必须合法，且 `ebitda_margin` 一律拒绝——它是「变量搞反」的书面记录，
+        # 让它过关等于允许一个已知会放大损害的值长期待在卡上。见 COST_CALIBERS。
+        cost_caliber = str(actor.get("cost_caliber") or "")
+        if cost_caliber:
+            if cost_caliber not in COST_CALIBERS:
+                errors.append(
+                    f"{actor_id} 的 cost_caliber 只能是 {'/'.join(COST_CALIBERS)} 之一，"
+                    f"收到 {cost_caliber}"
+                )
+            elif cost_caliber == "ebitda_margin":
+                errors.append(
+                    f"{actor_id} 把 EBITDA margin 填进了 fixed_cost_share（应改为 1 − 它）："
+                    "settle_costs 的 profit=(revenue−share)/(1−share) 要求 share 是成本率，"
+                    "填 margin 会把损害放大 1/(1−share) 倍，且毛利越高放大越狠"
+                )
+            elif cost_caliber in COST_CALIBER_BIAS:
+                warnings.append(f"{actor_id} 的 cost_caliber={cost_caliber}：{COST_CALIBER_BIAS[cost_caliber]}")
         _check_evidence(actor.get("evidence") or [], f"{actor_id} 的证据", sources, kb, evidence_problems)
 
     epicenter = str(payload.get("epicenter") or "")
     if epicenter not in seen:
         errors.append(f"epicenter={epicenter} 不在 actors 中")
+
+    # 声称有出处却不说口径 = 过度声称。`calibration.sourced` 是回测报告 §三 的判据
+    # （「只有 sourced 里的字段有出处」），把 ``fixed_cost_share`` 列进去就等于让报告替
+    # 这张卡担保这个数可回溯——而它到底测的是成本率还是 EBITDA margin 都还没写。
+    # 注意只查 sourced：全库五张承重卡都把它归在 judgment 里（自认是估的），
+    # 对 judgment 的要求是**方向别搞反**，不是必须有财报。
+    declared_sourced = {
+        str(name) for name in ((payload.get("calibration") or {}).get("sourced") or [])
+    }
+    if "fixed_cost_share" in declared_sourced:
+        missing = [
+            str(actor.get("id"))
+            for actor in actors
+            if isinstance(actor, dict)
+            and actor.get("fixed_cost_share") is not None
+            and not actor.get("cost_caliber")
+        ]
+        if missing:
+            errors.append(
+                "calibration.sourced 声称 fixed_cost_share 有出处，但这些节点没写 cost_caliber："
+                f"{', '.join(missing)}——无法判断填的是成本率还是 EBITDA margin（两者算出的损害差一倍）"
+            )
 
     for index, relation in enumerate(payload.get("relations") or []):
         if not isinstance(relation, dict):

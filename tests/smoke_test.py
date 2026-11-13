@@ -3144,6 +3144,95 @@ def test_datacenter_cost_share_matches_reported_margin() -> None:
         )
 
 
+def test_cost_caliber_guards_the_direction_of_the_field() -> None:
+    """`cost_caliber` 的三档处置：缺失放行 / margin 一律拒绝 / 偏窄偏宽只警告。
+
+    为什么需要这条：口径枚举本身**不改变任何一个数字**，所以没有任何数值测试能
+    发现它被绕过。两张数据中心卡把 Adj.EBITDA margin 填进 `fixed_cost_share`
+    整整五个月，期间冒烟全绿、回测照跑——因为整条链路上没有一处检查
+    「这个数是不是成本率」。数值测试只能钉住**已经填对的那几张卡**，
+    机制测试才能钉住**下一张卡**。
+
+    刻度本身也有信息：
+      - 缺失 ⇒ 放行。存量 18 张卡全是判断值，逐个补齐前不该一片红；
+        但一旦卡片把该字段列进 `calibration.sourced`（声称有出处），
+        缺失就升级成 error（另见 `validate` 里的 sourced 联动检查）。
+      - `ebitda_margin` ⇒ 拒绝。它不是一种口径，是「变量搞反」的书面记录。
+      - `cogs_only` / `full_cost_incl_depreciation` ⇒ 合法但警告。
+        偏窄/偏宽是可读的偏移，不是错误；但它们会系统性地把幅度压低
+        （2019 集采：1−毛利率 0.20–0.34 vs 1−EBITDA率 0.62–0.80，差 40pp）
+        或把重资产主体顶到 0.95 被 `settle_costs` 跳过。
+    """
+    from core import cards
+
+    def build(caliber: str | None) -> dict:
+        actor = {"id": "A", "label": "A", "role": "受害方", "fixed_cost_share": 0.45}
+        if caliber is not None:
+            actor["cost_caliber"] = caliber
+        return {
+            "key": "x",
+            "label": "x",
+            "profile": "macro",
+            "epicenter": "B",
+            "actors": [
+                actor,
+                {"id": "B", "label": "B", "role": "震中"},
+            ],
+            "relations": [{"source": "B", "target": "A"}],
+        }
+
+    def cal_errors(payload: dict) -> tuple[list[str], list[str]]:
+        errors, warns = cards.validate(payload, strict=False)
+        return [item for item in errors if "cost_caliber" in item or "EBITDA margin" in item], warns
+
+    # ① 缺失不报警（存量形态）
+    errors, _ = cal_errors(build(None))
+    assert not errors, errors
+
+    # ② 合法口径不报警
+    for legit in ("cash_operating", "judgment"):
+        errors, _ = cal_errors(build(legit))
+        assert not errors, (legit, errors)
+
+    # ③ 填反必须被拒 —— 这是本轮的核心错误，不能只靠人记得
+    errors, _ = cal_errors(build("ebitda_margin"))
+    assert len(errors) == 1 and "1 − 它" in errors[0], errors
+
+    # ④ 拼错/自造口径必须报错，否则一个新词就能绕过整条校验
+    errors, _ = cal_errors(build("cash_operation"))
+    assert len(errors) == 1 and "只能是" in errors[0], errors
+
+    # ⑤ 偏窄/偏宽是合法值，但必须带方向警告
+    for biased in ("cogs_only", "full_cost_incl_depreciation"):
+        errors, warns = cal_errors(build(biased))
+        assert not errors, (biased, errors)
+        assert any("cost_caliber" in item for item in warns), (biased, warns)
+
+    # ⑥ 声称有出处却不写口径 ⇒ 升级为 error（过度声称）
+    payload = build(None)
+    payload["calibration"] = {"sourced": ["fixed_cost_share"]}
+    errors, _ = cal_errors(payload)
+    assert len(errors) == 1 and "cost_caliber" in errors[0], errors
+
+    # ⑦ 提示词本身。`profiles` 里那句描述是**唯一**教人怎么填这个字段的地方，
+    #    而它原来是「固定成本占比（0-1）。重资产……给 0.5 以上」——
+    #    「占比」可读成「固定成本 ÷ 总成本」（差一倍），「0.5 以上」对重资产行业
+    #    实际是 0.7–0.95。2019 集采七家全填 0.40–0.45 就是这个措辞的产物。
+    #    退回旧措辞 = 下一张卡重新填错，所以这里钉语义锚点而不是整句。
+    from core import profiles
+
+    for profile_key in ("geo", "macro", "micro"):
+        field = next(
+            item
+            for item in profiles.get(profile_key).node_fields
+            if item.name == "fixed_cost_share"
+        )
+        assert "÷ 收入" in field.description, (profile_key, field.description)
+        assert "EBITDA margin" in field.description, (profile_key, field.description)
+        # 歧义措辞不能回来：它同时能被读成「÷ 总成本」
+        assert "固定成本占比" not in field.description, (profile_key, field.description)
+
+
 def main() -> None:
     for test in (
         test_schemas,
@@ -3187,6 +3276,7 @@ def main() -> None:
         test_access_buffer_uses_approved_pipeline,
         test_cost_share_is_a_cost_rate_not_a_margin,
         test_datacenter_cost_share_matches_reported_margin,
+        test_cost_caliber_guards_the_direction_of_the_field,
         test_buffer_input_warning_only_flags_live_dimensions,
         test_time_horizon,
         test_market_access_buffer,
