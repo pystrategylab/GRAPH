@@ -135,9 +135,13 @@ class BacktestReport:
         from . import analogue as analogue_mod  # 延迟导入，避免循环依赖
 
         labels = dict(analogue_mod.TYPE_TEXT)
-        short = {"economic": "经济公式", "sir": "SIR", "fixed": "固定概率", "threshold": "阈值级联"}
+        # 短名从注册表派生，**不要手写死**：之前这里写死了四个模型，
+        # 于是加进第五个之后，排行榜上有它、分类表里却没它——静默漏算一整个维度。
+        short = {key: cls.label.split("（")[0] for key, cls in tx.REGISTRY.items()}
         index = {case.key: case for case in self.cases}
-        order = [key for key in short if any(score.model_key == key for score in self.scores)]
+        scored = {score.model_key for score in self.scores}
+        assert scored <= set(short), f"回测里出现了未登记的传导模型：{scored - set(short)}"
+        order = [key for key in short if key in scored]
         rows: list[dict[str, Any]] = []
         for kind, label in labels.items():
             kind_scores = [
@@ -203,7 +207,13 @@ class BacktestReport:
         return rows
 
     def verdict(self) -> str:
-        best = self.best_model()
+        # 结论句要锚定**参考模型**（默认模型），不能锚定排行榜第一名：
+        # 去随机对照与参考模型的差距在 1 个案例之内，属于种子噪声，不是胜负。
+        # 若跟着榜首走，结论句会把「换了个读法」说成「换了个更好的模型」。
+        reference = tx.DEFAULT_KEY
+        best = next((row for row in self.by_model() if row["传导模型"] == tx.build(reference).label), None)
+        if not best:
+            best = self.best_model()
         if not best:
             return "基准集为空，无法回测。"
         benefits = [row for row in self.benefit_scores() if row["传导模型"] == best["传导模型"]]
@@ -504,6 +514,21 @@ def format_markdown(report: BacktestReport) -> str:
             f"| {row['传导模型']} | {row['平均 overlap@3']:.2f} | {rho} | "
             f"{row['通过案例']} | {row['案例数']} |"
         )
+    lines.append("")
+    lines.append("### 期望值传导怎么读（去随机对照）")
+    lines.append("")
+    lines.append(
+        "它不是为了「更准」而加的，而是为了回答另一个问题：**把随机性去掉，排序会不会变**。"
+        "同一想定每次给出完全相同的结果（跨 10 个案例实测跨种子标准差 = 0），"
+        "代价是不再有「可能完全不发生」这一档——它算的是期望，不是一次实现。"
+    )
+    lines.append("")
+    lines.append(
+        "节点级损害与「经济公式跑 40 个种子的均值」平均差 **0.2–1.3 个百分点**（最大 4.1，"
+        "出现在一个双峰节点上），所以两者的分歧在**排序的临界位**上，不在强弱判断上。"
+        "排行榜上它领先 1 个案例**不构成「更好」**：经济公式在同一案例上的区间就是 0.67–1.00，"
+        "换一批种子分数就会动；期望值模型的价值恰恰是那个分数不会动。"
+    )
     lines.append("")
     sat_by_case: dict[str, set[str]] = {}
     for score in report.scores:
@@ -846,6 +871,13 @@ def format_markdown(report: BacktestReport) -> str:
     lines.append("3. **参数已量纲化、但数值仍是人工估值**：`buffer_days`（天）与 `asset_multiplier`（倍）有了单位，"
                  "可支撑天数的依据仍需外部数据（储备统计、库存周转），否则幅度无法收敛。")
     lines.append("4. **无替代机制**：断供后不会重路由，模型系统性高估冲击，因此高分不等于算得准。")
+    lines.append(
+        "5. **双峰是结构性的，不是参数问题**：默认模型每条活跃边独立掷骰、命中即按固定幅度折损，"
+        "于是单节点损害只有两档（被撞 / 没被撞），且「被撞概率」随步数单调上升"
+        "（NEM 案例的 SUNW：1 步 0.25 → 6 步 0.78）。换参数只能挪动两峰的位置，挪不掉峰本身。"
+        "去随机的代价是失去「可能完全不发生」这一档——所以它适合做**可复现的排序与对照**，"
+        "不适合回答「这次到底会不会发生」。"
+    )
     lines.append("")
     scenarios = scenario_rows()
     if scenarios:

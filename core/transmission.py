@@ -471,8 +471,151 @@ class ThresholdCascade(TransmissionModel):
             self.infect(model, agent, self.damage)
 
 
+class ExpectationCascade(EconomicCascade):
+    """期望值传导（去随机）：冲击公式与 ``economic`` 完全一致，只把「掷骰」换成期望。
+
+    为什么需要它：默认模型对每条活跃边独立掷骰，命中即按固定系数折损——
+    于是同一想定在不同种子下只有两种结果（被波及 / 没被波及），
+    幅度呈双峰，排序也跟着跳。这不是参数问题，是「一次伯努利 + 固定幅度」的形状问题。
+
+    **幅度为什么不能只折一次**（原实现踩过的坑，已用 40 种子实测钉住）：
+
+        随机模型里，一个节点每个时间步都有一次新的掷骰机会，但一生只被击中一次，
+        击中后 ``status`` 变 AFFECTED、``step_node`` 直接 return —— 所以
+
+            E[damage_factor] = 1 − P(曾经被击中) × loss
+
+        而 ``P(曾经被击中) = 1 − Π_t (1 − p_t)`` 随步数单调上升：
+        NEM 3.0 卡上的 SUNW，1 步时 P=0.25，6 步时 P=0.78（loss 恒定 0.128）。
+        只在第一拍折 p×(1−remaining) 会把 6 步的 0.78 记成第一个 0.25，
+        系统性偏低 5–10 个百分点（且步数越多偏得越多）。
+
+    **正确写法**：把「命中密度」按未命中概率加权累加，等价于对全过程取期望：
+
+        S_0 = 1                                 到上一步为止一次没被撞上的概率
+        D   = Σ_t S_t · p_t · loss_t            期望折损（只累加一次命中，不叠加）
+        S   ← S · (1 − p_t)
+        damage_factor = 1 − D
+
+    这个式子在「单次命中、幅度恒定」的随机模型上是**精确**的
+    （SUNW 6 步：1 − 0.78×0.128 = 0.900，实测均值 0.901），
+    不是近似——所以它可以用作随机模型的交叉验证基准。
+
+    **为什么还要改成同步更新**（第二处必须的改动）：引擎每步会 ``rng.shuffle``
+    节点顺序，先被处理的节点在同一拍就能充当传染源，于是即便不掷骰，
+    结果仍随种子漂移（泰国洪水 1.80pp、红海 0.68pp）。
+    所以本模型把「转为传染源」这个动作**延迟到本步所有节点都算完之后**，
+    让每一步的判断都基于步初状态——异步更新本身就是随机性来源，不消掉它，
+    这个模型就治不了双峰。代价是传播前沿比随机模型慢半拍，二阶受影响。
+
+    代价有两条，都是结构性的、不可消除：
+        1. **失去了「可能完全不发生」这一档**：它算的是期望，不是一次实现；
+        2. **部分参与**：期望模型里节点一上来就以「平均强度」充当传染源，
+           而随机模型里它要么全身参与要么完全不参与。所以传播链的形状会略有差异。
+
+    仍然沿用 ``economic`` 的打击强度与缓冲口径（含自给率放大、净出口方豁免），
+    差异只来自「随机抽样」与「更新顺序」这两处——两者都是随机性的组成部分，
+    因此仍然是单变量对照：**去掉随机性会把结果改变多少**。
+    """
+
+    key = "expectation"
+    label = "期望值传导（去随机）"
+    description = (
+        "与「经济公式」同一套打击/缓冲算式，但不掷骰：把每条边的传播概率与折损幅度分开累积，"
+        "取全过程的期望，并按步初状态同步更新。同一想定每次结果完全相同，幅度不再双峰；"
+        "代价是不再表达「可能完全不发生」这一档。"
+    )
+
+    def on_step_start(self, model) -> None:
+        #: 本步的待写入结果。**一切都推迟到步末统一落盘**：
+        #: 只要在 step_node 里就地改 status / expectation_survival，先算的节点就会影响后算的，
+        #: 而处理顺序由 ``rng.shuffle`` 决定 —— 随机性立刻回来（实测泰国洪水 1.80pp、红海 0.68pp）。
+        self._pending: dict[str, tuple[float, float]] = {}
+        self._pending_sources: set[str] = set()
+
+    def step_node(self, model, agent) -> None:
+        # 震中已经一次性结算过（``initial_shock``），不再参与逐边期望累积；
+        # 但 AFFECTED 的节点必须继续累积——「后面几步还会被再撞一次」正是被漏掉的部分。
+        if agent.status == CRISIS:
+            return
+        pending = getattr(self, "_pending", None)
+        if pending is None:
+            pending = self._pending = {}
+        sources = getattr(self, "_pending_sources", None)
+        if sources is None:
+            sources = self._pending_sources = set()
+
+        survival = 1.0  # 本步「一条边都没撞上」的概率
+        weighted_loss = 0.0  # 本步命中时折损的期望（按被撞概率加权，避免 max 偏向重边）
+        weight_sum = 0.0
+        for neighbor_id, source, weight in self.active_neighbors(model, agent):
+            if model.edge_polarity(agent.unique_id, neighbor_id) < 0:
+                continue  # 替代边只传收益，不传损害
+            edge_type = model.edge_type(agent.unique_id, neighbor_id)
+            override = model.buffer_override(agent.unique_id, neighbor_id)
+            probability, remaining = self.assess(model, agent, source, weight, edge_type, override)
+            # 「源是否入场」本身也是一个随机变量：随机模型里它要么全额传播、要么完全不传播。
+            # 取期望就要把传播强度乘上它**已经入场**的概率，否则一个只有 5% 折损的节点
+            # 会以 100% 强度当传染源（``assess`` 读的是静态 ``control``，不看源自身伤情），
+            # 使一条几乎不会发生的链路变成「永远开着」——红海案例的 DEU 因此虚高 11.5pp。
+            if source.status != CRISIS:  # 震中按定义 100% 入场
+                probability *= 1.0 - float(getattr(source, "expectation_survival", 1.0))
+            loss = 1.0 - remaining
+            if probability <= 0 or loss <= 0:
+                continue
+            survival *= 1.0 - probability
+            weighted_loss += probability * loss
+            weight_sum += probability
+        if weight_sum <= 0:
+            return
+        step_hit = 1.0 - survival  # 本步至少被一条边撞上的概率
+        step_loss = weighted_loss / weight_sum
+
+        # 期望折损按「到这一步还没被撞上」的概率加权累加：命中只记一次，不叠加。
+        # 结果只进暂存区，落盘在 settle_benefits —— 见 on_step_start 的说明。
+        pending[agent.unique_id] = (
+            agent.expectation_loss + agent.expectation_survival * step_hit * step_loss,
+            agent.expectation_survival * (1.0 - step_hit),
+        )
+        if agent.status == STABLE:
+            sources.add(agent.unique_id)
+
+    def settle_benefits(self, model) -> None:
+        """三件事，顺序不能颠倒：
+
+        1. **把本步攒下的结果统一落盘**（同步更新）：折损、未命中概率、以及转传染源。
+        2. 再按原逻辑结算份额与租金 —— 它读的必须是**上一步收尾时**的 power
+           （已含成本刚性），与随机模型看到的口径一致。所以折损只写 ``damage_factor``，
+           绝不在这里写 ``power``：写了，受益方（如电网公司）就会把 0.38 读成 0.99，
+           让出份额被低估 40 倍——本模型第一次实现时踩到的坑。
+        3. 最后同步 power，供 ``settle_costs`` 继续换算成利润率口径。
+        """
+        for agent_id, (loss, survival) in getattr(self, "_pending", {}).items():
+            agent = model.agents[agent_id]
+            agent.expectation_loss = loss
+            agent.expectation_survival = survival
+            agent.damage_factor = 1.0 - loss
+        self._pending = {}
+
+        for agent_id in getattr(self, "_pending_sources", ()):
+            agent = model.agents[agent_id]
+            agent.status = AFFECTED
+            agent.infected_at = model.step_count
+            # 与 ``infect`` 同形：新传染源立刻带上自身折损
+            agent.power = agent.initial_power * agent.damage_factor * (1.0 + agent.gain)
+        self._pending_sources = set()
+
+        super().settle_benefits(model)
+
+        for agent in model.agents.values():
+            if agent.status != AFFECTED:
+                continue
+            agent.power = agent.initial_power * agent.damage_factor * (1.0 + agent.gain)
+
+
 REGISTRY: dict[str, type[TransmissionModel]] = {
-    model.key: model for model in (FixedCascade, EconomicCascade, SIRCascade, ThresholdCascade)
+    model.key: model
+    for model in (FixedCascade, EconomicCascade, ExpectationCascade, SIRCascade, ThresholdCascade)
 }
 DEFAULT_KEY = EconomicCascade.key
 

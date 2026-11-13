@@ -53,6 +53,27 @@ SAMPLE = {
 }
 
 
+#: 链式微图：专门给期望值模型做守卫用。
+#: SAMPLE 里所有节点都直连震中，于是「源的入场概率」和「更新顺序」两件事都不起作用——
+#: 把它们改坏，SAMPLE 上的断言照样全绿（实测过）。这条 E→A→B→C→D 的链子，
+#: 中部两条边权重只有 1.2，使 C、D 的入场概率降到 0.5 上下，两处设计才真正暴露出来。
+CHAIN = {
+    "nodes": [
+        {"id": "E", "label": "震中", "power": 85, "asset_multiplier": 1.6, "buffer_days": 40, "volatility": 0.35, "strategic_intent_group": 1},
+        {"id": "A", "label": "一跳", "power": 80, "asset_multiplier": 1.6, "buffer_days": 40, "volatility": 0.35, "strategic_intent_group": 1},
+        {"id": "B", "label": "二跳", "power": 80, "asset_multiplier": 1.6, "buffer_days": 40, "volatility": 0.35, "strategic_intent_group": 1},
+        {"id": "C", "label": "三跳", "power": 80, "asset_multiplier": 1.6, "buffer_days": 40, "volatility": 0.35, "strategic_intent_group": 1},
+        {"id": "D", "label": "四跳", "power": 80, "asset_multiplier": 2.2, "buffer_days": 15, "volatility": 0.5, "strategic_intent_group": 1},
+    ],
+    "edges": [
+        {"source": "E", "target": "A", "weight": 8, "type": "trade"},
+        {"source": "A", "target": "B", "weight": 1.2, "type": "trade"},
+        {"source": "B", "target": "C", "weight": 1.2, "type": "trade"},
+        {"source": "C", "target": "D", "weight": 10, "type": "trade"},
+    ],
+}
+
+
 def test_schemas() -> None:
     for profile in (GEOPOLITICS, MACRO, MICRO):
         schemas = build_schemas(profile)
@@ -224,16 +245,83 @@ def test_transmission_models() -> None:
     right.run(4)
     assert [a.power for a in left.agents.values()] == [a.power for a in right.agents.values()]
 
-    # 三个档案都应具备完整的动力学字段，因此经济公式全部可选
+    # 三个档案都应具备完整的动力学字段，因此五个传导模型全部可选
+    expected = {"fixed", "economic", "expectation", "sir", "threshold"}
     for current in (GEOPOLITICS, MACRO, MICRO):
         keys = {option.key for option in tx.available([f.name for f in current.node_fields])}
-        assert keys == {"fixed", "economic", "sir", "threshold"}, current.key
+        assert keys == expected, (current.key, keys)
+    # 期望值模型是「同台对照」的第五个，不夺默认位——否则回测四套基线的可比性就断了
+    assert tx.DEFAULT_KEY == "economic", tx.DEFAULT_KEY
+
+
+def test_expectation_determinism() -> None:
+    """期望值模型必须**跨种子完全相同**，否则它治不了双峰。"""
+    runs = [
+        StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=seed, transmission_key="expectation")
+        for seed in (1, 7, 42, 999)
+    ]
+    for sim in runs:
+        sim.run(6)
+    baseline = [round(a.power, 6) for a in runs[0].agents.values()]
+    for sim in runs[1:]:
+        assert [round(a.power, 6) for a in sim.agents.values()] == baseline
+
+    # 对照：经济公式在同一批种子上应当给出不同结果（否则本测试没有证明力）
+    seeds = tuple(range(1, 21))
+    economic = [
+        StrategicSandboxModel(SAMPLE, MACRO, shock_target="TW", seed=seed, transmission_key="economic")
+        for seed in seeds
+    ]
+    for sim in economic:
+        sim.run(6)
+    powers = {tuple(round(a.power, 6) for a in sim.agents.values()) for sim in economic}
+    assert len(powers) > 1, powers
+
+    # 期望值模型与「经济公式多种子均值」应当接近：两者只差随机性
+    worst = 0.0
+    worst_node = ""
+    for node in economic[0].agents:
+        base = economic[0].agents[node].initial_power or 1e-9
+        mean_power = sum(sim.agents[node].power for sim in economic) / len(economic)
+        gap = abs(runs[0].agents[node].power - mean_power) / base
+        if gap > worst:
+            worst, worst_node = gap, node
+    # 5% 的相对实力：不是精度指标，而是「同一套算式的两种读法不应讲出两个故事」
+    assert worst < 0.05, (worst_node, worst)
+
+
+def test_expectation_chain() -> None:
+    """链式图上的两道守卫——SAMPLE 上抓不到的两处设计。
+
+    实测：把「入场概率加权」或「同步更新」任一改坏，SAMPLE 的断言全绿。
+    链式图上两者分别表现为「链尾偏 21pp」与「方差 0.02」，都远超阈值。
+    """
+    steps = 6
+
+    def ratios(model_key: str, seed: int) -> dict[str, float]:
+        sim = StrategicSandboxModel(CHAIN, MACRO, shock_target="E", seed=seed, transmission_key=model_key)
+        sim.run(steps)
+        return {n: sim.agents[n].power / (sim.agents[n].initial_power or 1.0) for n in sim.agents}
+
+    # ① 同步更新：期望模型必须对种子完全不敏感（异步更新会让它差出 0.02）
+    deterministic = [ratios("expectation", seed) for seed in (1, 7, 42, 999)]
+    for node in deterministic[0]:
+        seen = {round(run[node], 9) for run in deterministic}
+        assert len(seen) == 1, (node, seen)
+
+    # ② 入场概率加权：期望值要落在经济公式多种子均值附近。
+    # 阈值 8% 取实测（正确实现 4.3pp）与变异（去掉加权后链尾 21.2pp）之间。
+    economic = [ratios("economic", seed) for seed in range(1, 21)]
+    for node in deterministic[0]:
+        mean = sum(run[node] for run in economic) / len(economic)
+        gap = abs(deterministic[0][node] - mean)
+        assert gap < 0.08, (node, deterministic[0][node], mean)
 
 
 def test_compare() -> None:
     outcomes = run_comparison(SAMPLE, MACRO, "TW", 6, 42)
-    assert len(outcomes) == 4
-    assert {outcome.key for outcome in outcomes} == {"fixed", "economic", "sir", "threshold"}
+    assert len(outcomes) == 5
+    assert {outcome.key for outcome in outcomes} == {"fixed", "economic", "expectation", "sir", "threshold"}
     assert all(0 <= outcome.max_damage <= 100 for outcome in outcomes)
     assert all(outcome.depth >= 1 for outcome in outcomes)
 
@@ -328,6 +416,16 @@ def test_backtest() -> None:
     markdown = backtest.format_markdown(report)
     assert "1973" in markdown and "已知框架缺陷" in markdown and "overlap@3" in markdown
     assert "1973" in backtest.format_text(report)
+
+    # 分类表必须覆盖**每一个**已注册模型。这条守卫是为一个真实故障加的：
+    # 短名曾写死在 by_shock_type 里，加进第五个模型后排行榜有它、分类表却没它，
+    # 一个维度被静默漏算而无人察觉。
+    type_rows = report.by_shock_type()
+    registered = [tx.build(key).label.split("（")[0] for key in tx.REGISTRY]
+    for model_key in tx.REGISTRY:
+        label = tx.build(model_key).label.split("（")[0]
+        assert any(label in row for row in type_rows), (model_key, type_rows[0].keys())
+    assert len(registered) == len(set(registered)), registered  # 短名不能撞车
 
 
 def test_kb_and_citations() -> None:
@@ -1492,6 +1590,8 @@ def main() -> None:
         test_metrics,
         test_render_and_context,
         test_transmission_models,
+        test_expectation_determinism,
+        test_expectation_chain,
         test_compare,
         test_gdelt_pipeline,
         test_merge_attributes,
