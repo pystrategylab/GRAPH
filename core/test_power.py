@@ -15,12 +15,22 @@
 天花板（ceiling）   所有模型同一答案且都不对 —— 传导模型救不了，问题在图或权重
 
 只有剩下的才是**有区分**的案例。有效案例数才是 0.76 这个平均数真正的话事人。
+
+2026-11-13 补的第二层：**案例有区分力 ≠ 模型能被排开。**
+上面这一层只筛掉了「测不到模型」的案例，但筛完之后剩下的那 5 个里，逐案例一比
+仍然大量并列——`overlap@3` 只有四档取值，五个模型撞在同一档是常事。
+实测「经济公式 0.76 / 期望值 0.75」：10 个案例里 **7 个完全并列**，剩下 3 个投 2:1，
+双边符号检验 p=1.0。所以均值排名不是结论，只是均值。
+现在榜单按**配对胜负 + 符号检验**分档，同档内一律表述为「无法区分」——
+`separated` 才允许说谁更好。这条判据比「谁分数高」严格得多，代价是当前
+第一档 5 个模型并列（而这正是事实）。
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from typing import Any
+from math import comb
+from typing import Any, Iterable, Sequence
 
 from . import transmission as tx
 
@@ -38,6 +48,127 @@ PASS = 0.66
 #: ρ 极差低于这个值，连续口径也认为分不出来。
 #: 0.10 是经验值：ρ 在 10 个节点上换一个位次大约动 0.1，小于这个量级的差异读不出方向。
 RHO_NOISE = 0.10
+
+#: 配对符号检验的显著性线
+ALPHA = 0.05
+#: 达不到 ALPHA、但方向一致且 p 低于这个值 → 只报「方向一致，未达显著」
+WEAK_ALPHA = 0.20
+#: 朴素基线：不建模的固定概率级联。任何传导模型要先胜过它，才有存在意义。
+BASELINE_KEY = "fixed"
+
+
+def sign_test_p(wins: int, losses: int) -> float:
+    """双边精确符号检验（二项检验，p=0.5）。
+
+    为什么需要它（2026-11-13）：榜单原本按均值排序，于是「经济公式 0.76 / 期望值
+    0.75」被读成模型排序。但 `overlap@3` 只有四档取值，逐案例一比就发现 10 个案例里
+    **7 个两模型完全并列**，剩下 3 个投 2:1。均值差 0.011 全部来自一两个案例的
+    离散跳档，不是稳定优势。
+
+    **并列（ties）不进分母**：两模型给出同一答案时，该案例对「谁更好」没有表态，
+    算成 0.5 票等价于把「没测」当成「打平」，会让 p 虚低。
+
+    双边而非单边：我们事先并不知道哪个模型更好（5 个机制之间没有任何先验排序），
+    单边检验会把 p 砍半，等于偷偷用了「我猜的方向是对的」这条信息。
+    """
+    n = wins + losses
+    if n == 0:
+        return 1.0
+    tail = sum(comb(n, i) for i in range(max(wins, losses), n + 1)) / 2**n
+    return min(1.0, 2.0 * tail)
+
+
+def min_cases_for_significance(alpha: float = ALPHA) -> int:
+    """全胜时需要多少个「表态」案例才能过显著性线。
+
+    这是一个硬门槛，不是经验值：符号检验在 n 次全胜时 p = 2^(1−n)，
+    n=5 → 0.0625，n=6 → 0.0313。所以**少于 6 个表态案例，无论赢多少次都不可能显著**。
+    报告要写这句话，否则「补几个案例就好了」会被误读成补 1–2 个。
+    """
+    n = 1
+    while sign_test_p(n, 0) >= alpha:
+        n += 1
+    return n
+
+
+def duel_verdict(wins: int, losses: int, p: float) -> str:
+    """把一次配对比较判成三档。只有第一档允许说「谁更好」。"""
+    if wins + losses == 0:
+        return "no_signal"
+    if p < ALPHA:
+        return "separated"
+    if p < WEAK_ALPHA:
+        return "directional"
+    return "indistinguishable"
+
+
+def cases_needed(wins: int, losses: int, alpha: float = ALPHA) -> int | None:
+    """还要补几个**同向**案例，这对比较才能过显著性线。
+
+    给的是一个可执行数字，而不是「再多做点案例」。它同时暴露一件容易忽略的事：
+    从 6:1 到显著不是补 1 个，而是补 2 个（7:1 的 p 是 0.070，还差一点；8:1 才是 0.039）。
+    返回 None 表示在当前 α 下加多少同向案例都不够（只发生在 n=0 时）。
+    """
+    if wins + losses == 0:
+        return None
+    for extra in range(0, 80):
+        if wins + extra > losses and sign_test_p(wins + extra, losses) < alpha:
+            return extra
+    return None
+
+
+def label_of_key(report, key: str) -> str:
+    """模型短键 → 展示名。回测报告里两个同名键只取第一次出现的标签。"""
+    for score in report.scores:
+        if score.model_key == key:
+            return score.model_label
+    return key
+
+
+def paired_duel(report, key_a: str, key_b: str, cases: Iterable[str] | None = None) -> dict[str, Any]:
+    """两模型逐案例配对比较：谁在更多案例上重叠更高。
+
+    用配对而不是比均值，是因为均值被**离散跳档**主导：`overlap@3` 只能在
+    0 / 0.33 / 0.67 / 1 之间取值，一个案例翻一档就值 0.033 的均值差——正好等于
+    「经济 vs 期望」的全部差距。配对比较问的是另一个问题：**在同一个案例上，
+    谁赢的次数多**，且这些胜负是否多于抛硬币。
+    """
+    table: dict[tuple[str, str], float] = {}
+    for score in report.scores:
+        if score.overlap is None:
+            continue
+        table[(score.case_key, score.model_key)] = float(score.overlap)
+
+    keys = [case.key for case in report.cases] if cases is None else list(cases)
+    wins = losses = ties = 0
+    detail: list[tuple[str, str]] = []
+    for case_key in keys:
+        left = table.get((case_key, key_a))
+        right = table.get((case_key, key_b))
+        if left is None or right is None:
+            continue
+        if abs(left - right) < 1e-9:
+            ties += 1
+            detail.append((case_key, "tie"))
+        elif left > right:
+            wins += 1
+            detail.append((case_key, "win"))
+        else:
+            losses += 1
+            detail.append((case_key, "loss"))
+    p = sign_test_p(wins, losses)
+    return {
+        "a": key_a,
+        "b": key_b,
+        "wins": wins,
+        "losses": losses,
+        "ties": ties,
+        "decided": wins + losses,
+        "p": p,
+        "verdict": duel_verdict(wins, losses, p),
+        "needed": cases_needed(wins, losses),
+        "detail": detail,
+    }
 
 
 def case_power(report) -> list[dict[str, Any]]:
@@ -158,7 +289,64 @@ def summarise(report) -> dict[str, Any]:
         }
         for key, values in full.items()
     ]
-    board.sort(key=lambda row: (-(row["trimmed"] if row["trimmed"] is not None else -1), row["label"]))
+    board.sort(
+        key=lambda row: (
+            -(row["trimmed"] if row["trimmed"] is not None else -1),
+            -(row["full"] if row["full"] is not None else -1),
+            row["label"],
+        )
+    )
+
+    # ---- 档位：只有「配对显著分开」才允许换档（2026-11-13 新增）----
+    # 原来榜单是按均值排名，于是「0.76 比 0.75 好」成了一个可以被引用的结论。
+    # 但均值差来自离散跳档，逐案例一比就有 7/10 并列。所以名次本身不是结论：
+    # **同一档内的模型必须被表述为「无法区分」**，哪怕均值差 0.01。
+    #
+    # 主体用全 10 案例（票多），另在 effective（有区分力）上复算一遍作稳健性检查。
+    # 两个口径都要写进报告——只报一个就成了「挑一个好看的数」。
+    tier = 0
+    for index, row in enumerate(board):
+        if index:
+            duel = paired_duel(report, board[index - 1]["model_key"], row["model_key"])
+            row["duel_vs_prev"] = duel
+            if duel["verdict"] == "separated":
+                tier += 1
+                # 「均值高但配对输」= 辛普森式反转：名次由均值给出，胜负由配对数给出，
+                # 两者方向相反时按均值报就是错的。这种情况必须显式告警，不能靠读者自己发现。
+                row["inverted"] = duel["wins"] < duel["losses"]
+            else:
+                row["inverted"] = False
+        else:
+            row["duel_vs_prev"] = None
+            row["inverted"] = False
+        row["tier"] = tier
+        row["duel_effective"] = (
+            paired_duel(report, board[0]["model_key"], row["model_key"], sorted(effective))
+            if index
+            else None
+        )
+        # 与朴素基线（`fixed`）的对照必须单列：相邻比较是链式的，而「模型是否胜过
+        # 一个不建模的朴素级联」是唯一有先验意义的比较。它会因为名次相邻关系不同
+        # 而在链上被跳过——实测就跳过了（链上是 SIR vs 基线，不是经济 vs 基线）。
+        row["duel_vs_baseline"] = (
+            None if row["model_key"] == BASELINE_KEY else paired_duel(report, row["model_key"], BASELINE_KEY)
+        )
+
+    lead = [row for row in board if row["tier"] == 0]
+    # 「最接近显著」的那一对：p 最小且方向为正。报告用它给出**可执行的补案例数**，
+    # 否则「再多做点案例」是一句没人能验收的话。
+    candidates = [
+        duel
+        for row in board
+        for duel in (row["duel_vs_prev"], row["duel_vs_baseline"])
+        if duel and duel["wins"] > duel["losses"]
+    ]
+    closest = min(candidates, key=lambda item: item["p"]) if candidates else None
+    inverted = [
+        {"label": row["label"], "below": label_of_key(report, row["duel_vs_prev"]["b"])}
+        for row in board
+        if row["inverted"]
+    ]
     flips = [
         {"key": row["key"], "label": row["label"], "coarse": row["verdict"], "fine": row["verdict_fine"]}
         for row in rows
@@ -174,6 +362,20 @@ def summarise(report) -> dict[str, Any]:
         "effective": sorted(effective),
         "effective_fine": sorted(effective_fine),
         "board": board,
+        "lead": lead,
+        "lead_is_tied": len(lead) > 1,
+        "closest": closest,
+        "inverted": inverted,
+        "min_cases": min_cases_for_significance(),
+        "max_decided": max(
+            (
+                duel["decided"]
+                for row in board
+                for duel in (row["duel_vs_prev"], row["duel_vs_baseline"])
+                if duel
+            ),
+            default=0,
+        ),
         "flips": flips,
         "flat_hit": sorted(flat_hit),
         "counts": dict(Counter(row["verdict"] for row in rows)),
@@ -188,11 +390,34 @@ VERDICT_TEXT = {
     "discriminating": "有区分",
 }
 
+DUEL_TEXT = {
+    "separated": "显著分开",
+    "directional": "同向但未达显著",
+    "indistinguishable": "不可区分",
+    "no_signal": "无可表态案例",
+}
+
 
 def format_markdown(report) -> str:
     rows = case_power(report)
     summary = summarise(report)
     counts = summary["counts"]
+    closest = summary["closest"]
+    if closest and closest["needed"] is not None:
+        a_txt = label_of_key(report, closest["a"])
+        b_txt = label_of_key(report, closest["b"])
+        after_wins = closest["wins"] + closest["needed"]
+        gate = (
+            f"当前最接近显著的一对是「{a_txt} vs {b_txt}」："
+            f"{closest['wins']} 胜 {closest['losses']} 负 {closest['ties']} 平，"
+            f"p={closest['p']:.3f}。要在 α=0.05 上站住，还得补 "
+            f"**{closest['needed']} 个同向案例且不能再输**"
+            f"（{after_wins} 胜 {closest['losses']} 负 → "
+            f"p={sign_test_p(after_wins, closest['losses']):.3f}）。"
+            f"注意 7:1 也还不够（p=0.070），所以不是「补一个」，是「补{closest['needed']}个」。"
+        )
+    else:
+        gate = "当前没有任何配对呈现正向差，谈不上补案例。"
     lines = [
         "## 十二、这些案例到底检验了什么（审计回测本身）",
         "",
@@ -269,21 +494,97 @@ def format_markdown(report) -> str:
         "不管连续指标怎么显示。**离散和连续两个口径必须一起看，任一单独用都会给出反向结论。**"
     )
     lines.append("")
-    lines.append("只看有区分力的案例，排行榜变成：")
+    lines.append("只看有区分力的案例，均值变成：")
     lines.append("")
-    lines.append("| 传导模型 | 全案例均值 | 仅有效案例 | 案例数（全 → 有效） |")
-    lines.append("| --- | --- | --- | --- |")
+    lines.append("| 档位 | 传导模型 | 全案例均值 | 仅有效案例 | 案例数（全 → 有效） |")
+    lines.append("| --- | --- | --- | --- | --- |")
     for row in summary["board"]:
         full = "—" if row["full"] is None else f"{row['full']:.2f}"
         trimmed = "—" if row["trimmed"] is None else f"{row['trimmed']:.2f}"
-        lines.append(f"| {row['label']} | {full} | {trimmed} | {row['n_full']} → {row['n_trimmed']} |")
+        lines.append(
+            f"| {row['tier'] + 1} | {row['label']} | {full} | {trimmed} | "
+            f"{row['n_full']} → {row['n_trimmed']} |"
+        )
     lines.append("")
+    lines.append("**档位相同 = 不许说谁更好。** 这一列不是排版，是判据：见下节。")
+    lines.append("")
+
+    # ---- 配对比较：把「均值排名」换成「逐案例胜负 + 符号检验」 ----
+    lines.append("### 12.1 均值排名站不住：多数案例是并列")
+    lines.append("")
+    lines.append(
+        "`overlap@3` 只有四档取值（0 / 0.33 / 0.67 / 1），一个案例翻一档就值 0.033 的均值差。"
+        "而「榜首」与「次席」的均值差常常小于这个数——也就是说它可能只是**一两个案例的离散跳档**，"
+        "不是稳定优势。所以要比**逐案例配对胜负**，而不是比均值。"
+    )
+    lines.append("")
+    lines.append("| 比较（上一位 vs 下一位） | 胜 | 负 | 平 | 表态数 | 双边 p | 判定 |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+    label_of = {row["model_key"]: row["label"] for row in summary["board"]}
+    for row in summary["board"]:
+        duel = row["duel_vs_prev"]
+        if not duel:
+            continue
+        lines.append(
+            f"| {label_of.get(duel['a'], duel['a'])} vs {label_of.get(duel['b'], duel['b'])} "
+            f"| {duel['wins']} | {duel['losses']} | {duel['ties']} | {duel['decided']} "
+            f"| {duel['p']:.3f} | {DUEL_TEXT[duel['verdict']]} |"
+        )
+    lines.append("")
+    lines.append("**与朴素基线的对照**（唯一有先验意义的比较——一个传导机制若赢不过不建模的固定级联，它的额外复杂度就没有兑现）：")
+    lines.append("")
+    lines.append("| 传导模型 vs 朴素基线 | 胜 | 负 | 平 | 表态数 | 双边 p | 判定 |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+    for row in summary["board"]:
+        duel = row["duel_vs_baseline"]
+        if not duel:
+            continue
+        lines.append(
+            f"| {row['label']} | {duel['wins']} | {duel['losses']} | {duel['ties']} "
+            f"| {duel['decided']} | {duel['p']:.3f} | {DUEL_TEXT[duel['verdict']]} |"
+        )
+    lines.append("")
+    lines.append(
+        "**三条读法，缺一条就会把这张表读反：**\n"
+        "\n"
+        "1. **平局不进分母。** 两模型给出同一答案时，这个案例对「谁更好」没有表态；"
+        "算成 0.5 票等于把「没测到」当成「打平」，会让 p 虚低。所以上表的「表态数」"
+        "远小于 10——那才是真正在投票的案例数。\n"
+        f"2. **数学门槛**：符号检验在 n 次全胜时 p = 2^(1−n)（n=5 → 0.0625、n=6 → 0.0313），"
+        f"所以**少于 {summary['min_cases']} 个表态案例，无论赢多少次都不可能显著**。" + gate + "\n"
+        "3. **未做多重比较校正。** 4 个模型两两比是 6 次检验，按 α=0.05 有约 26% 概率"
+        "至少撞出一次假阳性。所以这个 p 只能用来**否决**「A 优于 B」，不能用来**确立**它。"
+        "要确立，得先固定比较对象（只跟基线比），而不是从榜上挑一对好看的。"
+    )
+    lines.append("")
+    if summary["lead_is_tied"]:
+        lines.append(
+            f"**当前结论：第一档有 {len(summary['lead'])} 个模型并列"
+            f"（{'、'.join(row['label'] for row in summary['lead'])}）。** "
+            "按上面的判据，它们之间**不存在可辩护的优劣**——榜上那个 0.01 的均值差"
+            "不构成结论。任何引用「某模型最优」的表述都必须改成「第一档内不可区分」。"
+        )
+    else:
+        lines.append(
+            f"**当前结论：第一档只有 {summary['lead'][0]['label']}。** "
+            "它与次席的配对比较达到了显著性，可以据此说它更好——"
+            "但要连着 12.1 的「未做多重比较校正」一起读。"
+        )
+    lines.append("")
+    if summary["inverted"]:
+        lines.append(
+            "**⚠ 均值名次与配对胜负相反**："
+            + "、".join(f"「{item['label']}」" for item in summary["inverted"])
+            + " 的均值更高，但逐案例配对是输的。这是辛普森式反转——均值被少数大差距案例拉高。"
+            "遇到这种行，**必须按配对结果读，不能按均值名次读**。"
+        )
+        lines.append("")
     lines.append(
         "**怎么用这张表**：不要因为有效案例少就丢掉整个回测——「全体都对」的案例说明"
         "卡片本身刻画得对，那是有价值的证据。但它证明的是**卡片**，不是模型。"
         "反过来说，「全体都对」也可能是卡片太容易：如果受损排序直接由权重和边的关系类型决定，"
         "五个模型都会得到同一个答案，那这条案例测的是「拓扑读得对不对」。"
-        "所以要说「哪个传导机制更好」，只能看「有区分」那一列；要说「这个系统对不对」，"
+        "所以要说「哪个传导机制更好」，只能看档位是否分开；要说「这个系统对不对」，"
         "看全案例均值。两个问题不能用同一个数字回答。"
     )
     lines.append("")

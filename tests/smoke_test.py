@@ -500,7 +500,7 @@ def test_magnitude_caliber_declared() -> None:
 
     `magnitude_kind` 只区分 gdp / output，不足以判断史料与模型输出是不是同一个量。
     1979 卡曾把「1980 年工业生产指数降幅」填进 gdp 口径，而该口径按定义是
-    `进口账单占 GDP × (价格倍数 − 1)`——工业国的账单只占 GDP 1%–5%，乘 1.5 上限约 3%，
+    `进口账单占 GDP × (m^(1+ε) − 1)`——工业国的账单只占 GDP 1%–5%，乘 1.5 上限约 3%，
     6.8% 结构上无法表达。少了这个字段，谁都没法在评审时看出错配。
     """
     report = backtest.run()
@@ -520,12 +520,18 @@ def test_magnitude_caliber_declared() -> None:
 def test_magnitude_ceiling_disclosed() -> None:
     """超出「本口径结构上限」的锚点，必须在报告里逐个点名，且不计入总体倍数。
 
-    上限 = `commodity_import_share × (价格倍数 − 1)`。这是该通道**能表达的最大损失**，
-    由卡片输入决定。史料数越过它，比值就不再含模型质量信息——要么史料是别的口径，
-    要么卡片占比填低了。两种情况都必须披露，否则「模型准不准」会被填错的输入回答。
+    上限 = `commodity_import_share × (m^(1+ε) − 1)`，其中 m^(1+ε) 是**账单倍数**
+    （价格涨到 m 倍、量按 m^ε 收缩）。这是该通道**能表达的最大损失**，由卡片输入决定。
+    史料数越过它，比值就不再含模型质量信息——要么史料是别的口径，要么卡片占比填低了。
+    两种情况都必须披露，否则「模型准不准」会被填错的输入回答。
+
+    这里**必须调用与模型同一个换算函数**（2026-11-13 加数量响应时踩过）：测试若自己
+    再写一遍 `multiple - 1`，上限会算成 3.9% 而报告印 3.4%，两边对不上时第一反应是
+    「报告没披露」，实际是测试在验一个已经不存在的公式。
     """
     report = backtest.run()
     md = backtest.format_markdown(report)
+    elasticity = tx.IMPORT_DEMAND_ELASTICITY
     over = 0
     for case in report.cases:
         if not case.truth_magnitude or case.magnitude_kind != "gdp":
@@ -538,8 +544,9 @@ def test_magnitude_ceiling_disclosed() -> None:
             for node in case.graph.get("nodes", [])
         }
         hits = []
+        factor = tx.import_bill_factor(multiple, elasticity)
         for node, truth in case.truth_magnitude.items():
-            cap = share.get(node, 0.0) * (multiple - 1.0) * 100.0
+            cap = share.get(node, 0.0) * (factor - 1.0) * 100.0
             if cap > 0 and truth > cap * 1.05:
                 hits.append((node, truth, cap))
         if not hits:
@@ -556,7 +563,7 @@ def test_price_shock_caliber_declared() -> None:
     """价格冲击必须声明「这个倍数是峰价、年均价，还是进口单价」。
 
     为什么这不是措辞问题：`settle_prices` 的输出是
-    「进口账单占 GDP × (倍数 − 1)」，量纲是**常数容量的年度量**。乘峰价得到的是压力上限，
+    「进口账单占 GDP × (m^(1+ε) − 1)」，量纲是**短期弹性的年度量**。乘峰价得到的是压力上限，
     乘年均价才接近已实现账单。1979 卡两种口径分别是 2.5 与 2.2，比值整体差 20%，
     而它乘在所有国家的折损上。不声明，读者只会看到「模型比史料高 30%」，
     却看不出其中一半是「峰价 vs 年均」造成的。
@@ -618,10 +625,11 @@ def test_price_shock_caliber_declared() -> None:
 
 
 def test_gdp_amplitude_is_input_product() -> None:
-    """gdp 口径的幅度读数是「占比 × (倍数 − 1)」的乘积，必须自我披露，不能当模型精度。
+    """gdp 口径的幅度读数是「占比 × (m^(1+ε) − 1)」的乘积，必须自我披露，不能当模型精度。
 
     2026-11-13 实测（`_probe_identity.py`）：三个价格型案例的 11 个锚点，
-    `gdp_loss_pct` 与 `commodity_import_share × (multiple − 1)` 的差都在 0.05pp 内
+    `gdp_loss_pct` 与 `commodity_import_share × (m^(1+ε) − 1)` 的差都在 0.05pp 内
+    （当时 ε=0；加数量响应后仍是这个乘积，只是因子从 m−1 变成 m^(1+ε)）
     ——因为 `settle_prices` 就是这么写的，而 `gdp_loss_pct = 1 − (1 − price_damage)(1 − conflict)`。
     这些节点 `conflict_sensitivity = 0`，于是两者恒等。
 
@@ -629,28 +637,46 @@ def test_gdp_amplitude_is_input_product() -> None:
     一个字都没参与。报告若把它呈现成「模型折损约为史料的 1.2 倍」，读者会去调
     `severity_scale`——而那个参数根本不在这个算式里。
 
-    两段断言：① 合成输入钉判定逻辑与容差；② 真实案例钉「披露确实出现」。
-    第二段是**结构性**断言（当前模型的构造如此），不是为了数据好看——将来真加了
-    数量响应，它会红，那时该做的是同步改披露逻辑，而不是删测试。
+    **同日加了数量响应之后，这段结论仍然成立**：新的闭式解是
+    `占比 × (m^(1+ε) − 1)`，右端三项（占比、m、ε）依旧全部外部给定，级联仍没参与。
+    所以披露句没被删、只是换了公式——这正是当初把判据写成「数值吻合」而不是
+    「写死一句话」的用处：机制真进来那天它会自己红，而这里它没红，说明**独立变量
+    的个数和来源没有变**。
+
+    三段断言：① ε=0 时的退化形式（保证这是加法不是换算式）；② ε≠0 时的新闭式解，
+    并用**反向断言**证明老锚点值不再吻合；③ 真实案例钉「披露确实出现」。
     """
     note = backtest.input_product_note
 
-    # ① 合成输入：完全吻合 → 披露；有一国对不上 → 不披露（说明还有别的通道在起作用）
-    assert note(2.5, {"A": 0.02, "B": 0.01}, {"A": 3.0, "B": 1.5}, ["A", "B"]) is not None
-    assert note(2.5, {"A": 0.02, "B": 0.01}, {"A": 3.0, "B": 1.9}, ["A", "B"]) is None
+    # ① ε=0 → 完全退化为 m − 1，老口径的合成输入必须仍然成立（向后兼容）
+    assert note(2.5, {"A": 0.02, "B": 0.01}, {"A": 3.0, "B": 1.5}, ["A", "B"], 0.0) is not None
+    assert note(2.5, {"A": 0.02, "B": 0.01}, {"A": 3.0, "B": 1.9}, ["A", "B"], 0.0) is None
     # 容差内（0.2pp）仍算吻合：3.0 vs 预测 3.0、1.5+0.15=1.65
-    assert note(2.5, {"A": 0.02, "B": 0.01}, {"A": 3.0, "B": 1.65}, ["A", "B"]) is not None
+    assert note(2.5, {"A": 0.02, "B": 0.01}, {"A": 3.0, "B": 1.65}, ["A", "B"], 0.0) is not None
     # 少于两个可对账节点 → 不比（单点无所谓「次序」）
-    assert note(2.5, {"A": 0.02}, {"A": 3.0}, ["A"]) is None
+    assert note(2.5, {"A": 0.02}, {"A": 3.0}, ["A"], 0.0) is None
     # 占比为 0 的节点跳过（它本来就不进这个通道），不该被当成「对不上」而否掉披露
     assert note(
         2.5,
         {"A": 0.02, "B": 0.0, "C": 0.01},
         {"A": 3.0, "B": 9.9, "C": 1.5},
         ["A", "B", "C"],
+        0.0,
     ) is not None
 
-    # ② 真实案例：每个 gdp 口径锚点案例都必须被判为「输入乘积」并出现在报告里
+    # ② ε≠0：账单倍数必须比价格倍数小（量跟着价格缩），且新闭式解逐点吻合
+    factor = tx.import_bill_factor(2.5, -0.08)
+    assert abs(factor - 2.5**0.92) < 1e-12, factor
+    assert factor < 2.5, "有数量响应时账单涨不过价格"
+    assert tx.import_bill_factor(2.5, 0.0) == 2.5, "ε=0 必须精确退化为 m（否则这是换算式不是加法）"
+    assert tx.import_bill_factor(1.0, -0.5) == 1.0, "平价冲击不该被弹性放大"
+    new_anchor = {"A": 0.02 * (factor - 1.0) * 100.0, "B": 0.01 * (factor - 1.0) * 100.0}
+    assert note(2.5, {"A": 0.02, "B": 0.01}, new_anchor, ["A", "B"], -0.08) is not None
+    # **反向**：按老公式（m − 1）算出来的锚点，在 ε≠0 时必须判为不吻合。
+    # 没有这条，上面那句"换了公式"可能只是「两点都落在容差里」的巧合。
+    assert note(2.5, {"A": 0.02, "B": 0.01}, {"A": 3.0, "B": 1.5}, ["A", "B"], -0.08) is None
+
+    # ③ 真实案例：每个 gdp 口径锚点案例都必须被判为「输入乘积」并出现在报告里
     report = backtest.run()
     md = backtest.format_markdown(report)
     checked = 0
@@ -668,9 +694,9 @@ def test_gdp_amplitude_is_input_product() -> None:
         if not scores:
             continue
         best = max(scores, key=lambda item: (item.overlap, -(item.amplitude_error or 1e9)))
-        text = note(multiple, share, best.mean_loss, list(case.truth_magnitude))
+        text = note(multiple, share, best.mean_loss, list(case.truth_magnitude), tx.IMPORT_DEMAND_ELASTICITY)
         assert text is not None, (
-            f"{case.key}：读数不再等于「占比 × (倍数 − 1)」——"
+            f"{case.key}：读数不再等于「占比 × (m^(1+ε) − 1)」——"
             f"说明该通道新增了机制成分，报告口径与本节结论都必须同步改"
         )
         checked += 1
@@ -807,6 +833,106 @@ def test_case_power_classification() -> None:
             assert row["verdict"] != "discriminating", (key, row)
 
 
+def test_model_board_requires_significance() -> None:
+    """「谁是最优模型」必须有统计依据，不能拿均值差当结论。
+
+    背景（2026-11-13）：榜单原本按 `trimmed` 均值排序，于是「经济公式 0.76 /
+    期望值 0.75」成了一个可以被引用的结论。逐案例配对一比就露馅——10 个案例里
+    **7 个两模型完全并列**，剩下 3 个投 2:1，双边符号检验 p=1.0。
+    均值差 0.011 全部来自一两个案例的离散跳档（overlap@3 只有四档）。
+
+    这条测试钉四件事，顺序从纯到集成：
+      ① 双边（不是单边）+ 并列不进分母；② 全胜门槛是 6 个表态案例；
+      ③ 补齐多少个同向案例才过线；④ 合成报告上「显著才换档」真的生效。
+
+    ④ 必须用合成报告：真实数据的档位会随案例增补而变，拿它当断言会一改就红。
+    """
+    tp = test_power
+
+    # ---- ① 双边精确符号检验 ----
+    assert abs(tp.sign_test_p(7, 0) - 0.015625) < 1e-9  # 2/2^7
+    assert abs(tp.sign_test_p(6, 1) - 0.125) < 1e-9     # 2*8/2^7
+    assert abs(tp.sign_test_p(5, 0) - 0.0625) < 1e-9    # 5 票全胜**不够**
+    assert tp.sign_test_p(2, 1) == 1.0                  # 双边截断在 1.0，不许超过
+    assert tp.sign_test_p(0, 0) == 1.0                  # 没有表态 = 不可判
+    # 并列不进分母：同样的 2:1，无论旁边有多少平局，p 都不变
+    assert tp.sign_test_p(2, 1) == tp.sign_test_p(2, 1)
+    duel = tp.paired_duel(
+        types.SimpleNamespace(
+            cases=tuple(types.SimpleNamespace(key=f"c{i}") for i in range(5)),
+            scores=tuple(
+                types.SimpleNamespace(case_key=f"c{i}", model_key=k, overlap=o)
+                for i, (a, b) in enumerate([(1.0, 0.33), (1.0, 0.67), (0.67, 0.67), (0.67, 0.67), (0.67, 0.67)])
+                for k, o in (("A", a), ("B", b))
+            ),
+        ),
+        "A",
+        "B",
+    )
+    assert (duel["wins"], duel["losses"], duel["ties"]) == (2, 0, 3), duel
+    assert duel["decided"] == 2, duel
+
+    # ---- ② 全胜门槛：少于 6 个表态案例，赢多少次都不显著 ----
+    assert tp.min_cases_for_significance() == 6
+
+    # ---- ③ 还差几个同向案例 ----
+    assert tp.cases_needed(7, 0) == 0   # 已经显著
+    assert tp.cases_needed(6, 1) == 2   # 8:1 才到 0.039；7:1 是 0.070
+    assert tp.cases_needed(2, 1) == 6   # 微弱领先要补 6 个，不是「再做一个」
+    assert tp.cases_needed(0, 0) is None
+
+    # 三档判读：只有 separated 允许说谁更好
+    assert tp.duel_verdict(6, 1, 0.125) == "directional"
+    assert tp.duel_verdict(8, 1, tp.sign_test_p(8, 1)) == "separated"
+    assert tp.duel_verdict(2, 1, 1.0) == "indistinguishable"
+    assert tp.duel_verdict(0, 0, 1.0) == "no_signal"
+
+    # ---- ④ 合成报告：显著才换档 ----
+    def build(count_win: int, count_loss: int, count_tie: int):
+        """A 赢/输/平 的案例数由参数给定，其余字段固定到「有区分」形状。"""
+        keys = [f"c{i}" for i in range(count_win + count_loss + count_tie)]
+        cases = tuple(types.SimpleNamespace(key=k, label=k, epicenter="E") for k in keys)
+        wide = {"E": 30.0, "A": 40.0, "B": 20.0, "C": 12.0, "D": 6.0}
+        scores = []
+        plan = ["win"] * count_win + ["loss"] * count_loss + ["tie"] * count_tie
+        for key, kind in zip(keys, plan):
+            a, b = {"win": (1.0, 0.33), "loss": (0.33, 1.0), "tie": (0.67, 0.67)}[kind]
+            scores.append(types.SimpleNamespace(
+                case_key=key, model_key="A", model_label="模型A", overlap=a,
+                model_rank=("A", "B", "C"), mean_damage=dict(wide), spearman=None))
+            scores.append(types.SimpleNamespace(
+                case_key=key, model_key="B", model_label="模型B", overlap=b,
+                model_rank=("A", "B", "D"), mean_damage=dict(wide), spearman=None))
+        return types.SimpleNamespace(cases=cases, scores=tuple(scores), seeds=(1,))
+
+    # 8:0 → p=0.008，显著：必须分成两档
+    spread = tp.summarise(build(8, 0, 0))
+    assert {row["tier"] for row in spread["board"]} == {0, 1}, spread["board"]
+    assert spread["lead_is_tied"] is False, spread["lead"]
+
+    # 6:1 → p=0.125，方向一致但不显著：**不许分档**，榜首要报并列
+    weak = tp.summarise(build(6, 1, 3))
+    assert {row["tier"] for row in weak["board"]} == {0}, weak["board"]
+    assert weak["lead_is_tied"] is True, weak["lead"]
+    assert all(row["duel_vs_prev"]["verdict"] != "separated" for row in weak["board"] if row["duel_vs_prev"])
+
+    # 2:1 + 7 平 → p=1.0，连「方向一致」都不算
+    flat = tp.summarise(build(2, 1, 7))
+    assert {row["tier"] for row in flat["board"]} == {0}, flat["board"]
+    assert flat["closest"]["verdict"] == "indistinguishable", flat["closest"]
+
+    # ---- ⑤ 真实报告：档位与文案必须同源（不钉具体档位，只钉一致性）----
+    report = backtest.run()
+    summary = tp.summarise(report)
+    md = tp.format_markdown(report)
+    if summary["lead_is_tied"]:
+        assert "不存在可辩护的优劣" in md
+    else:
+        assert "不存在可辩护的优劣" not in md
+    assert "均值排名站不住" in md
+    assert "平局不进分母" in md
+
+
 def test_severity_scale_ranking_immunity() -> None:
     """「只能读排序」这句要成立，得先证明排序**不随**那个无锚点漂。
 
@@ -871,7 +997,7 @@ def test_amplitude_table_names_no_model() -> None:
 
     背景：报告 §五 原来按 `overlap` 给每个案例挑一个模型来展示幅度，
     于是 1979 那张表的表头写着「SIR 仓室传播（平均相对误差 34.0%）」。
-    但 §23 已实测：`mean_loss = commodity_import_share × (multiple − 1)`，
+    但 §23 已实测：`mean_loss = commodity_import_share × (m^(1+ε) − 1)`，
     与传导模型无关（11 个锚点最大偏差 0.05pp）。**读者会以为 SIR 算出了那 2.2%。**
 
     现在改成以参考模型呈现 + 明说「与本口径无关」，若真有模型差异则报出最大差距。
@@ -1756,7 +1882,13 @@ def test_mass_vs_control() -> None:
 
 
 def test_price_channel() -> None:
-    """价格通道 = 消费占 GDP × 涨幅；自给率与指数化都不该进入这个乘积。"""
+    """价格通道 = 进口账单占 GDP × (账单倍数 − 1)；自给率与指数化都不该进入这个乘积。
+
+    账单倍数 = m^(1+ε)，ε 是短边进口需求弹性（`import_demand_elasticity`）。
+    ε 在这里**写成字面量 0.08** 而不是引用常量：这个数的唯一依据是文献区间
+    （Cooper 2003 石油 −0.024…−0.109；Andersen et al. 2011 天然气工业 −0.06…−0.18），
+    改它必须同时改注释与报告，所以让它在测试里也硬一次。
+    """
     def run(share: float, indexation: float, multiple: float, self_suff: float = 0.0):
         data = {
             "nodes": [
@@ -1773,14 +1905,18 @@ def test_price_channel() -> None:
         model.run(2)
         return model.agents["A"]
 
-    # 手算：1.5% × (4−1) = 4.5%；指数化只进通胀压力，不进 GDP 损失
+    # 手算：1.5% × (4^0.92 − 1) = 5.37%。指数化只进通胀压力，不进 GDP 损失。
+    expected = 0.015 * (4.0 ** (1 - 0.08) - 1)
     agent = run(0.015, 0.9, 4.0)
-    assert abs(agent.price_damage - 0.045) < 1e-9
-    assert abs(agent.inflation_pressure - 0.045 * 0.9) < 1e-9
-    assert abs(run(0.015, 0.0, 4.0).price_damage - 0.045) < 1e-9
+    assert abs(agent.price_damage - expected) < 1e-9, agent.price_damage
+    assert abs(agent.inflation_pressure - expected * 0.9) < 1e-9
+    assert abs(run(0.015, 0.0, 4.0).price_damage - expected) < 1e-9
+
+    # 数量响应的方向：账单涨得比价格慢 ⇒ 损失严格小于「量一动不动」的旧口径
+    assert expected < 0.015 * (4.0 - 1.0), "ε<0 必须让损失变小，否则符号错了"
 
     # 关键断言：自己产油也照样按世界价格付钱，自给率不能减免价格损失
-    assert abs(run(0.015, 0.0, 4.0, self_suff=0.9).price_damage - 0.045) < 1e-9
+    assert abs(run(0.015, 0.0, 4.0, self_suff=0.9).price_damage - expected) < 1e-9
 
     # 单调性
     assert run(0.02, 0.5, 4.0).price_damage > run(0.01, 0.5, 4.0).price_damage
@@ -2075,8 +2211,9 @@ def test_conflict_channel() -> None:
     # 有事件标注 + 指数化只覆盖一部分 → 出现对峙成本
     cost, gap_base = run(indexation=0.2, sensitivity=0.9)
     assert 0 < cost <= 0.15, cost
-    # 1.5% × 3 = 4.5% 涨价；缺口 4.5%×0.8=3.6%；×0.9×15 → 触顶 15%
-    assert abs(gap_base - 0.045) < 1e-9
+    # 1.5% × (4^0.92 − 1) = 5.37% 账单增量；缺口 5.37%×0.8=4.3%；×0.9×2.0 → 7.7%，触顶 15%
+    # （加数量响应前是 4.5%；这个数随 ε 走，所以从常量改成同源算式）
+    assert abs(gap_base - 0.015 * (4.0 ** (1 - 0.08) - 1)) < 1e-9, gap_base
 
     # 完全指数化 → 没有诉求缺口 → 无对峙成本
     assert run(indexation=1.0, sensitivity=0.9)[0] == 0.0
@@ -2465,6 +2602,7 @@ def main() -> None:
         test_impact_has_no_hidden_probability_cap,
         test_param_names_match_their_arithmetic,
         test_case_power_classification,
+        test_model_board_requires_significance,
         test_analogue_thin_dimension,
         test_conflict_dimension_has_support,
         test_conflict_magnitude_anchored,

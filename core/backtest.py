@@ -189,6 +189,13 @@ class BacktestReport:
         return rows
 
     def best_model(self) -> dict[str, Any] | None:
+        """均值 overlap@3 最高的模型。
+
+        **名字里的「best」只是排序，不是结论。** §12.1 的配对检验显示：10 个案例里
+        有 7 个模型间完全并列、其余投 2:1，双边符号检验 p=1.0 —— 第一档内的均值差
+        不构成可辩护的优劣。所以引用这个结果时必须写成「均值第一的模型」，
+        不能写成「最优模型」，并且要说明换同档另一个模型数字会变。
+        """
         rows = self.by_model()
         return rows[0] if rows else None
 
@@ -233,16 +240,23 @@ class BacktestReport:
         # 措辞必须收窄：这 3 个案例对得上的是**价格通道**（settle_prices 的贸易条件损失），
         # 它们根本不经过 assess 里的 severity_scale。写成「可对账幅度」会被读成
         # 「整条传导链的幅度都标定过了」——而第三节已证明那个斜率没有任何锚点。
+        #
+        # 公式写符号不写数：三张价格卡的 multiple 分别是 4.0 / 2.5 / 3.0，写死其中任何一个
+        # 都会让另外两张读起来像反例；ε 也直接抽自模型，改了它这句话自动跟着变。
+        elasticity = float(getattr(tx.build(tx.DEFAULT_KEY), "import_demand_elasticity", 0.0) or 0.0)
         magnitude_note = (
             f"其中 {len(price_cases)} 个价格型案例的**价格通道**幅度可与史料对账，"
-            f"但那个数是 `进口占比 × (价格倍数 − 1)` 的乘积——**全部来自卡片输入，"
+            f"但那个数是 `进口占比 × (m^(1+ε) − 1)` 的乘积（ε={elasticity:g} 是按文献固定的"
+            f"短边进口需求弹性，不是从这些锚点反推的）——**右端三项全部外部给定，"
             f"级联不参与**，因此既不为级联折损提供标定，也不是传导精度；其余案例只判方向"
             if price_cases
             else ""
         )
         if best["平均 overlap@3"] >= PASS_THRESHOLD:
+            power = None
             try:
-                effective = len(test_power.summarise(self)["effective"])
+                power = test_power.summarise(self)
+                effective = len(power["effective"])
             except Exception:  # 结论句不该因为元审计失败而崩掉整页
                 effective = None
             scope_note = (
@@ -251,9 +265,25 @@ class BacktestReport:
                 if effective is not None
                 else ""
             )
+            # 「均值第一」不等于「最优」：§12.1 的配对检验是第一档并列的直接证据。
+            # 摘要句在这里就必须收口，否则读者只会记住「经济公式 0.76，领先」。
+            tie_note = ""
+            if power and power["lead_is_tied"]:
+                closest = power["closest"]
+                tie_note = (
+                    f"**这个名次不构成「最优」**：第一档 {len(power['lead'])} 个模型并列"
+                    + (
+                        f"，最接近显著的一对也只有 {closest['wins']} 胜 {closest['losses']} 负"
+                        f"（双边 p={closest['p']:.3f}）"
+                        if closest
+                        else ""
+                    )
+                    + "，见 12.1。"
+                )
             return (
-                f"定位：价格冲击沙盘。{best['传导模型']} 在 {best['案例数']} 个历史案例上平均 overlap@3 = "
-                f"{best['平均 overlap@3']}，方向性可用{benefit_note}；{magnitude_note}。"
+                f"定位：价格冲击沙盘。均值第一的模型（{best['传导模型']}）在 {best['案例数']} 个历史案例上平均 "
+                f"overlap@3 = {best['平均 overlap@3']}，方向性可用{benefit_note}；{magnitude_note}。"
+                f"{tie_note}"
                 f"{scope_note}"
                 f"震中已支持「先亏、后赚、再回落、再扩大」四段，"
                 f"收入与成本已分离（固定成本占比放大亏损），仍缺折价出口与替代产能建设这类具体成本项。"
@@ -577,7 +607,7 @@ def amplitude_dispersion_note(ratios: list[float]) -> str | None:
 def model_agreement(scores, node_ids) -> tuple[bool, float]:
     """各传导模型在这些节点上的 gdp 口径读数是否一致，以及最大差距（pp）。
 
-    为什么需要：`mean_loss` 在 gdp 口径下等于 `commodity_import_share × (multiple − 1)`
+    为什么需要：`mean_loss` 在 gdp 口径下等于 `commodity_import_share × (m^(1+ε) − 1)`
     （§23 实测 11 个锚点，最大偏差 0.05pp）——**它不含任何传导机制**，所以五个模型必然
     给出同一个数。此时报告若还写「模型：SIR 仓室传播」，等于谎称是 SIR 算出来的。
 
@@ -609,20 +639,26 @@ def input_product_note(
     import_share: dict[str, float],
     anchor: dict[str, float],
     node_ids,
+    elasticity: float | None = None,
 ) -> str | None:
     """判断该案例的 gdp 口径读数是不是「完全由卡片输入决定」，是则给出披露句。
 
     背景（2026-11-13 实测）：`settle_prices` 写的是
-    ``price_damage = commodity_import_share × (multiple − 1)``，右端两项都是卡片输入，
-    `multiple` 还是全局一个数。于是这个口径下**国别次序完全由占比决定**，级联、
-    替代、分配机制一个字都没参与。若报告把这一列当成「模型精度」，就是把输入
-    自洽性读成了传导质量。
+    ``price_damage = commodity_import_share × (m^(1+ε) − 1)``，右端三项都是外部给定
+    （占比与 m 来自卡片、ε 来自文献），`m` 还是全局一个数。于是这个口径下
+    **国别次序完全由占比决定**，级联、替代、分配机制一个字都没参与。
+    若报告把这一列当成「模型精度」，就是把输入自洽性读成了传导质量。
 
-    为什么用「数值吻合」判而不是直接写死一句话：将来若给这个通道加上数量响应或
-    第二通道，吻合会失效，披露句自动消失，结论措辞随之退回中性——**不用记得来改**。
+    为什么用「数值吻合」判而不是直接写死一句话：判据不是「有没有数量响应」这个措辞，
+    而是「模型读数是否恰好等于这组输入的乘积」。**2026-11-13 加数量响应时它没有失效**
+    ——因为新增的 ε 也是外部给定的常数，不是机制——它只是跟着换了闭式解。
+    真到某天这条通道开始读级联/替代的结果，吻合才会失效，披露句自动消失。
 
     容差 0.2pp：`gdp_loss_pct` 在报告里是保留一位小数，逐节点舍入误差最大 0.1pp。
     """
+    if elasticity is None:
+        elasticity = tx.IMPORT_DEMAND_ELASTICITY
+    factor = tx.import_bill_factor(multiple, elasticity)
     checked = 0
     for node_id in node_ids:
         share = import_share.get(node_id, 0.0)
@@ -630,19 +666,24 @@ def input_product_note(
         if share <= 0 or value <= 0:
             continue
         checked += 1
-        if abs(value - share * (multiple - 1.0) * 100.0) > 0.2:
+        if abs(value - share * (factor - 1.0) * 100.0) > 0.2:
             return None
     if checked < 2:
         return None
     return (
         f"> **本案例的模型读数完全由卡片输入决定**：`损失 = commodity_import_share × "
-        f"(multiple − 1)`，逐节点吻合（误差 ≤0.2pp）——级联、替代、分配机制都没有参与。"
+        f"(m^(1+ε) − 1)`，其中 `m = {multiple:g}`、`ε = {elasticity:g}` 都是外部给定，"
+        f"逐节点吻合（误差 ≤0.2pp）——级联、替代、分配机制都没有参与。"
         f"所以这一列检验的是**「占比 × 倍数」这组输入与史料是否自洽**，"
         f"不是传导模型的精度。本库排序那一栏（overlap / ρ）才经过级联。"
     )
 
 
 def format_markdown(report: BacktestReport) -> str:
+    # 延迟导入以避免模块级循环依赖；必须放在函数最前面——§二 的档位列与 12.1 都要用它，
+    # 曾把导入留在函数后半段，结果 §二 一执行就 NameError（位置错了比没导入更难查）。
+    from . import test_power
+
     lines: list[str] = ["# GRAPH 传导机制历史回测报告", ""]
     lines.append(
         f"基准案例 {len(report.cases)} 个，随机种子 {', '.join(str(seed) for seed in report.seeds)}，"
@@ -659,14 +700,21 @@ def format_markdown(report: BacktestReport) -> str:
     lines.append(report.verdict())
     lines.append("")
 
-    lines.append("## 二、模型排行榜")
+    lines.append("## 二、模型档位（同档内不可区分）")
     lines.append("")
-    lines.append("| 传导模型 | 平均 overlap@3 | 平均 ρ | 通过案例 | 案例数 |")
-    lines.append("| --- | --- | --- | --- | --- |")
+    lines.append(
+        "档位由**逐案例配对胜负 + 双边精确符号检验**决定（见 12.1），不是均值排名次："
+        "只有 `separated`（p < 0.05）才换档，同档内一律表述为「不可区分」。"
+    )
+    lines.append("")
+    power = test_power.summarise(report)
+    tier_of = {row["label"]: row["tier"] + 1 for row in power["board"]}
+    lines.append("| 档 | 传导模型 | 平均 overlap@3 | 平均 ρ | 通过案例 | 案例数 |")
+    lines.append("| --- | --- | --- | --- | --- | --- |")
     for row in report.by_model():
         rho = "—" if row["平均 ρ"] is None else f"{row['平均 ρ']:.2f}"
         lines.append(
-            f"| {row['传导模型']} | {row['平均 overlap@3']:.2f} | {rho} | "
+            f"| {tier_of.get(row['传导模型'], 1)} | {row['传导模型']} | {row['平均 overlap@3']:.2f} | {rho} | "
             f"{row['通过案例']} | {row['案例数']} |"
         )
     lines.append("")
@@ -681,8 +729,9 @@ def format_markdown(report: BacktestReport) -> str:
     lines.append(
         "节点级损害与「经济公式跑 40 个种子的均值」平均差 **0.2–1.3 个百分点**（最大 4.1，"
         "出现在一个双峰节点上），所以两者的分歧在**排序的临界位**上，不在强弱判断上。"
-        "排行榜上它领先 1 个案例**不构成「更好」**：经济公式在同一案例上的区间就是 0.67–1.00，"
-        "换一批种子分数就会动；期望值模型的价值恰恰是那个分数不会动。"
+        "上表里它们落在**同一档**——均值差 0.01 换一批种子就会翻（经济公式在同一案例上的区间"
+        "就是 0.67–1.00），这正是不许按均值排名次的原因（见 12.1）。"
+        "期望值模型的价值不在分数更高，而在**那个分数不会动**。"
     )
     lines.append("")
     sat_by_case: dict[str, set[str]] = {}
@@ -835,7 +884,7 @@ def format_markdown(report: BacktestReport) -> str:
             if not scores:
                 continue
             # **不取「本案例最优模型」**（2026-11-13 改）。§23 已证明 gdp 口径的读数是
-            # `占比 × (倍数 − 1)`，与传导模型无关；按 overlap 选模型只会让表头写着
+            # `占比 × (m^(1+ε) − 1)`，与传导模型无关；按 overlap 选模型只会让表头写着
             # 「SIR 仓室传播」而数字其实是任何模型都会给出的同一个乘积——读者会以为
             # SIR 算出了那 2.2%。这里统一以参考模型为准，并逐一核对五个模型是否真的相同：
             # 相同就明说「与本口径无关」，不同就报出最大差距（那才是模型差异）。
@@ -877,12 +926,18 @@ def format_markdown(report: BacktestReport) -> str:
                     + (f"；{model_note}" if model_note else "")
                 )
             lines.append("")
-            # 结构上限：gdp 口径按定义是 `进口账单占 GDP × (价格倍数 − 1)`，也就是说
-            # **这个口径能表达的最大损失由卡片自己的 commodity_import_share 决定**。
+            # 结构上限：gdp 口径按定义是 `进口账单占 GDP × (m^(1+ε) − 1)`，
+            # 也就是说**这个口径能表达的最大损失由卡片自己的 commodity_import_share 决定**。
             # 史料数一旦越过它，比值就不再含模型质量信息——要么史料是别的口径，
             # 要么卡片的进口占比填低了。两者都必须明写，不能靠比值"看起来还行"糊过去。
+            #
+            # 上限与模型必须走**同一个换算函数**（`tx.import_bill_factor`）。各写一遍时，
+            # 一旦给通道加了数量响应而上限没加，上限就会虚高、越界被漏报——而且报告
+            # 不会报错，只会少一行字。
             shock = case.graph.get("price_shock") or {}
             multiple = float(shock.get("multiple") or 0.0)
+            elasticity = float(getattr(tx.build(tx.DEFAULT_KEY), "import_demand_elasticity", 0.0) or 0.0)
+            bill_factor = tx.import_bill_factor(multiple, elasticity)
             share_caliber = str(shock.get("share_caliber") or "")
             caliber_text = card_store.SHARE_CALIBERS.get(share_caliber, "")
             import_share = {
@@ -896,7 +951,7 @@ def format_markdown(report: BacktestReport) -> str:
                 share = import_share.get(node_id, 0.0)
                 if share <= 0:
                     return None
-                return share * (multiple - 1.0) * 100.0
+                return share * (bill_factor - 1.0) * 100.0
 
             if share_caliber == "unstated_estimate":
                 # 「未声明口径的估计值」直接套进「算的是…」句式会读成一句废话，
@@ -910,7 +965,8 @@ def format_markdown(report: BacktestReport) -> str:
             elif caliber_text:
                 lines.append(
                     f"占比口径：`commodity_import_share` 算的是「{caliber_text}」；"
-                    "本口径上限 = 占比 ×（价格倍数 − 1）。口径不同的案例之间，上限不可直接比较。"
+                    "本口径上限 = 占比 ×（账单倍数 − 1），账单倍数 = m^(1+ε)。"
+                    "口径不同的案例之间，上限不可直接比较。"
                 )
                 lines.append("")
             lines.append("| 实体 | 模型% | 史料% | 倍数 | 本口径上限% |")
@@ -949,10 +1005,10 @@ def format_markdown(report: BacktestReport) -> str:
             if note:
                 lines.append(note)
                 lines.append("")
-            # 「输入乘积」披露：gdp 口径下模型读数就是 share × (m−1)，级联没参与。
-            # 判据用数值吻合而不是写死一句话——将来加数量响应或第二通道，它会自动消失。
+            # 「输入乘积」披露：gdp 口径下模型读数就是 share × (m^(1+ε)−1)，级联没参与。
+            # 判据用数值吻合而不是写死一句话——判据换的只是闭式解，不是「有没有加机制」。
             product = input_product_note(
-                multiple, import_share, anchor, list(case.truth_magnitude)
+                multiple, import_share, anchor, list(case.truth_magnitude), elasticity
             )
             if product:
                 product_only += 1
@@ -983,7 +1039,7 @@ def format_markdown(report: BacktestReport) -> str:
             ratio = median(basis_pool)
             all_product = bool(contributing) and product_only == contributing
             if all_product:
-                # 这个池子里每个读数都是 `占比 × (倍数 − 1)`，没有模型成分。
+                # 这个池子里每个读数都是 `占比 × (m^(1+ε) − 1)`，没有模型成分。
                 # 再套「偏高/同量级/可报数」这类模型精度的话术就是自欺——
                 # 只能描述输入与史料的偏差，并明说该去动哪一项。
                 tone = "它衡量的是**输入偏差**，不是模型对幅度的拟合能力（原因见下）。"
@@ -1002,7 +1058,7 @@ def format_markdown(report: BacktestReport) -> str:
                 lines.append("")
                 lines.append(
                     f"> **但这个中位数不是传导精度。** 上面 {contributing} 个案例的读数"
-                    "全部由卡片输入决定（`占比 × (倍数 − 1)`，见各案例的披露句），"
+                    "全部由外部给定输入决定（`占比 × (m^(1+ε) − 1)`，见各案例的披露句），"
                     "级联与分配机制在 gdp 口径里没有参与。它衡量的是"
                     "**「卡片占比 × 价格倍数」这组输入与史料差多少**——"
                     "真去按这个倍数调 `severity_scale`，调的是一个不进这个算式的参数。"
@@ -1025,7 +1081,7 @@ def format_markdown(report: BacktestReport) -> str:
     ]
     if len(cross) > 1:
         lines.append("")
-        lines.append("**跨案例汇总**（每个数是该案例内部的节点中位数，不是节点级读数）：")
+        lines.append("**跨案例汇总**（以「均值第一」的模型为样本——§12.1 已证它与其余模型不可区分，换同档另一个模型数字会变）：")
         lines.append("")
         lines.append("| 案例 | 史料数实际测的是 | 案例节点中位数（含超上限锚点） |")
         lines.append("| --- | --- | --- |")
@@ -1054,6 +1110,9 @@ def format_markdown(report: BacktestReport) -> str:
         lines.append(
             "只统计史实给出了受益方的案例。收益有两条通道：**份额转移**（替代边）与**稀缺租金**"
             "（替代边 rent + 震中延迟获益），因此产油国这类只涨价、不抢单的受益方也能被表达。"
+            f"\n\n> 下表以「均值第一」的模型为样本（{benefit_rows[0]['传导模型']}）。"
+            "§12.1 已证第一档内不可区分，**换同档另一个模型，本表数字会变**——"
+            "所以这些命中率是「某个模型能做到什么」，不是「最好的模型能做到什么」。"
         )
         lines.append("")
         lines.append("| 案例 | 命中率 | 模型判定受益方 |")
@@ -1261,8 +1320,6 @@ def format_markdown(report: BacktestReport) -> str:
             lines.append("")
         lines.append("情景卡的口径说明直接取自卡片 `notes`，改卡片即改报告，不存在两处不同步。")
         lines.append("")
-    from . import test_power  # 延迟导入，避免循环依赖
-
     lines.append(test_power.format_markdown(report))
     lines.append("## 十三、复现方式")
     lines.append("")

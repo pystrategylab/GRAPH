@@ -23,6 +23,7 @@ from . import glossary
 from . import llm
 from . import manual as manual_kb
 from . import backtest, gdelt, state
+from . import test_power
 from . import transmission as tx
 from . import cards as card_store
 from .kb import DEFAULT_DOCS_DIR, DEFAULT_PATH, Hit, KnowledgeBase
@@ -819,7 +820,28 @@ def _render_backtest() -> None:
         if isinstance(report, backtest.BacktestReport):
             _table(report.rows())
             st.markdown("**模型排行**")
-            _table(report.by_model())
+            # 档位必须跟着榜单一起出现：只给均值，读者一定会读成「第一比第二好」。
+            # 判据是逐案例配对 + 精确符号检验（见报告 §12.1），同一档内不许排优劣。
+            power = test_power.summarise(report)
+            tier_of = {row["label"]: row["tier"] + 1 for row in power["board"]}
+            _table([{"档位": tier_of.get(row["传导模型"], 1), **row} for row in report.by_model()])
+            if power["lead_is_tied"]:
+                lead = power["lead"]
+                closest = power["closest"]
+                detail = ""
+                if closest and closest["needed"] is not None:
+                    detail = (
+                        f" 最接近显著的一对是 {closest['wins']} 胜 {closest['losses']} 负 "
+                        f"{closest['ties']} 平（p={closest['p']:.3f}），"
+                        f"还差 {closest['needed']} 个同向案例才够 α=0.05。"
+                    )
+                st.warning(
+                    f"**第一档有 {len(lead)} 个模型并列"
+                    f"（{lead[0]['trimmed']:.2f} vs {lead[-1]['trimmed']:.2f}），"
+                    f"这个均值差不构成排序。**{detail}"
+                    "判据是逐案例配对胜负 + 双边精确符号检验：两模型给出同一答案的案例"
+                    "不投票，剩余票数才是真正的样本量。详见回测报告 §12.1。"
+                )
             st.caption(report.verdict())
 
 
