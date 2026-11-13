@@ -933,6 +933,67 @@ def test_model_board_requires_significance() -> None:
     assert "平局不进分母" in md
 
 
+def test_duel_excludes_non_discriminating_cases() -> None:
+    """配对检验的分母只能装「有区分力」的案例。
+
+    背景（2026-11-13）：档位、与基线的对照、以及「还要补几个案例」原本都用全部
+    10 个案例。于是无效案例也在投票——实测「经济 vs 基线」全案例 7 胜 1 负
+    （p=0.070，结论是「补 1 个」），只算 5 个有区分力的案例则是 4 胜 0 负 1 平
+    （p=0.125，要补 2 个）。多出来的 3 个胜场里两个来自「所有模型同答案」、
+    一个来自「损害极差 4.1pp」。那不是模型赢了，是舍入噪声抽到了这一边。
+
+    这和「平局不进分母」是同一类错误，只是更隐蔽：平局至少还承认没表态，
+    而一个 flat 案例会**明确地投一票**，看起来比平局更有信息量。
+
+    合成输入钉机制：5 个案例里 3 个有区分力、2 个是 flat（损害极差 0.5pp），
+    全部 5 个都让 A 赢。断言有效口径只数到 3 票。
+    """
+    tp = test_power
+    plan = ["win", "win", "win", "dead", "dead"]
+    keys = [f"c{i}" for i in range(len(plan))]
+    cases = tuple(types.SimpleNamespace(key=k, label=k, epicenter="E") for k in keys)
+    # 极差 34pp ⇒ 有区分力；极差 0.5pp ⇒ flat（< FLAT_GAP=5）
+    wide = {"E": 30.0, "A": 40.0, "B": 20.0, "C": 12.0, "D": 6.0}
+    narrow = {"E": 30.0, "A": 30.5, "B": 30.2, "C": 30.1, "D": 30.0}
+
+    scores = []
+    for key, kind in zip(keys, plan):
+        # 两种案例都是 A 赢 B——差别只在「这个案例有没有能力区分」
+        damage = narrow if kind == "dead" else wide
+        scores.append(
+            types.SimpleNamespace(
+                case_key=key, model_key="economic", model_label="经济", overlap=1.0,
+                model_rank=("A", "B", "C"), mean_damage=dict(damage), spearman=0.9,
+            )
+        )
+        scores.append(
+            types.SimpleNamespace(
+                case_key=key, model_key="fixed", model_label="基线", overlap=0.33,
+                model_rank=("A", "B", "D"), mean_damage=dict(narrow), spearman=0.5,
+            )
+        )
+    report = types.SimpleNamespace(cases=cases, scores=tuple(scores), seeds=(1,))
+
+    summary = tp.summarise(report)
+    assert len(summary["effective"]) == 3, summary["effective"]
+    row = next(item for item in summary["board"] if item["model_key"] == "economic")
+
+    # 有效口径：3 票；全案例口径：5 票（多出来的正是两个 flat 案例）
+    assert row["duel_vs_baseline"]["wins"] == 3, row["duel_vs_baseline"]
+    assert row["duel_vs_baseline_all"]["wins"] == 5, row["duel_vs_baseline_all"]
+    assert row["duel_vs_baseline"]["decided"] < row["duel_vs_baseline_all"]["decided"]
+    assert row["duel_vs_baseline"]["p"] > row["duel_vs_baseline_all"]["p"]
+
+    # 判定必须用有效口径：3:0 的 p=0.25，不能因为「5:0」就报成接近显著
+    assert row["duel_vs_baseline"]["verdict"] != "separated"
+    assert row["duel_vs_baseline"]["verdict"] != "directional"
+
+    # 文案里必须出现两个口径，不能只报好看的那个
+    md = tp.format_markdown(report)
+    assert "只统计有区分力的" in md
+    assert "全案例" in md
+
+
 def test_substitution_reach_counts_only_victims() -> None:
     """替代边只传收益 ⇒ 只有**承接方在真值里**时才可能改变排序。
 
@@ -2783,6 +2844,7 @@ def main() -> None:
         test_ai_verdict_guards,
         test_price_shock_share_caliber_declared,
         test_aggregation_is_order_independent,
+        test_duel_excludes_non_discriminating_cases,
     ):
         test()
         print(f"[ok] {test.__name__}")

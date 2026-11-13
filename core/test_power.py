@@ -352,11 +352,22 @@ def summarise(report) -> dict[str, Any]:
     #
     # 主体用全 10 案例（票多），另在 effective（有区分力）上复算一遍作稳健性检查。
     # 两个口径都要写进报告——只报一个就成了「挑一个好看的数」。
+    #
+    # **2026-11-13 修正：档位、与基线的对照、以及「还要补几个案例」，一律改用
+    # 有效案例（`effective`）。** 原来这三处用全部 10 个案例，于是无效案例也在投票：
+    # 实测「经济 vs 基线」全案例 7 胜 1 负（p=0.070，建议补 1 个），
+    # 只算 5 个有区分力的案例则是 4 胜 0 负 1 平（p=0.125，要补 2 个）。
+    # 多出来的 3 个胜场里，2 个来自「所有模型同答案」（consensus/blocked）、
+    # 1 个来自「损害极差 4.1pp」（flat）——那不是模型赢了，是舍入噪声抽到了这边。
+    # 这和「把平局算成半票」是同一类错误，只是更隐蔽：平局至少还承认没表态。
+    effective_keys = sorted(effective)
     tier = 0
     for index, row in enumerate(board):
         if index:
-            duel = paired_duel(report, board[index - 1]["model_key"], row["model_key"])
+            duel = paired_duel(report, board[index - 1]["model_key"], row["model_key"], effective_keys)
             row["duel_vs_prev"] = duel
+            # 全案例口径只作披露，不参与任何判定（票多但含噪声）
+            row["duel_vs_prev_all"] = paired_duel(report, board[index - 1]["model_key"], row["model_key"])
             if duel["verdict"] == "separated":
                 tier += 1
                 # 「均值高但配对输」= 辛普森式反转：名次由均值给出，胜负由配对数给出，
@@ -366,10 +377,11 @@ def summarise(report) -> dict[str, Any]:
                 row["inverted"] = False
         else:
             row["duel_vs_prev"] = None
+            row["duel_vs_prev_all"] = None
             row["inverted"] = False
         row["tier"] = tier
         row["duel_effective"] = (
-            paired_duel(report, board[0]["model_key"], row["model_key"], sorted(effective))
+            paired_duel(report, board[0]["model_key"], row["model_key"], effective_keys)
             if index
             else None
         )
@@ -377,7 +389,12 @@ def summarise(report) -> dict[str, Any]:
         # 一个不建模的朴素级联」是唯一有先验意义的比较。它会因为名次相邻关系不同
         # 而在链上被跳过——实测就跳过了（链上是 SIR vs 基线，不是经济 vs 基线）。
         row["duel_vs_baseline"] = (
-            None if row["model_key"] == BASELINE_KEY else paired_duel(report, row["model_key"], BASELINE_KEY)
+            None if row["model_key"] == BASELINE_KEY
+            else paired_duel(report, row["model_key"], BASELINE_KEY, effective_keys)
+        )
+        row["duel_vs_baseline_all"] = (
+            None if row["model_key"] == BASELINE_KEY
+            else paired_duel(report, row["model_key"], BASELINE_KEY)
         )
 
     lead = [row for row in board if row["tier"] == 0]
@@ -469,7 +486,8 @@ def format_markdown(report) -> str:
             f"**{closest['needed']} 个同向案例且不能再输**"
             f"（{after_wins} 胜 {closest['losses']} 负 → "
             f"p={sign_test_p(after_wins, closest['losses']):.3f}）。"
-            f"注意 7:1 也还不够（p=0.070），所以不是「补一个」，是「补{closest['needed']}个」。"
+            f"这个数字只在**有区分力的案例**上算——无效案例给出的胜负是舍入噪声，"
+            f"把它们放进分母会把「还需补 {closest['needed']} 个」压成「补 1 个」。"
         )
     else:
         gate = "当前没有任何配对呈现正向差，谈不上补案例。"
@@ -611,30 +629,43 @@ def format_markdown(report) -> str:
         "不是稳定优势。所以要比**逐案例配对胜负**，而不是比均值。"
     )
     lines.append("")
-    lines.append("| 比较（上一位 vs 下一位） | 胜 | 负 | 平 | 表态数 | 双边 p | 判定 |")
+    lines.append("")
+    lines.append(
+        f"**下列配对只统计有区分力的 {len(summary['effective'])} 个案例**"
+        f"（判读为「有区分」的那些）。无效案例也在投票时，"
+        "「经济 vs 基线」会从 4 胜 0 负（p=0.125）变成 7 胜 1 负（p=0.070）——"
+        "多出来的三个胜场里两个来自「所有模型同答案」、一个来自「损害极差 4.1pp」，"
+        "那不是模型赢了，是舍入噪声抽到了这一边。全案例口径只作对照。"
+    )
+    lines.append("")
+    lines.append("| 比较（上一位 vs 下一位） | 胜 | 负 | 平 | 表态数 | 双边 p | 判定 | 全案例 |")
     lines.append("| --- | --- | --- | --- | --- | --- | --- |")
     label_of = {row["model_key"]: row["label"] for row in summary["board"]}
     for row in summary["board"]:
         duel = row["duel_vs_prev"]
         if not duel:
             continue
+        all_duel = row.get("duel_vs_prev_all")
+        all_txt = f"{all_duel['wins']}-{all_duel['losses']}-{all_duel['ties']}" if all_duel else "—"
         lines.append(
             f"| {label_of.get(duel['a'], duel['a'])} vs {label_of.get(duel['b'], duel['b'])} "
             f"| {duel['wins']} | {duel['losses']} | {duel['ties']} | {duel['decided']} "
-            f"| {duel['p']:.3f} | {DUEL_TEXT[duel['verdict']]} |"
+            f"| {duel['p']:.3f} | {DUEL_TEXT[duel['verdict']]} | {all_txt} |"
         )
     lines.append("")
     lines.append("**与朴素基线的对照**（唯一有先验意义的比较——一个传导机制若赢不过不建模的固定级联，它的额外复杂度就没有兑现）：")
     lines.append("")
-    lines.append("| 传导模型 vs 朴素基线 | 胜 | 负 | 平 | 表态数 | 双边 p | 判定 |")
-    lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+    lines.append("| 传导模型 vs 朴素基线 | 胜 | 负 | 平 | 表态数 | 双边 p | 判定 | 全案例 |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
     for row in summary["board"]:
         duel = row["duel_vs_baseline"]
         if not duel:
             continue
+        all_duel = row.get("duel_vs_baseline_all")
+        all_txt = f"{all_duel['wins']}-{all_duel['losses']}-{all_duel['ties']}" if all_duel else "—"
         lines.append(
             f"| {row['label']} | {duel['wins']} | {duel['losses']} | {duel['ties']} "
-            f"| {duel['decided']} | {duel['p']:.3f} | {DUEL_TEXT[duel['verdict']]} |"
+            f"| {duel['decided']} | {duel['p']:.3f} | {DUEL_TEXT[duel['verdict']]} | {all_txt} |"
         )
     lines.append("")
     lines.append(
@@ -642,7 +673,10 @@ def format_markdown(report) -> str:
         "\n"
         "1. **平局不进分母。** 两模型给出同一答案时，这个案例对「谁更好」没有表态；"
         "算成 0.5 票等于把「没测到」当成「打平」，会让 p 虚低。所以上表的「表态数」"
-        "远小于 10——那才是真正在投票的案例数。\n"
+        "远小于案例总数——那才是真正在投票的案例数。\n"
+        "   **同理，没有区分力的案例不进分母**（更隐蔽的一类「没测到」）："
+        "所有模型给同一组答案时，它俩的胜负由舍入噪声决定；两个模型都答错而分差 1pp 时，"
+        "「谁赢」也是噪声。这类案例放进分母，等于让噪声投票。\n"
         f"2. **数学门槛**：符号检验在 n 次全胜时 p = 2^(1−n)（n=5 → 0.0625、n=6 → 0.0313），"
         f"所以**少于 {summary['min_cases']} 个表态案例，无论赢多少次都不可能显著**。" + gate + "\n"
         "3. **未做多重比较校正。** 4 个模型两两比是 6 次检验，按 α=0.05 有约 26% 概率"
