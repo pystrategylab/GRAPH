@@ -207,6 +207,8 @@ class BacktestReport:
         return rows
 
     def verdict(self) -> str:
+        from . import test_power  # 延迟导入，避免循环依赖
+
         # 结论句要锚定**参考模型**（默认模型），不能锚定排行榜第一名：
         # 去随机对照与参考模型的差距在 1 个案例之内，属于种子噪声，不是胜负。
         # 若跟着榜首走，结论句会把「换了个读法」说成「换了个更好的模型」。
@@ -232,9 +234,20 @@ class BacktestReport:
             else ""
         )
         if best["平均 overlap@3"] >= PASS_THRESHOLD:
+            try:
+                effective = len(test_power.summarise(self)["effective"])
+            except Exception:  # 结论句不该因为元审计失败而崩掉整页
+                effective = None
+            scope_note = (
+                f"但**这 {len(self.cases)} 个案例里只有 {effective} 个能把模型分出高下**"
+                f"（其余是「全体都对」「所有模型同分」或「受害者差异小于 5pp」，见第十二节）。"
+                if effective is not None
+                else ""
+            )
             return (
                 f"定位：价格冲击沙盘。{best['传导模型']} 在 {best['案例数']} 个历史案例上平均 overlap@3 = "
                 f"{best['平均 overlap@3']}，方向性可用{benefit_note}；{magnitude_note}。"
+                f"{scope_note}"
                 f"震中已支持「先亏、后赚、再回落、再扩大」四段，"
                 f"收入与成本已分离（固定成本占比放大亏损），仍缺折价出口与替代产能建设这类具体成本项。"
             )
@@ -924,7 +937,10 @@ def format_markdown(report: BacktestReport) -> str:
             lines.append("")
         lines.append("情景卡的口径说明直接取自卡片 `notes`，改卡片即改报告，不存在两处不同步。")
         lines.append("")
-    lines.append("## 十二、复现方式")
+    from . import test_power  # 延迟导入，避免循环依赖
+
+    lines.append(test_power.format_markdown(report))
+    lines.append("## 十三、复现方式")
     lines.append("")
     lines.append("```bash")
     lines.append("python run_backtest.py")

@@ -23,6 +23,7 @@ from core import backtest  # noqa: E402
 from core import cards as card_store  # noqa: E402
 from core import kb as kb_mod  # noqa: E402
 from core import params_audit  # noqa: E402
+from core import test_power  # noqa: E402
 from core import transmission as tx  # noqa: E402
 from core.advisor import attach_citations  # noqa: E402
 from core.compare import run_comparison, verdict  # noqa: E402
@@ -397,6 +398,74 @@ def test_param_names_match_their_arithmetic() -> None:
     assert "severity_scale" in params_audit.production_params()
     markdown = params_audit.format_markdown(params_audit.audit(), len(backtest.load_cases()))
     assert "`severity_scale`" in markdown
+
+
+def test_case_power_classification() -> None:
+    """回测案例的「区分力」分档必须是可证伪的分类，不是恒真标签。
+
+    为什么需要这条：`test_power` 的结论是「10 个案例里只有 N 个能把模型分出高下」，
+    这个 N 一旦算错，整份回测的可信度判断就跟着错。所以用合成报告把五档全部走一遍——
+    真实案例会随卡片演进而变，拿真实数据当断言会一改卡片就红；合成数据不会。
+
+    同时钉住一条**逻辑不变量**：`spread == 0`（所有模型同分）的案例，
+    永远不许被判成「有区分」。这是最容易写反的一处。
+    """
+    models = [
+        ("economic", "经济公式"),
+        ("fixed", "固定概率级联"),
+        ("sir", "SIR"),
+        ("threshold", "阈值级联"),
+        ("expectation", "期望值传导"),
+    ]
+
+    def score(case_key, model_key, model_label, overlap, trio, mean_damage):
+        return types.SimpleNamespace(
+            case_key=case_key,
+            model_key=model_key,
+            model_label=model_label,
+            overlap=overlap,
+            model_rank=tuple(trio),
+            mean_damage=dict(mean_damage),
+        )
+
+    def case(key, label):
+        return types.SimpleNamespace(key=key, label=label, epicenter="E")
+
+    cases = [case(k, k) for k in ("flat", "ceiling", "consensus", "blocked", "discrim")]
+    scores = []
+    # 受害者：E 是震中，三个受害者损害各异
+    wide = {"E": 30.0, "A": 40.0, "B": 20.0, "C": 12.0, "D": 6.0}
+    narrow = {"E": 30.0, "A": 14.0, "B": 13.0, "C": 12.0, "D": 11.0}
+    trio = ("A", "B", "C")
+    # 「有区分」必须让模型选出**不同的节点集合**：共识度是按集合算的，
+    # 同一组节点换个顺序对 overlap@3 完全等价，仍算「同一答案」。
+    trios = [("A", "B", "C"), ("A", "B", "D"), ("A", "C", "D"), ("B", "C", "D"), ("A", "B", "C")]
+    plans = {
+        "flat": (narrow, [0.67] * 5, trio),          # 大家都一样 → 无信息
+        "ceiling": (wide, [1.00] * 5, trio),         # 全对 → 天花板
+        "consensus": (wide, [0.67, 0.67, 0.67, 0.67, 0.78], trio),  # 同一组答案、分数几乎一样 → 无区分
+        "blocked": (wide, [0.33] * 5, trio),         # 同分且不过线 → 换模型救不了
+        "discrim": (wide, [0.33, 0.67, 0.67, 1.00, 1.00], trios),
+    }
+    for key, (damage, overlaps, trios_) in plans.items():
+        for index, ((model_key, label), overlap) in enumerate(zip(models, overlaps)):
+            own = trios_[index] if isinstance(trios_[0], tuple) else trios_
+            scores.append(score(key, model_key, label, overlap, own, damage))
+
+    report = types.SimpleNamespace(cases=tuple(cases), scores=tuple(scores), seeds=(1,))
+    rows = {row["key"]: row for row in test_power.case_power(report)}
+    assert rows["flat"]["verdict"] == "flat", rows["flat"]
+    assert rows["ceiling"]["verdict"] == "ceiling", rows["ceiling"]
+    assert rows["consensus"]["verdict"] == "consensus", rows["consensus"]
+    assert rows["blocked"]["verdict"] == "blocked", rows["blocked"]
+    assert rows["discrim"]["verdict"] == "discriminating", rows["discrim"]
+
+    summary = test_power.summarise(report)
+    assert summary["effective"] == ["discrim"], summary["effective"]
+    assert sum(summary["counts"].values()) == len(cases), summary["counts"]
+    for key, row in rows.items():
+        if row["spread"] < test_power.NOISE:
+            assert row["verdict"] != "discriminating", (key, row)
 
 
 def test_buffer_kind_coverage() -> None:
@@ -1701,6 +1770,7 @@ def main() -> None:
         test_parameter_hygiene,
         test_impact_has_no_hidden_probability_cap,
         test_param_names_match_their_arithmetic,
+        test_case_power_classification,
         test_buffer_kind_coverage,
         test_compare,
         test_gdelt_pipeline,
