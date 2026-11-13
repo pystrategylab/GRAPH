@@ -522,7 +522,7 @@ def audit_fields(factors: tuple[float, ...] = (0.5, 1.5)) -> list[dict[str, Any]
 
 
 def buffer_coverage() -> dict[str, dict[str, Any]]:
-    """五种缓冲口径在回测里到底被用到几次、能不能算出来。
+    """各缓冲口径在回测里到底被用到几次、能不能算出来。
 
     三种「看似接线、实际没通电」的情况必须分开数：
         选不中   —— 没有任何**传损害的边**用到这个口径（比如只映射到替代边，
@@ -556,11 +556,14 @@ def buffer_coverage() -> dict[str, dict[str, Any]]:
 
 
 def format_buffer_markdown(table: dict[str, dict[str, Any]], case_count: int) -> str:
-    known = ("import_cover", "cash_runway", "physical", "market_access", "approved_capacity")
+    known = (
+        "import_cover", "cash_runway", "physical", "market_access",
+        "approved_capacity", "approved_pipeline",
+    )
     lines = [
-        "## 三、缓冲口径覆盖（五种口径里，回测真的检验了哪几种）",
+        f"## 三、缓冲口径覆盖（{len(known)} 种口径里，回测真的检验了哪几种）",
         "",
-        "系统对外提供五种缓冲口径。口径「存在」不等于「被检验过」："
+        f"系统对外提供 {len(known)} 种缓冲口径。口径「存在」不等于「被检验过」："
         "如果它只映射到不传损害的边（如替代边极性为负、传播时直接跳过），"
         "或者节点缺少输入导致 `derive.compute` 返回 `None` 后静默回落，"
         "那么报告里写着这个口径名，算出来的其实是另一个数。",
@@ -735,7 +738,10 @@ def format_markdown(rows: list[dict[str, Any]], case_count: int) -> str:
         "问题：哪些常数真的在决定结论？哪些只是「看起来能调」？",
         "",
         "判据：**静态**（源码里被读取几次，AST 数 `Load`，注释与文档不算）"
-        "＋ **动态**（±50% 扫 10 个历史案例的全部节点，看排序与幅度动多少）。",
+        # 案例数必须跟着实际扫的案例走：这里曾写死「10 个历史案例」，
+        # 卡库涨到 12 张后表里的分母变成 24，标题还在说 10 ⇒ 读者会以为
+        # 多出来的两组是 bug（2026-11-13 实测）。
+        f"＋ **动态**（±50% 扫 {case_count} 个历史案例的全部节点，看排序与幅度动多少）。",
         "动态部分统一用 `expectation`（期望值传导）跑：它零种子方差，改了参数就只有参数在动。",
         "",
         "| 参数 | 当前值 | 代码读取 | 排序变化 | 最大幅度变化 | 受影响节点 | 判读 |",

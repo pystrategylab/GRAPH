@@ -96,9 +96,6 @@ actors:
   strategic_intent_group: 2
   fixed_cost_share: 0.60
   approved_capacity_share: 0.30
-  # 缓冲口径：管道集中在少数州，可迁移的辖区少；受影响辖区占其管道七成
-  export_markets: 7
-  export_to_shock_share: 0.70
   regulatory_burden: 0.0
   evidence:
   - S6
@@ -113,8 +110,6 @@ actors:
   strategic_intent_group: 2
   fixed_cost_share: 0.65
   approved_capacity_share: 0.20
-  export_markets: 3
-  export_to_shock_share: 0.85
   regulatory_burden: 0.0
   evidence:
   - S8
@@ -128,8 +123,6 @@ actors:
   strategic_intent_group: 2
   fixed_cost_share: 0.45
   approved_capacity_share: 0.40
-  export_markets: 10
-  export_to_shock_share: 0.45
   regulatory_burden: 0.0
   evidence:
   - S4
@@ -144,8 +137,6 @@ actors:
   strategic_intent_group: 2
   fixed_cost_share: 0.55
   approved_capacity_share: 0.55
-  export_markets: 28
-  export_to_shock_share: 0.40
   regulatory_burden: 0.0
   evidence:
   - S7
@@ -159,8 +150,6 @@ actors:
   strategic_intent_group: 2
   fixed_cost_share: 0.55
   approved_capacity_share: 0.65
-  export_markets: 68
-  export_to_shock_share: 0.15
   regulatory_burden: 0.0
   evidence:
   - S2
@@ -175,8 +164,6 @@ actors:
   strategic_intent_group: 1
   fixed_cost_share: 0.30
   approved_capacity_share: 0.70
-  export_markets: 58
-  export_to_shock_share: 0.12
   regulatory_burden: 0.0
   evidence:
   - S8
@@ -191,8 +178,6 @@ actors:
   strategic_intent_group: 1
   fixed_cost_share: 0.30
   approved_capacity_share: 0.65
-  export_markets: 48
-  export_to_shock_share: 0.16
   regulatory_burden: 0.0
   evidence:
   - S2
@@ -207,8 +192,6 @@ actors:
   strategic_intent_group: 1
   fixed_cost_share: 0.30
   approved_capacity_share: 0.65
-  export_markets: 38
-  export_to_shock_share: 0.22
   regulatory_burden: 0.0
   evidence:
   - S8
@@ -223,8 +206,6 @@ actors:
   strategic_intent_group: 3
   fixed_cost_share: 0.45
   approved_capacity_share: 0.70
-  export_markets: 96
-  export_to_shock_share: 0.12
   regulatory_burden: 0.0
   evidence:
   - S8
@@ -238,8 +219,6 @@ actors:
   strategic_intent_group: 3
   fixed_cost_share: 0.50
   approved_capacity_share: 0.60
-  export_markets: 6
-  export_to_shock_share: 0.35
   regulatory_burden: 0.0
   evidence:
   - S8
@@ -249,7 +228,7 @@ relations:
   target: CRWV
   type: regulation
   weight: 8
-  buffer: market_access
+  buffer: approved_pipeline
   evidence:
   - S6
   note: 管道最激进、已批比例最低，且集中在被禁的少数州
@@ -257,7 +236,7 @@ relations:
   target: CIFR
   type: regulation
   weight: 7
-  buffer: market_access
+  buffer: approved_pipeline
   evidence:
   - S8
   note: 矿场转托管，站址集中在德州/俄亥俄，改址成本高于新建
@@ -265,7 +244,7 @@ relations:
   target: ORCL
   type: regulation
   weight: 6
-  buffer: market_access
+  buffer: approved_pipeline
   evidence:
   - S4
   - S5
@@ -274,7 +253,7 @@ relations:
   target: DLR
   type: regulation
   weight: 4
-  buffer: market_access
+  buffer: approved_pipeline
   evidence:
   - S7
   note: 新建以 30MW 以上园区为主，正落在 25MW 门槛之上
@@ -282,7 +261,7 @@ relations:
   target: EQIX
   type: regulation
   weight: 2
-  buffer: market_access
+  buffer: approved_pipeline
   evidence:
   - S2
   - S7
@@ -291,7 +270,7 @@ relations:
   target: GEV
   type: regulation
   weight: 3
-  buffer: market_access
+  buffer: approved_pipeline
   evidence:
   - S8
   note: 二跳：项目被否 → 燃机与并网设备订单交付后移，不是取消
@@ -299,7 +278,7 @@ relations:
   target: CEG
   type: regulation
   weight: 3
-  buffer: market_access
+  buffer: approved_pipeline
   evidence:
   - S8
   note: 二跳：数据中心购电协议需求下修，存量核电合同不受影响
@@ -307,7 +286,7 @@ relations:
   target: MSFT
   type: regulation
   weight: 2
-  buffer: market_access
+  buffer: approved_pipeline
   evidence:
   - S8
   note: 同样受约束，但多州与欧洲已批容量提供了迁移空间
@@ -315,7 +294,7 @@ relations:
   target: AMZN
   type: regulation
   weight: 3
-  buffer: market_access
+  buffer: approved_pipeline
   evidence:
   - S2
   note: 具体损失已发生：Trenton 1,000MW 园区被公投封堵
@@ -323,7 +302,7 @@ relations:
   target: GOOGL
   type: regulation
   weight: 2
-  buffer: market_access
+  buffer: approved_pipeline
   evidence:
   - S10
   note: 欧洲同向承压（芬兰环评刑事调查、15 国联合行动）
@@ -495,8 +474,6 @@ calibration:
   - buffer_days
   - control
   judgment:
-  - export_markets
-  - export_to_shock_share
   - fixed_cost_share
   - asset_multiplier
   - volatility
@@ -504,9 +481,11 @@ calibration:
   - regulatory_burden
   note: |
     sourced = 门槛（25MW）、公投结果、在效州数、跌幅、管道估值都可由公开来源复核；
-    judgment = 「可落地辖区数」与「受影响辖区占管道比重」——这两个数没有任何一家
-    运营商完整披露，是按公开项目地图与在建清单估的，属于**本卡最软的一层**。
-    因此结论应读作「排序与方向」，不能读作「某家受损 X%」。
+    judgment = `approved_capacity_share`（已批容量占其管线的比例）——没有任何一家运营商
+    完整披露在建与在批的分解，这是按公开项目地图与在建清单估的，属于**本卡最软的一层**。
+    但它是**唯一一个外部能部分核对的量**（项目官网会公布已获批 PPA/许可的容量），
+    所以宁可只用它，也不再加第二个无从核对的输入。
+    结论应读作「排序与方向」，不能读作「某家受损 X%」。
 notes: |
   这张卡要检验的机制：**准入否决不是成本，是关掉一块市场；而关掉之后需求会迁移**。
 
@@ -514,17 +493,20 @@ notes: |
   · 那张卡问「账单变重之后谁先扛不住」，`impact_kind = regulatory_cost`，
     震中是一个费率监管方，传导靠固定成本刚性放大；
   · 这张卡问「市场被关掉之后谁还能建」，`impact_kind = access`，
-    震中是一批互不协调的公投与暂停令，传导靠「可迁移辖区数」。
-  同一批公司在两张卡里的名次**应该不同**，不同才说明两个机制被分开了；
-  如果两张卡给出同一份排序，说明我只是把同一件事写了两次。
+    震中是一批互不协调的公投与暂停令，传导靠「已批容量还能交付多少」。
+  同一批公司在两张卡里的名次可以相近（它们共享同一套财务结构与权重），
+  但**差异必须能用机制说清**——完全不同的排序更可能来自两份不同的权重表。
+  实测：7 个共同节点里 4 个名次不变，唯一实质位移是 EQIX（见报告 §3.3）。
 
   三个必须写进解读的不对称：
   · **门槛是 25MW，所以「越大越先被禁」**。以城域小站为主的运营商（EQIX）落在
     门槛之外，它的「受损轻」不是因为它更强，而是因为它不够大。这条不对称与
     「谁杠杆高谁先死」是两件不同的事，本卡同时包含两者，解读时必须分开说。
-  · **缓冲字段的语义被复用了**：`export_markets` 表示「可落地的辖区数」、
-    `export_to_shock_share` 表示「受影响辖区占其管道比重」，不是出口市场与出口占比。
-    这与 2019 集采卡是同一种借用——`market_access` 口径只认这两个字段名。
+  · **缓冲用的是 `approved_pipeline`，不是 `market_access`**。两者算的是同一个物理量
+    （已批容量），但被什么打不同：前者是「市场被关掉，还能交付的只剩已批的那部分」，
+    后者是「丢掉一个出口市场，靠别的市场转移」。后者在企业尺度上给出 1–100 天
+    （公式是给国家标定的），缓冲小于一步的节点会顶到 `min_margin` 把排序压平——
+    实测本卡前两名会并列在 95%。所以本卡用前者，**不要改回 `market_access`**。
   · **替代边只给承接方发收益、不减免受害方损害**。所以本卡能检验
     「大厂会不会被往前推」，检验不了「小厂因为让出需求而受损更轻」。
     现实中后者恰恰是假的（让出需求只会更差），所以这条限制在本卡方向上无害。

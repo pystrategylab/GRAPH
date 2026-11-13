@@ -51,6 +51,9 @@ _BUFFER_KIND = {
     "import_cover": "外储口径",
     "cash_runway": "现金口径",
     "market_access": "市场准入口径",
+    # approved_capacity 之前漏在这张表里：成本型卡明明在用，界面上却显示英文 key
+    "approved_capacity": "监管已批容量口径",
+    "approved_pipeline": "准入已批容量口径",
     "not_applicable": "不适用",
 }
 _BUFFER_BASIS = {"observed": "实测", "computed": "推算", "fallback": "声明值"}

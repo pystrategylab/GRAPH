@@ -198,6 +198,38 @@ def approved_capacity(attrs: dict[str, Any]) -> Derived | None:
     )
 
 
+def approved_pipeline(attrs: dict[str, Any]) -> Derived | None:
+    """准入口径：**市场被关掉之后**，已批容量还能交付多久。
+
+    与 ``approved_capacity`` 的公式完全相同（365 × 已批容量占管线比例），
+    但这**不是重复定义**——两者算的是同一个物理量（已批容量），
+    差别在「被什么打」：
+
+    · ``approved_capacity``：监管对参与权收费 ⇒ 已批的那部分不受新规约束 ⇒ 成本型；
+    · ``approved_pipeline``：地方公投/暂停令直接关掉市场 ⇒ 能继续交付的只有已批的那部分 ⇒ 准入型。
+
+    分开成两个 key 是必要的：原先「缓冲口径」被当成「冲击类型」的代理
+    （``_derive_kind`` 看到 approved_capacity 就判 regulatory_cost），
+    于是「准入否决 + 已批容量缓冲」这个最自然的组合无处表达，
+    卡只能退到 ``market_access``——而它的公式是给国家级出口市场标定的，
+    在企业尺度上给出 1–100 天，与「换辖区要 2–4 年」差一个数量级，
+    缓冲小于一步的节点会直接顶到 ``min_margin``，把排序压平。
+    """
+    share = _number(attrs, "approved_capacity_share")
+    if share is None or share < 0:
+        return None
+    return Derived(
+        value=_clamp(APPROVED_CAPACITY_HORIZON_DAYS * min(share, 1.0)),
+        unit="天",
+        formula="365 × 已批容量占管线比例（准入口径）",
+        basis="computed",
+        inputs={
+            "approved_capacity_share": share,
+            "horizon_days": APPROVED_CAPACITY_HORIZON_DAYS,
+        },
+    )
+
+
 def physical(attrs: dict[str, Any]) -> Derived | None:
     """物理口径：库存/储备天数（直接观测）。没有观测值时返回 None，由调用方回落。"""
     stock_days = _number(attrs, "stock_days")
@@ -218,6 +250,7 @@ FORMULAS: dict[str, Callable[[dict[str, Any]], Derived | None]] = {
     "physical": physical,
     "market_access": market_access,
     "approved_capacity": approved_capacity,
+    "approved_pipeline": approved_pipeline,
 }
 
 
@@ -233,4 +266,5 @@ def describe(kind: str) -> str:
         "physical": "缓冲天数 = 库存/储备天数（直接观测；无数据时退回金融缓冲）",
         "market_access": "缓冲天数 = 30 × (1 - 对冲击源出口占比) × (市场数 - 1) × 转移效率",
         "approved_capacity": "缓冲天数 = 365 × 已批容量占管线比例（监管口径）",
+        "approved_pipeline": "缓冲天数 = 365 × 已批容量占管线比例（准入口径）",
     }.get(kind, "")

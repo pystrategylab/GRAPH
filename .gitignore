@@ -17,3 +17,6 @@ reports/maps/
 
 # AI 同构导出的单次样例：内容随模型变化，不入库
 reports/analogue_*.md
+
+# 变异自证的还原备份（脚本自动维护，不入库）
+_mutate_backup.bak

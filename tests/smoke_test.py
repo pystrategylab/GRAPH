@@ -1825,6 +1825,92 @@ def test_buffer_policy() -> None:
     assert abs(used["days"] - 9.0) < 0.01, used
 
 
+def test_access_buffer_uses_approved_pipeline() -> None:
+    """准入型冲击可以、也必须用「已批容量」当缓冲。
+
+    这个组合原先表达不了：`_derive_kind` 看到 `approved_capacity` 就判
+    `regulatory_cost`，所以准入型只能退到 `market_access`——而它的公式
+    （30×(1−占比)×(市场数−1)×0.12）是给国家级出口市场标定的，企业只有 3–60 个
+    辖区 ⇒ 1–100 天，缓冲小于一步的节点直接顶到 `min_margin`、并列丢序
+    （2026-11-13 实测：准入卡前两名并列 95%）。
+
+    `approved_pipeline` 与 `approved_capacity` 公式相同，但映射到 `access`：
+    **口径不等于类型**，收费与关掉市场用的是同一个物理量。
+    """
+    cards, _ = card_store.load_cards(include_draft=True)
+
+    # 合成：把一张准入型卡的边换成 approved_pipeline，类型必须仍是 access。
+    # 这证明「口径不等于类型」——同一个物理量（已批容量）被收费打是成本型，
+    # 被关掉市场打才是准入型。（不能用 2026_datacenter_backlash 做源：它有卡片级
+    # regulatory_cost，规则 1 会先命中，换成什么口径都还是 regulatory_cost。）
+    source = next(card for card in cards if card.key.startswith("2019_china"))
+    assert source.impact_kind == "access", source.impact_kind
+    payload = copy.deepcopy(source.to_payload())
+    for relation in payload["relations"]:
+        if relation.get("buffer"):
+            relation["buffer"] = "approved_pipeline"
+    assert not card_store.validate(payload)[0], card_store.validate(payload)[0]
+    switched = card_store._card_from_payload(payload, None, (), ())
+    assert switched.impact_kind == "access", switched.impact_kind
+
+    # 图上跑真实卡：缓冲必须是算出来的，不能回落声明值。
+    # （2019 集采卡填的是 export_markets，没有 approved_capacity_share，
+    #   换成这个口径会静默 fallback —— 那正是本轮要修的病，见卡片校验里的告警。）
+    moratorium = next(card for card in cards if card.key == "2026_datacenter_moratorium")
+    specs = {relation.buffer for relation in moratorium.relations if relation.buffer}
+    assert specs == {"approved_pipeline"}, specs
+    assert moratorium.impact_kind == "access", moratorium.impact_kind
+
+    graph = card_store.compile_graph(moratorium, moratorium.profile)
+    model = StrategicSandboxModel(
+        graph, moratorium.profile, shock_target=moratorium.epicenter,
+        seed=7, transmission_key="expectation", step_days=moratorium.step_days,
+    )
+    model.run(moratorium.steps)
+    used = [agent.buffer_used for agent in model.agents.values() if agent.buffer_used]
+    assert used, "没有任何节点被命中，这条守卫等于没测"
+    assert all(item["kind"] == "approved_pipeline" for item in used), used
+    assert all(item["basis"] == "computed" for item in used), used
+
+
+def test_buffer_input_warning_only_flags_live_dimensions() -> None:
+    """「声明了口径却算不出来」的告警必须只报真正的缺陷。
+
+    这条告警的价值全在信噪比。首次实现时对**每个** relation 的两端都报，
+    结果 1973 / 2013 / 2019 / 2026 四张卡各报一两条，全是噪声：
+    震中节点（EC / NHSA / US_LOCAL）是冲击的**发出方**，本来就不需要缓冲；
+    `physical` 的回落**是设计**（节点只写 `buffer_days`，不填库存观测）。
+    一条每次都响、响的都是假事的告警，等价于没有——读的人会学会跳过它。
+    """
+    cards, _ = card_store.load_cards(include_draft=True)
+
+    # ① physical：只给 buffer_days 是合法输入，删掉库存观测不该报警。
+    base = copy.deepcopy(next(c for c in cards if c.key == "1973_oil_crisis").to_payload())
+    for relation in base["relations"]:
+        relation["buffer"] = "physical"
+    for actor in base["actors"]:
+        actor.pop("stock_days", None)
+    _, warnings = card_store.validate(base)
+    assert not [w for w in warnings if "buffer" in w], warnings
+
+    # ② 震中（冲击发出方）缺口径输入不该报警——它没有缓冲是角色使然。
+    other = copy.deepcopy(next(c for c in cards if c.key == "2026_datacenter_moratorium").to_payload())
+    epicenter = other["epicenter"]
+    assert any(r["source"] == epicenter for r in other["relations"]), "需要有以震中为源头的边才测得到"
+    _, warnings = card_store.validate(other)
+    assert not [w for w in warnings if "buffer" in w], warnings
+
+    # ③ 受损方缺输入 ⇒ 必须报警，而且要点名是哪个节点。这是这条告警存在的唯一理由。
+    victim = other["relations"][0]["target"]
+    for actor in other["actors"]:
+        if actor["id"] == victim:
+            actor.pop("approved_capacity_share", None)
+    _, warnings = card_store.validate(other)
+    flagged = [w for w in warnings if "buffer" in w]
+    assert flagged, "受损方缺输入却不报警，这条告警等于没写"
+    assert victim in flagged[0] and "approved_pipeline" in flagged[0], flagged
+
+
 def test_time_horizon() -> None:
     """时间尺度显式化：同一步数，步长越短 → 单次冲击折算的期间损失越小。"""
     data = {
@@ -2989,6 +3075,8 @@ def main() -> None:
         test_dimensions,
         test_derivations,
         test_buffer_policy,
+        test_access_buffer_uses_approved_pipeline,
+        test_buffer_input_warning_only_flags_live_dimensions,
         test_time_horizon,
         test_market_access_buffer,
         test_substitution,

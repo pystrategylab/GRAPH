@@ -48,7 +48,16 @@ _E_REF = re.compile(r"^E(\d+)$")
 _KEY = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 
 #: 允许的缓冲口径；边可逐条覆盖档案默认策略
-BUFFER_KINDS = ("physical", "import_cover", "cash_runway", "market_access", "approved_capacity")
+BUFFER_KINDS = ("physical", "import_cover", "cash_runway", "market_access", "approved_capacity", "approved_pipeline")
+
+#: 「**必须**从节点属性算出来」的缓冲口径 —— 声明了却没有输入，就是这一维没生效。
+#:
+#: 不在此列的两种：
+#:   ``physical``    —— 节点只给 ``buffer_days`` 是合法输入（"这家大概能撑 45 天"），
+#:                      没有 ``stock_days`` 时的回落是设计，不是缺陷；
+#:   ``import_cover`` / ``cash_runway`` —— 本库暂无卡片按这两种口径声明；
+#:                      将来若用上，把 key 加进这个元组即可获得同样的告警。
+_BUFFER_INPUT_REQUIRED = ("market_access", "approved_capacity", "approved_pipeline")
 
 #: 冲击类型：只有 price 型案例报幅度，其余只判方向（路线 A）
 #:
@@ -284,12 +293,16 @@ class Card:
             1. 有 ``regulatory_cost``          → regulatory_cost（对参与权收费）
             2. 有 ``price_shock``              → price（价格冲击）
             3. 有边显式声明 approved_capacity  → regulatory_cost
-            4. 有边显式声明 market_access      → access
-            5. 有边显式声明 physical           → physical（卡口断供、通道中断）
-            6. 否则看档案的关系类型策略        → access / physical
+            4. 有边显式声明 approved_pipeline  → access（被关掉市场，靠已批容量交付）
+            5. 有边显式声明 market_access      → access
+            6. 有边显式声明 physical           → physical（卡口断供、通道中断）
+            7. 否则看档案的关系类型策略        → access / physical
 
         regulatory_cost 排在 price 之前：它是对「参与权」收费，与商品是否涨价无关。
         两者同时存在时说明卡片混了两种机制，应显式声明 ``shock_type: mixed``。
+
+        **口径不等于类型**：3 与 4 用的是同一个物理量（已批容量），区别在「被什么打」
+        ——收费 vs 关掉市场。原先只有 3，于是准入型被迫退到 market_access。
         """
         if self.shock_type == "mixed":
             return "mixed"
@@ -300,6 +313,11 @@ class Card:
         declared = {relation.buffer for relation in self.relations if relation.buffer}
         if "approved_capacity" in declared:
             return "regulatory_cost"
+        # 准入否决用的是**同一个物理量**（已批容量），但被什么打不同 ⇒ 单独一个口径键。
+        # 没有这一条，「准入型 + 已批容量缓冲」只能退到 market_access，
+        # 而它的尺度是国家级出口市场，企业级会顶到 min_margin 把排序压平。
+        if "approved_pipeline" in declared:
+            return "access"
         if "market_access" in declared:
             return "access"
         if "physical" in declared:
@@ -492,6 +510,9 @@ def validate(
         allowed_types = set()
 
     actors = payload.get("actors") or []
+    attrs_by_id = {
+        str(actor.get("id")): actor for actor in actors if isinstance(actor, dict) and actor.get("id")
+    }
     seen: set[str] = set()
     for index, actor in enumerate(actors):
         if not isinstance(actor, dict):
@@ -539,6 +560,23 @@ def validate(
         kind = str(relation.get("buffer") or "")
         if kind and kind not in BUFFER_KINDS:
             errors.append(f"relations[{index}] 的 buffer 非法：{kind}（可选 {BUFFER_KINDS}）")
+        if kind in _BUFFER_INPUT_REQUIRED:
+            # 声明了口径、节点却给不出该口径的输入 ⇒ 引擎静默回落声明值
+            # （basis: "fallback"）。回落本身是合法设计（没有观测时就该用声明值），
+            # 但「这一维其实没生效」在报告里只表现为一个 fallback，看不出来。
+            # 2026-11-13 实测：三张 access 卡因此把缓冲跑成常数 60 天。
+            #
+            # 只查三个口径、只查 target，两个限制都不是为了少报警：
+            # ① `physical` 的回落**是设计本身**——节点只声明 `buffer_days`（"这家大概
+            #    能撑 45 天"）而不填 `stock_days`，本来就该用声明值，报它等于报噪声；
+            # ② source 是冲击的发出方（监管机构、出口国、震中），受损方才需要缓冲，
+            #    要求 EC / NHSA / US_LOCAL 有"已批容量占比"是把两种角色混成一类。
+            attrs = attrs_by_id.get(target) or {}
+            if attrs and derive.compute(kind, attrs) is None:
+                warnings.append(
+                    f"relations[{index}] 声明 buffer: {kind}，但 {target} 缺该口径的输入，"
+                    "载入时会回落成声明值（basis=fallback）"
+                )
         rent = relation.get("rent")
         if rent is not None and not (0 <= float(rent) <= 1):
             errors.append(f"relations[{index}] 的 rent 应在 0-1 之间")
