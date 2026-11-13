@@ -133,7 +133,7 @@ for entry, search_label in ENTRIES.items():
     click(at.button, "▶ 运行全部基准案例").run()
     assert not at.exception, at.exception
     report = at.session_state["backtest_report"]
-    assert len(report.cases) == 9 and report.scores
+    assert len(report.cases) == 10 and report.scores
 
     # 12) 本地史料库面板（L1，可选）：能开关且不破坏主流程
     assert at.sidebar.checkbox, "未找到史料库开关"

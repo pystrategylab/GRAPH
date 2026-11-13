@@ -1,0 +1,383 @@
+key: 2023_nem3_california_solar
+label: 2023 加州净计量 3.0（户用光伏参与权重新定价）
+profile: micro
+profiles:
+- micro
+epicenter: CPUC
+steps: 6
+step_days: 60
+time_window: 2023-04-15 — 2024-04（NEM 3.0 生效后 12 个月）
+narrative: |
+  2022-12-15 加州公共事业委员会（CPUC）一致通过 Net Billing Tariff（NEM 3.0），
+  2023-04-15 起对新并网申请生效：出口补偿由零售价（约 $0.30/kWh）改为避免成本计算器
+  逐小时计价（全州均值约 $0.08/kWh），降幅约 75%。这不是禁令——系统照装、并网照批——
+  而是把「卖电回本」这条路削薄到原来的四分之一：行业测算回本期由约 4.5 年拉到 6.5–14.5 年。
+  存量 NEM 1.0/2.0 客户锁定 20 年不受影响，加上截止日前的抢装潮，
+  形成一笔「已批存量」缓冲，把首年伤害推迟了约一年。
+  结果是产品替换而非单纯萎缩：电池配套率由约 10% 升至约 60%，
+  中小安装商出清、头部集中，设备商靠全球出货部分对冲。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-13 补核）
+updated_at: '2026-11-13'
+sources:
+- 'CPUC 2022-12-15 决定（程序 R.20-08-020，Net Billing Tariff / NEM 3.0）：出口补偿改用避免成本
+  计算器（ACC）逐小时计价，全州均值约 $0.08/kWh，较 NEM 2.0 零售价（约 $0.30/kWh）降约 75%
+  （不同口径 55%–80%）；2023-04-15 起对新并网申请生效；存量 NEM 1.0/2.0 客户锁定 20 年不追溯；
+  最终版未加「光伏税」固定费。决定编号未取到原文，只记日期与程序号'
+- 'LBNL《One Year In: Tracking the Impacts of NEM 3.0》（2024-05）：电池配套率约 10% → 约 60%；
+  光伏+储能平均系统容量 −17%；实际单位造价 +17%；前五大安装商市占率 40% → 51%；
+  首年装机量与上年大致持平（因截止前抢装存量）'
+- 'CALSSA《State of the Industry》（2023-11）与加州并网队列数据：新增销售同比 −66% 至 −83%；
+  2023 年末装机较上年同期约 −80%；全年减少约 1.7 万个岗位（占全州光伏就业约 22%）'
+- 'SolarEdge 2024 年报：营收 30.1 亿美元 → 9.02 亿美元（−70%），毛利率 +23.6% → −97.3%，
+  全年净亏 18.1 亿美元；两年内四轮裁员逾 2200 人。Sunworks 2023Q3 营收 −29.5%（住宅 −44.5%），
+  2024-02 申请破产'
+- 'pv magazine（2023-12-01、2024-03-12）：回本期由约 4.5 年拉长至 6.5–14.5 年；纯光伏系统经济价值
+  下跌 70%–85%（ROTH Capital 测算）；加州约占全美户用光伏市场一半；15–20 个州在讨论类似削减'
+regulatory_cost:
+  burden: 0.18
+  duration_years: 1
+  basis: |
+    这里不是「缴一笔费」，而是「监管把参与价值的七成拿走」，所以 burden 不能直接取
+    出口补偿跌幅（75%）或行业口径的价值跌幅（70–85%）——那两个是**单价/资产价值**，
+    不是企业营收。用它们会直接把模型顶到饱和（见 notes 的口径说明）。
+
+    折成企业营收口径：burden = 加州户用营收占比 × 参与价值损失
+      · 参与价值损失取 0.55（出口补偿 −75% 折到系统整体经济性上的中值，
+        区间 0.45–0.75；ROTH 的 70–85% 是纯光伏极限口径，不含储能替换）
+      · 加州户用占比：SEDG / ENPH 约 0.25–0.30（全球出货对冲），
+        RUN 约 0.35（多州经营），SUNW / SPWR 约 0.5–0.55（加州集中）
+    卡片级 0.18 是「中型暴露企业」的默认值；各节点按暴露逐项覆盖（见 actor 的
+    regulatory_burden）。
+
+    这是**估算**，不是观测值：企业没有披露「加州户用营收」这一拆分。
+    可观测的是结果（SEDG 营收 −70%、SUNW 破产），用它反推暴露会带上后见之明，
+    所以 ground_truth 只给排序、不给幅度。
+  exempt_basis: |
+    电网公司（IOU）不承担强制成本：新规让它们**少付**出口电价，成本转嫁争议减轻，
+    属于受益方而非缴费方。它们在 actor 里显式写 regulatory_burden: 0.0。
+actors:
+- id: CPUC
+  label: 加州公共事业委员会（NEM 3.0 制定方）
+  role: 震中
+  power: 60
+  control: 65
+  asset_multiplier: 1.2
+  volatility: 0.15
+  strategic_intent_group: 1
+  evidence:
+  - S2
+  confidence: high
+- id: IOU
+  label: 加州三大电网（PG&E / SCE / SDG&E）
+  role: 受益方
+  power: 90
+  asset_multiplier: 1.5
+  volatility: 0.2
+  strategic_intent_group: 1
+  fixed_cost_share: 0.70
+  approved_capacity_share: 0.90
+  regulatory_burden: 0.0
+  evidence:
+  - S2
+  - S5
+  confidence: medium
+- id: SUNW
+  label: Sunworks（中小安装商）
+  role: 受害方
+  power: 40
+  asset_multiplier: 2.0
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.55
+  approved_capacity_share: 0.45
+  regulatory_burden: 0.30
+  evidence:
+  - S4
+  confidence: medium
+- id: SPWR
+  label: SunPower（住宅安装商）
+  role: 受害方
+  power: 55
+  asset_multiplier: 2.0
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.55
+  approved_capacity_share: 0.65
+  regulatory_burden: 0.28
+  evidence:
+  - S4
+  confidence: medium
+- id: RUN
+  label: Sunrun（住宅光伏租赁，多州经营）
+  role: 受害方
+  power: 70
+  asset_multiplier: 1.9
+  volatility: 0.4
+  strategic_intent_group: 2
+  fixed_cost_share: 0.60
+  approved_capacity_share: 0.80
+  regulatory_burden: 0.20
+  evidence:
+  - S3
+  - S5
+  confidence: medium
+- id: SEDG
+  label: SolarEdge（功率优化器与逆变器）
+  role: 受害方
+  power: 65
+  asset_multiplier: 1.6
+  volatility: 0.4
+  strategic_intent_group: 3
+  fixed_cost_share: 0.50
+  approved_capacity_share: 0.35
+  regulatory_burden: 0.18
+  evidence:
+  - S4
+  confidence: high
+- id: ENPH
+  label: Enphase（微逆与户用储能）
+  role: 受害方
+  power: 70
+  asset_multiplier: 1.6
+  volatility: 0.4
+  strategic_intent_group: 3
+  fixed_cost_share: 0.50
+  approved_capacity_share: 0.35
+  regulatory_burden: 0.15
+  evidence:
+  - S2
+  - S5
+  confidence: medium
+- id: TSLA
+  label: Tesla Energy（光伏收缩、储能扩张）
+  role: 受益方
+  power: 95
+  asset_multiplier: 1.2
+  volatility: 0.3
+  strategic_intent_group: 3
+  fixed_cost_share: 0.55
+  approved_capacity_share: 0.55
+  regulatory_burden: 0.05
+  evidence:
+  - S2
+  confidence: medium
+relations:
+- source: CPUC
+  target: SUNW
+  type: regulation
+  weight: 5
+  buffer: approved_capacity
+  evidence:
+  - S3
+  note: 加州集中度最高、几乎无储能对冲，最先被打穿
+- source: CPUC
+  target: SPWR
+  type: regulation
+  weight: 5
+  buffer: approved_capacity
+  evidence:
+  - S3
+  note: 住宅单一业务，抢装存量比 RUN 薄
+- source: CPUC
+  target: RUN
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S3
+  note: 抢装存量最厚（Q1 2023 销售超过 2022 全年），伤害被推迟而非消除
+- source: CPUC
+  target: SEDG
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S4
+  note: 加州户用占其收入的重要一块，但全球出货提供部分对冲
+- source: CPUC
+  target: ENPH
+  type: regulation
+  weight: 3
+  buffer: approved_capacity
+  evidence:
+  - S4
+  note: 微逆+户用储能，储能配套率上升部分抵消光伏量下滑
+- source: CPUC
+  target: TSLA
+  type: regulation
+  weight: 2
+  buffer: approved_capacity
+  evidence:
+  - S2
+  note: 光伏业务收缩，储能业务受益于配套率上升
+- source: CPUC
+  target: IOU
+  type: regulation
+  weight: 1
+  buffer: approved_capacity
+  evidence:
+  - S2
+  note: 名义上同受新规约束，实际是少付出口电价的一方
+- source: SUNW
+  target: TSLA
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S2
+  note: 纯光伏需求转向「光伏+储能」，储能自供能力强的厂商承接
+- source: SPWR
+  target: ENPH
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S2
+  note: 电池配套率 10% → 60%，储能环节需求转入设备商
+- source: RUN
+  target: IOU
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S2
+  note: 出口电量不再按零售价回购，价值转移给电网与其余用户
+indicators:
+- entity: CPUC
+  name: 出口补偿降幅
+  value: 75.0
+  unit: '%'
+  evidence:
+  - S2
+  confidence: high
+- entity: CPUC
+  name: 出口补偿（NEM 3.0 全州均值）
+  value: 0.08
+  unit: 美元/千瓦时
+  evidence:
+  - S2
+  confidence: high
+- entity: CPUC
+  name: 出口补偿（NEM 2.0 零售价）
+  value: 0.30
+  unit: 美元/千瓦时
+  evidence:
+  - S2
+  confidence: high
+- entity: CPUC
+  name: 生效日
+  value: 2023.0
+  unit: 年（2023-04-15）
+  evidence:
+  - S2
+  confidence: high
+- entity: CPUC
+  name: 存量客户锁定期
+  value: 20.0
+  unit: 年
+  evidence:
+  - S2
+  confidence: high
+- entity: ENPH
+  name: 新装系统电池配套率（NEM 3.0 后）
+  value: 60.0
+  unit: '%'
+  evidence:
+  - S2
+  confidence: high
+- entity: ENPH
+  name: 新装系统电池配套率（NEM 2.0 时代）
+  value: 10.0
+  unit: '%'
+  evidence:
+  - S3
+  confidence: high
+- entity: RUN
+  name: 新增销售同比降幅（中值）
+  value: -75.0
+  unit: '%'
+  evidence:
+  - S3
+  confidence: medium
+- entity: SEDG
+  name: 2024 营收同比
+  value: -70.0
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+- entity: SUNW
+  name: 2023Q3 住宅营收同比
+  value: -44.5
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+ground_truth:
+  ranked:
+  - SUNW
+  - SPWR
+  - SEDG
+  - RUN
+  - ENPH
+  - TSLA
+  - IOU
+  beneficiaries:
+  - IOU
+  - TSLA
+  basis: |
+    排序依据是**可观测的经营结果**，不是模型输出：Sunworks 于 2024-02 破产（终局最强）；
+    SunPower 2023-12 披露连续亏损后进入破产/退出程序；SolarEdge 2024 营收 −70%、
+    毛利率转负、净亏 18.1 亿美元（可计量）；Sunrun 单季亏损逾 10 亿美元，
+    但营收因抢装存量维持增长（伤害滞后、现金流重）；Enphase 裁员收缩，
+    但全球出货增长部分对冲；Tesla 光伏收缩而储能扩张，净影响小；
+    三大 IOU 是少付出口电价的一方，属受益。
+  evidence:
+  - S3
+  - S4
+  - S5
+  magnitude_basis: |
+    不设幅度：企业没有披露「加州户用营收」拆分，且本卡各节点的 regulatory_burden
+    本身就是从这些经营结果反推的，若再拿同一批数字当幅度基准，等于自证。
+    这一条与红海卡的取舍一致——只提供排序。
+  magnitude_gap: 缺「加州户用营收占比」的公开拆分，也因此不能把 burden 校到观测值。
+calibration:
+  sourced:
+  - approved_capacity_share
+  - buffer_days
+  - control
+  judgment:
+  - regulatory_burden
+  - fixed_cost_share
+  - asset_multiplier
+  - volatility
+  - power
+  note: |
+    sourced = 可由 NEM 3.0 条款（−75%、20 年锁定）或已批存量口径复核；
+    judgment = 暴露拆分与财务结构判断，无公开数据支撑。
+    regulatory_burden 是本卡最不确定的一列，且带后见之明：各节点的暴露比例是从
+    「结果有多惨」倒推的，不是从「加州户用占营收多少」正推的（后者未披露）。
+    所以这张卡的价值在**机制与坐标**，不在幅度。
+notes: |
+  这张卡回答「监管重新定价参与权之后，伤害沿产业链怎么分」，不回答「损失多少钱」。
+
+  一个必须写明的口径问题：本卡用 regulatory_cost 通道表达「参与价值被削薄」，
+  而该通道的实现是 billed = revenue × (1 − burden)，即把伤害压成一个**边际收入损失**。
+  它能承载 5%–30% 这个量级；一旦把出口补偿 −75% 或资产价值 −70~85% 直接当 burden，
+  固定成本杠杆会把所有节点顶到 min_margin 饱和（一律 95% 受损），排序信息全部丢失。
+  所以各节点的 burden 是「加州户用暴露 × 参与价值损失」的折算值，不是跌幅本身。
+  这是**通道的结构性局限**，不是本卡的取巧：regulatory_cost 目前只适合表示
+  「小额、与利用率无关的强制扣减」，不适合表示「参与价值腰斩」。
+
+  缓冲口径与史料的对应：approved_capacity_share = 截止日前已批并网/已签合同的存量占比。
+  这正好解释史料里那句「销售跌 66%–83%，而首年装机与上年持平」——
+  存量把伤害推迟约一年，与 RUN 缓冲最厚（0.80）、SUNW 最薄（0.45）的设定一致。
+
+  ground_truth 只给排序、不给幅度：各节点 burden 是从经营结果倒推的，
+  拿同一批数字当幅度基准会自证。这与红海卡的处理一致。
+
+  已知不对称：模型里 IOU 与 TSLA 的收益来自「承接转单」的 substitute 边，
+  而现实中 IOU 的收益主要来自「少付出口电价」这一价值转移，不是需求承接。
+  两边机制不同、方向相同，读的时候不要把 substitute 边当成成本转嫁的等价物。

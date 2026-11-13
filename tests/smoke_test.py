@@ -300,7 +300,7 @@ def test_merge_attributes() -> None:
 
 def test_backtest() -> None:
     cases = backtest.load_cases()
-    assert len(cases) == 9, len(cases)
+    assert len(cases) == 10, len(cases)
     for case in cases:
         node_ids = {node["id"] for node in case.graph["nodes"]}
         assert case.epicenter in node_ids
@@ -377,10 +377,10 @@ def test_kb_and_citations() -> None:
 def test_cards() -> None:
     cards, problems = card_store.load_cards()
     assert not problems, problems
-    # 9 张已签核史料卡片 + 5 张情景卡（draft，不参与回测、不打分）
+    # 10 张已签核史料卡片 + 5 张情景卡（draft，不参与回测、不打分）
     verified = [card for card in cards if card.usable]
     scenarios = [card for card in cards if not card.usable]
-    assert len(verified) == 9, len(verified)
+    assert len(verified) == 10, len(verified)
     assert len(scenarios) == 5, [card.key for card in scenarios]
 
     # 每张情景卡落在哪个冲击类型完全由卡片数据推导。钉住它：改了 price_shock
@@ -1087,7 +1087,7 @@ def test_historical_analogue() -> None:
     from core import analogue
 
     rows = analogue.leave_one_out()
-    assert len(rows) == 9
+    assert len(rows) == 10
     assert analogue.accuracy(rows) >= 0.85, analogue.accuracy(rows)
 
     by_case = {row["案例"]: row for row in rows}
@@ -1152,8 +1152,9 @@ def test_regulatory_cost() -> None:
     # 没有价格冲击：价格通道必须整体为零，不能有一分钱漏到别的口径上
     assert all(row["price_pct"] == 0 for row in rows.values())
 
-    # 回归：既有 9 例没有强制成本，regulatory_pct 必须全为 0（新字段不得污染老案例）
-    for old in (c for c in cards if c.usable):
+    # 回归：其余历史案例没有强制成本，regulatory_pct 必须全为 0（新字段不得污染老案例）。
+    # 加州 NEM 3.0 是唯一带强制成本的历史案例，排除它——它的非零值由 test_nem3_case 钉住。
+    for old in (c for c in cards if c.usable and c.key != "2023_nem3_california_solar"):
         old_case = backtest.card_to_case(old)
         m = StrategicSandboxModel(
             old_case.graph, old.profile, shock_target=old_case.epicenter, seed=7, step_days=old_case.step_days
@@ -1161,17 +1162,79 @@ def test_regulatory_cost() -> None:
         m.run(old_case.steps)
         assert all(row["regulatory_pct"] == 0 for row in m.damage_report()), old.key
 
-    # 零值维度：历史库里监管成本整列为零，不能白送一个同构项
+    # 规则 4 的本体在 _dim_diff 的三分支，而不是某句文案是否出现：
+    #   ① 参照库该维整列为零（span=0）且双方都为零 → 跳过，不算同构
+    #   ② 参照库该维有变化（span>0）且双方都为零 → 计入距离，差异为 0（两边都没这个机制，本来就像）
+    #   ③ 一方为零一方非零 → 落在包围盒之外，记最大差异
+    # 2026-11-13 补入加州 NEM 3.0 之后，监管维由 ① 变成 ②，这是数据变化不是逻辑变化。
+    assert analogue._dim_diff(0.0, 0.0, 0.0) == (0.0, False)
+    assert analogue._dim_diff(0.0, 0.0, 0.98) == (0.0, True)
+    assert analogue._dim_diff(0.0, 0.98, 0.98) == (1.0, True)
+
     fps = analogue.fingerprints(include_scenario=False)
     spans = analogue.feature_ranges(fps)
-    assert spans["regulatory_share"] == 0.0
+    assert spans["regulatory_share"] > 0.5, spans  # 新案例让这一维活了
+    # 历史配对里没有被误判成「监管同构」的：老案例的监管值全为 0，差异项里不该出现监管
     left = next(fp for fp in fps if fp.key == "2011_thai_flood")
     right = next(fp for fp in fps if fp.key == "2021_chip_shortage")
     same, diff = analogue.compare(left, right, spans)
-    assert not any("监管" in item for item in same + diff), (same, diff)
+    assert not any("监管" in item for item in diff), (same, diff)
+    assert left.values["regulatory_share"] == 0 and right.values["regulatory_share"] == 0
 
-    # 监管成本型没有历史同类：检索必须返回空，而不是硬凑一个
-    assert analogue.analogue_for("2026_datacenter_backlash") == []
+    # 监管成本型现在有历史同类了：检索必须找到加州 NEM 3.0，且只找到它
+    hits = analogue.analogue_for("2026_datacenter_backlash")
+    assert [fp.key for _, fp in hits] == ["2023_nem3_california_solar"], hits
+    # 距离要小到「值得看」，但不能是 0——两者监管占比差约 3 倍（0.34 vs 0.98）
+    assert 0.05 < hits[0][0] < 0.35, hits[0][0]
+    # 反向也要成立：从历史案例出发能找回这张情景卡所在的机制组
+    nem = next(fp for fp in fps if fp.key == "2023_nem3_california_solar")
+    assert nem.shock_type == "regulatory_cost"
+
+
+def test_nem3_case() -> None:
+    """加州 NEM 3.0：第一个 regulatory_cost 历史案例。
+
+    这张卡的意义是「让这一类型第一次有历史同构可检索」，所以守卫的重点不是
+    「它算得准不准」，而是四件容易被改坏的事：
+      1. 它还留在 regulatory_cost 组里（类型被数据推导，任何改动先过这里）
+      2. 它进了 PHENOMENON 白名单（否则检索会把它当情景卡排除掉）
+      3. 缓冲口径真的是「已批存量」，且与史料里「销售崩、装机没崩」一致
+      4. 不承担强制成本的节点真的是 0（电网公司是受益方，不是缴费方）
+    """
+    from core import analogue
+    from core import cards as card_store
+    from core.engine import StrategicSandboxModel
+
+    cards, _ = card_store.load_cards()
+    card = next(c for c in cards if c.key == "2023_nem3_california_solar")
+    assert card.impact_kind == "regulatory_cost"
+    assert card.usable and card.ground_truth is not None
+    assert card.key in analogue.PHENOMENON, "不在白名单里，检索会把它排除"
+
+    graph = card_store.compile_graph(card, card.profile)
+    nodes = {node["id"]: node for node in graph["nodes"]}
+    # 电网公司是受益方：显式 0，不能靠「不在豁免名单」的默认行为
+    assert nodes["IOU"]["regulatory_burden"] == 0.0
+    # 缓冲 = 365 × 已批存量占比。RUN 抢装存量最厚（0.80）、SUNW 最薄（0.45）
+    assert nodes["RUN"]["approved_capacity_share"] == 0.80
+    case = backtest.card_to_case(card)
+    model = StrategicSandboxModel(
+        case.graph, card.profile, shock_target=case.epicenter, seed=7, step_days=case.step_days
+    )
+    model.run(case.steps)
+    rows = {row["id"]: row for row in model.damage_report()}
+    assert rows["RUN"]["buffer"]["days"] == 292.0, rows["RUN"]["buffer"]
+    assert rows["SUNW"]["buffer"]["days"] == 164.2, rows["SUNW"]["buffer"]
+
+    # 机制真的在跑：安装商有监管归因损失，电网公司没有
+    assert rows["SUNW"]["regulatory_pct"] > 0
+    assert rows["IOU"]["regulatory_pct"] == 0
+    # 方向：终局最惨的破产方排第一，受益方不受伤
+    ranked = [row["id"] for row in sorted(rows.values(), key=lambda r: -r["damage_pct"])]
+    assert ranked.index("CPUC") > 0  # 震中本身也受损（监管信誉），但不参与企业排序
+    firms = [node_id for node_id in ranked if node_id in card.ground_truth.ranked]
+    assert firms[0] == "SUNW", firms
+    assert rows["IOU"]["damage_pct"] == 0 and rows["TSLA"]["damage_pct"] < 15, (rows["IOU"], rows["TSLA"])
 
 
 def test_counterfactual() -> None:
@@ -1194,7 +1257,7 @@ def test_sensitivity() -> None:
     from core import sensitivity
 
     results = sensitivity.run_suite()
-    assert len(results) == len(backtest.load_cases()) == 9
+    assert len(results) == len(backtest.load_cases()) == 10
     for item in results:
         assert 0.0 <= item.stability <= 1.0
         assert len(item.baseline) == 3
@@ -1398,6 +1461,7 @@ def main() -> None:
         test_price_channel,
         test_historical_analogue,
         test_regulatory_cost,
+        test_nem3_case,
         test_counterfactual,
         test_sensitivity,
         test_conflict_channel,

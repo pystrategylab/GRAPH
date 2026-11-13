@@ -74,6 +74,8 @@ PHENOMENON = {
     "2019_japan_korea_materials": "供应链断点",
     "2018_trade_war": "贸易准入",
     "2023_red_sea_shipping": "航运通道",
+    # 2026-11-13 新增：监管重新定价参与权（不是禁令，是把参与价值削薄）
+    "2023_nem3_california_solar": "监管定价",
 }
 
 
