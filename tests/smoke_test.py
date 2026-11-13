@@ -1048,6 +1048,37 @@ def test_duel_excludes_non_discriminating_cases() -> None:
     assert "全案例" in md
 
 
+def test_new_case_substitution_reaches_truth() -> None:
+    """2013 中欧光伏卡的结构前提：替代边必须真的能把承接方推进真值排序里。
+
+    这张卡是按 §30.3 的事前标准建的（≥2 条替代边、承接方落在真值内、名次分散），
+    建完的实测判读是「有区分」。**判读会随代码改动变，结构前提不该变**——所以这里
+    只钉结构：如果有人把某条 substitute 边的 target 改成真值之外的节点、或把它改成
+    `regulation`，卡就退回「结构性死路」，而报告仍会照常打印一个看起来正常的分数。
+    """
+    from core import backtest as bt
+
+    cases = {case.key: case for case in bt.load_cases()}
+    case = cases["2013_eu_china_solar_undertaking"]
+    reach = test_power.substitution_reach(case)
+    assert reach["substitutes"] >= 2, reach
+    assert reach["into_truth"] >= 2, reach
+    assert reach["potential"] is True, reach
+
+    # 承接方名次必须分散：全挤在尾部时，「把谁往前推」不会改变 overlap@3
+    ranks = [
+        case.truth_ranked.index(edge.get("beneficiary") or edge.get("target"))
+        for edge in case.graph["edges"]
+        if edge.get("type") == "substitute"
+        and (edge.get("beneficiary") or edge.get("target")) in case.truth_ranked
+    ]
+    assert min(ranks) <= 2, ranks
+    assert max(ranks) >= 4, ranks
+
+    # 冲击类型由数据推导：准入/限价型不该被算成价格冲击（否则会去对账幅度）
+    assert case.shock_type == "access", case.shock_type
+
+
 def test_substitution_reach_counts_only_victims() -> None:
     """替代边只传收益 ⇒ 只有**承接方在真值里**时才可能改变排序。
 
@@ -1303,7 +1334,10 @@ def test_merge_attributes() -> None:
 
 def test_backtest() -> None:
     cases = backtest.load_cases()
-    assert len(cases) == 10, len(cases)
+    # 只钉下界与唯一性，不钉确切数目：补卡是常态，硬编码「10 个」会让每次补卡都撞一次
+    # 断言，最后被顺手改成新数字——那样它就再也不能发现卡片被静默漏收。
+    assert len(cases) >= 10, len(cases)
+    assert len({case.key for case in cases}) == len(cases)
     for case in cases:
         node_ids = {node["id"] for node in case.graph["nodes"]}
         assert case.epicenter in node_ids
@@ -1390,10 +1424,11 @@ def test_kb_and_citations() -> None:
 def test_cards() -> None:
     cards, problems = card_store.load_cards()
     assert not problems, problems
-    # 10 张已签核史料卡片 + 5 张情景卡（draft，不参与回测、不打分）
+    # 已签核史料卡片 + 5 张情景卡（draft，不参与回测、不打分）。
+    # 史料卡数量只钉下界：补卡是常态，硬编码会让每次补卡撞断言、被顺手改成新数字。
     verified = [card for card in cards if card.usable]
     scenarios = [card for card in cards if not card.usable]
-    assert len(verified) == 10, len(verified)
+    assert len(verified) >= 10, len(verified)
     assert len(scenarios) == 5, [card.key for card in scenarios]
 
     # 每张情景卡落在哪个冲击类型完全由卡片数据推导。钉住它：改了 price_shock
@@ -2333,7 +2368,8 @@ def test_sensitivity() -> None:
     from core import sensitivity
 
     results = sensitivity.run_suite()
-    assert len(results) == len(backtest.load_cases()) == 10
+    # 与 backtest.load_cases() 保持同源（不写死数目，只要求「每个案例都跑到了」）
+    assert len(results) == len(backtest.load_cases()) >= 10
     for item in results:
         assert 0.0 <= item.stability <= 1.0
         assert len(item.baseline) == 3
@@ -2851,6 +2887,7 @@ def main() -> None:
         test_case_power_classification,
         test_model_board_requires_significance,
         test_substitution_reach_counts_only_victims,
+        test_new_case_substitution_reaches_truth,
         test_analogue_thin_dimension,
         test_conflict_dimension_has_support,
         test_conflict_magnitude_anchored,

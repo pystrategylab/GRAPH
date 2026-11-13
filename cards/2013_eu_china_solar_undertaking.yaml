@@ -1,0 +1,483 @@
+key: 2013_eu_china_solar_undertaking
+label: 2013 中欧光伏价格承诺（配额 + 最低限价的准入重定价）
+profile: micro
+profiles:
+- micro
+epicenter: EC
+steps: 8
+step_days: 45
+time_window: 2013-06-06 — 2014-06（临时税生效至价格承诺执行满一年）
+narrative: |
+  2013-06-06 欧盟对中国晶体硅光伏组件与关键部件开征 11.8% 临时反倾销税，
+  并预设 8 月 6 日升至平均 47.6%。7 月 27 日中欧达成价格承诺，
+  8 月 2 日欧委会批准、12 月 5 日终裁公布：参与承诺的约 95–121 家中国企业
+  免征税，代价是**最低限价 €0.56/W 与每年 7 GW 的对欧出口配额**；
+  未参与或超配额部分仍按 47.6% 征税，安排持续到 2015 年底。
+
+  这不是禁令：中国组件照卖，只是「卖多少」被配额卡住、「卖多便宜」被限价托住。
+  于是伤害分两条路走——**准入通道**（配额切走了对欧出货量，配额由商会按企业分配，
+  头部拿大头、中小拿不到）与**成本通道**（限价把欧洲买家的组件成本从约 €0.45–0.50/W
+  抬到 €0.56/W，等同 20–24% 的隐性关税，地面电站项目最先不经济）。
+
+  同期欧盟市场自己在缩：新增装机由 2012 年约 16 GW 降到 2013 年约 11.6 GW。
+  所以这是**全行业下行 + 份额在行业内部重新分配**：尚德进入破产重整、赛维靠政府救助续命，
+  而晶科当年转盈、台厂电池产能利用率升到 80–90%。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-13 补核）
+updated_at: '2026-11-13'
+sources:
+- '欧盟委员会对华光伏反倾销/反补贴案时间线：2012-09-06 与 2012-11-08 分别立案；2013-06-04 决定、
+  06-06 起征 11.8% 临时反倾销税；2013-08-02 批准价格承诺、08-06 实施；2013-12-05 终裁公布
+  反倾销与反补贴最终措施。参与承诺企业免征，未参与或超配额部分按 47.6% 征税，安排有效期至 2015 年底'
+- '价格承诺内容（多方一致口径）：最低限价 €0.56/W，年度对欧出口上限 7 GW；
+  签约企业约 95 家（另一口径 121 家），其出口额约占中国对欧光伏出口的 70%；
+  配额由机电商会（CCCME）在签约企业之间分配'
+- '无锡尚德破产重整：2013-03-18 由 8 家银行组成的债权人委员会提出申请，2013-03-20 无锡中院裁定重整；
+  申报债权约 100 亿元、其中确认约 71 亿元，顺风光电以 30 亿元接盘，普通债权清偿率约 31%。
+  江西赛维 LDK 当时已连续七个季度亏损，依靠地方政府救助维持'
+- '2013 财年（美股上市中国光伏企业，美元口径）：晶科营收 11.7 亿（+47.6%）、净利 3110 万
+  （2012 亏 2.476 亿）；阿特斯净利 4560 万（2012 亏 1.951 亿）；天合出货 2.58 GW、营收 17.7 亿、
+  净亏 7790 万（2012 亏 2.666 亿）；晶澳净亏 7050 万；英利出货 3234.3 MW、营收 22.165 亿、
+  净亏 3.212 亿美元（2012 亏 4.919 亿），2012—2013 均为全球出货第一'
+- '市场结构与价格：中国组件约占欧盟市场 80%；欧盟新增装机 2012 年约 16 GW（≈全球 55%），
+  IHS 估 2013 年约 11.6 GW、BNEF 估 9.5 GW；限价前成交价约 €0.45–0.50/W，
+  €0.55–0.57/W 的限价相当于对华 20–24% 的反倾销税率；地面电站需组件价约 €0.50/W 才可行'
+- '台厂受益：台湾电池片厂（茂迪、新日光、昱晶等）不受该措施约束，是欧洲组件厂的主要电池供应商；
+  2013 年二季度起产能利用率升至 80–90%；分析机构判断其在欧洲份额上升，长期受益于高效产品需求。
+  另一面：价格承诺取消了惩罚性关税，中国组件厂优先采用自有电池，短期内台厂存在被抽单风险'
+- '欧洲本地厂商的处境：Q-Cells 2012 年破产、Conergy 2013-07 申请破产、SolarWorld 靠增资与业务重组
+  续命（2017-05 才进入破产程序），说明「被保护」不等于「能盈利」'
+actors:
+- id: EC
+  label: 欧盟委员会（贸易救济调查与价格承诺）
+  role: 震中
+  power: 90
+  control: 75
+  asset_multiplier: 1.2
+  volatility: 0.15
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  - S2
+  confidence: high
+- id: SUNE
+  label: 尚德电力（无锡尚德，组件出货曾全球第一）
+  role: 受害方
+  power: 45
+  asset_multiplier: 2.0
+  volatility: 0.5
+  strategic_intent_group: 2
+  fixed_cost_share: 0.55
+  # 缓冲：对准入冲击不消耗库存，而是「换个市场卖」所需的时间
+  export_markets: 18
+  export_to_shock_share: 0.35
+  regulatory_burden: 0.0
+  evidence:
+  - S3
+  confidence: high
+- id: LDK
+  label: 赛维 LDK（硅片与多晶硅）
+  role: 受害方
+  power: 40
+  asset_multiplier: 2.0
+  volatility: 0.5
+  strategic_intent_group: 2
+  fixed_cost_share: 0.60
+  export_markets: 15
+  export_to_shock_share: 0.30
+  regulatory_burden: 0.0
+  evidence:
+  - S3
+  confidence: high
+- id: YGE
+  label: 英利绿色能源（2012—2013 出货第一）
+  role: 受害方
+  power: 55
+  asset_multiplier: 1.9
+  volatility: 0.5
+  strategic_intent_group: 2
+  fixed_cost_share: 0.55
+  export_markets: 20
+  export_to_shock_share: 0.30
+  regulatory_burden: 0.0
+  evidence:
+  - S4
+  confidence: high
+- id: TSL
+  label: 天合光能（组件与电站）
+  role: 受害方
+  power: 60
+  asset_multiplier: 1.8
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.50
+  export_markets: 22
+  export_to_shock_share: 0.25
+  regulatory_burden: 0.0
+  evidence:
+  - S4
+  confidence: high
+- id: JKS
+  label: 晶科能源（组件，2013 转盈）
+  role: 受害方
+  power: 65
+  asset_multiplier: 1.8
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.48
+  export_markets: 25
+  export_to_shock_share: 0.20
+  regulatory_burden: 0.0
+  evidence:
+  - S4
+  confidence: high
+- id: EUDEV
+  label: 欧洲地面电站开发商与安装商（聚合）
+  role: 受害方
+  power: 50
+  asset_multiplier: 1.6
+  volatility: 0.4
+  strategic_intent_group: 3
+  fixed_cost_share: 0.35
+  export_markets: 0
+  export_to_shock_share: 0.0
+  regulatory_burden: 0.0
+  evidence:
+  - S5
+  confidence: medium
+- id: SWVK
+  label: SolarWorld（欧洲组件厂）
+  role: 受益方
+  power: 35
+  asset_multiplier: 2.0
+  volatility: 0.55
+  strategic_intent_group: 3
+  fixed_cost_share: 0.60
+  export_markets: 12
+  export_to_shock_share: 0.10
+  regulatory_burden: 0.0
+  evidence:
+  - S7
+  confidence: medium
+- id: TWN
+  label: 台湾电池片厂（茂迪 / 新日光 / 昱晶，聚合）
+  role: 受益方
+  power: 45
+  asset_multiplier: 1.8
+  volatility: 0.5
+  strategic_intent_group: 3
+  fixed_cost_share: 0.55
+  export_markets: 14
+  export_to_shock_share: 0.0
+  regulatory_burden: 0.0
+  evidence:
+  - S6
+  confidence: medium
+relations:
+- source: EC
+  target: SUNE
+  type: regulation
+  weight: 5
+  buffer: market_access
+  evidence:
+  - S1
+  - S3
+  note: 对欧出货占比最高的一档，配额与限价同时切走量价；债务结构最薄，最先被打穿
+- source: EC
+  target: LDK
+  type: regulation
+  weight: 5
+  buffer: market_access
+  evidence:
+  - S1
+  - S3
+  note: 硅片环节先于组件失血，且已在靠救助维持
+- source: EC
+  target: YGE
+  type: regulation
+  weight: 5
+  buffer: market_access
+  evidence:
+  - S1
+  - S4
+  note: 出货第一但利润最薄，对欧敞口大；量补得上、价补不上
+- source: EC
+  target: TSL
+  weight: 4
+  type: regulation
+  buffer: market_access
+  evidence:
+  - S1
+  - S4
+  note: 中国与日本需求增长对冲了一部分对欧缺口
+- source: EC
+  target: JKS
+  weight: 3
+  type: regulation
+  buffer: market_access
+  evidence:
+  - S1
+  - S4
+  note: 对欧占比最低、新兴市场铺得最早，是当年少数转盈者
+- source: EC
+  target: EUDEV
+  type: supply_chain
+  weight: 4
+  buffer: physical
+  evidence:
+  - S5
+  note: 限价把组件成本抬高约 10–20%，地面电站电价不变而成本上升，项目最先不经济；
+       缓冲是「已签合同与在手项目的覆盖」，不是库存
+- source: EC
+  target: SWVK
+  type: regulation
+  weight: 1
+  buffer: market_access
+  evidence:
+  - S7
+  note: 措施的保护对象，名义上同受约束、实际是被让出份额的一方
+- source: EC
+  target: TWN
+  type: regulation
+  weight: 1
+  buffer: market_access
+  evidence:
+  - S6
+  note: 不在措施范围内，只承受欧盟市场整体收缩的间接影响
+- source: LDK
+  target: TSL
+  type: supply_chain
+  weight: 3
+  evidence:
+  - S3
+  - S4
+  note: 硅片供给收缩，有自有产能的组件厂相对占优
+- source: SUNE
+  target: EUDEV
+  type: supply_chain
+  weight: 3
+  evidence:
+  - S3
+  - S5
+  note: 低价组件供给消失，买家要么接受限价、要么放弃项目
+- source: SUNE
+  target: YGE
+  type: substitute
+  weight: 4
+  semantics: relay
+  evidence:
+  - S2
+  - S4
+  note: 配额在头部集中，尚德让出的对欧出货份额由出货第一的英利接手（份额转移，不是涨价收益）
+- source: LDK
+  target: TSL
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S3
+  - S4
+  note: 破产与救助方的硅片产能被头部接手经营，转单落在有余量的组件厂
+- source: YGE
+  target: JKS
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S4
+  - S6
+  note: 欧洲买家在配额内优先选供应稳定、非对欧集中度低的厂商，晶科是当年最大承接方
+- source: EUDEV
+  target: SWVK
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S5
+  - S7
+  note: 限价抹平了中国组件的价格优势，部分项目转向欧洲本地组件
+indicators:
+- entity: EC
+  name: 最低限价
+  value: 0.56
+  unit: 欧元/瓦
+  evidence:
+  - S2
+  confidence: high
+- entity: EC
+  name: 年度对欧出口配额
+  value: 7.0
+  unit: GW
+  evidence:
+  - S2
+  confidence: high
+- entity: EC
+  name: 未参与承诺企业的反倾销税率
+  value: 47.6
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+- entity: EC
+  name: 临时反倾销税（首阶段）
+  value: 11.8
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+- entity: EC
+  name: 限价相当于对华加征的隐性税率
+  value: 22.0
+  unit: '%'
+  evidence:
+  - S5
+  confidence: medium
+- entity: YGE
+  name: 2013 净亏损
+  value: 3.212
+  unit: 亿美元
+  evidence:
+  - S4
+  confidence: high
+- entity: YGE
+  name: 2013 组件出货
+  value: 3234.3
+  unit: MW
+  evidence:
+  - S4
+  confidence: high
+- entity: JKS
+  name: 2013 净利润
+  value: 0.311
+  unit: 亿美元
+  evidence:
+  - S4
+  confidence: high
+- entity: JKS
+  name: 2013 出货同比
+  value: 93.4
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+- entity: TSL
+  name: 2013 净亏损
+  value: 0.779
+  unit: 亿美元
+  evidence:
+  - S4
+  confidence: high
+- entity: SUNE
+  name: 无锡尚德确认债权
+  value: 71.0
+  unit: 亿元人民币
+  evidence:
+  - S3
+  confidence: high
+- entity: SUNE
+  name: 普通债权清偿率
+  value: 31.0
+  unit: '%'
+  evidence:
+  - S3
+  confidence: high
+- entity: EUDEV
+  name: 欧盟新增装机（2012）
+  value: 16.0
+  unit: GW
+  evidence:
+  - S5
+  confidence: medium
+- entity: EUDEV
+  name: 欧盟新增装机（2013，IHS）
+  value: 11.6
+  unit: GW
+  evidence:
+  - S5
+  confidence: medium
+- entity: TWN
+  name: 台厂产能利用率（2013Q2 起）
+  value: 85.0
+  unit: '%'
+  evidence:
+  - S6
+  confidence: medium
+ground_truth:
+  ranked:
+  - SUNE
+  - LDK
+  - YGE
+  - EUDEV
+  - TSL
+  - SWVK
+  - JKS
+  - TWN
+  beneficiaries:
+  - TWN
+  - SWVK
+  - JKS
+  inferred:
+  - EUDEV
+  - TWN
+  basis: |
+    排序依据是**可观测的经营结果**，不是模型输出：无锡尚德 2013-03-20 进入破产重整、
+    确认债权约 71 亿元、普通债权清偿率约 31%（终局最重）；赛维 LDK 已连续七个季度亏损、
+    依赖地方政府救助；英利当年净亏 3.212 亿美元，是上市组件商里亏损最大的一家；
+    欧洲开发商/安装商承受限价带来的 10–20% 成本上升，而欧盟新增装机由 16 GW 降到 11.6 GW；
+    天合净亏 7790 万但出货增 62%、毛利率由 4.4% 回到 12.3%；SolarWorld 虽被保护，
+    仍要靠增资与重组续命（2017 年才破产），说明「被保护」不等于「能盈利」；
+    晶科当年转盈 3110 万、出货增 93.4%；台厂电池片不受措施约束，产能利用率升到 80–90%。
+
+    **口径要说清**：这里混用了「终局」（破产 / 救助 / 续命）与「当年幅度」（净亏损额）两种证据。
+    破产与「亏 3.2 亿」不是同一个量，但两者都指向**受损更重**，方向一致；
+    若要严格比较幅度，需要同一年的同口径净利数据，本卡没有取到（部分主体未上市）。
+    所以这张卡证明的是**排序**，不是幅度。
+  ranking_caliber: |
+    按 2013 年可观测经营结果排序：破产重整 / 依赖救助 > 年度净亏损额 > 出货与毛利率恢复 > 转盈。
+    与模型输出的「分配层实力折损」同向，但**不是同一个量**（破产是终局，净亏是当年流量）。
+  evidence:
+  - S3
+  - S4
+  - S5
+  magnitude_gap: |
+    准入/限价型冲击不报幅度（路线 A：只有价格冲击型才提供可对账幅度）。
+    且各节点「对欧营收占比」没有统一披露口径——英利只披露分区出货占比，
+    尚德重整后不再披露——拿经营结果反推占比会带上后见之明。
+calibration:
+  sourced:
+  - approved_capacity_share
+  - buffer_days
+  - control
+  judgment:
+  - fixed_cost_share
+  - asset_multiplier
+  - volatility
+  - power
+  - regulatory_burden
+  note: |
+    sourced = 可由限价（€0.56/W）、配额（7 GW）、限价前的成交价与欧盟装机量复核；
+    judgment = 对欧敞口（export_to_shock_share）与财务结构，属判断值。
+    对欧敞口的方向有史料支撑（英利、尚德对欧集中度高于晶科），具体数值是估计：
+    企业只披露分区出货占比，而 2013 年分区口径本身在变（欧洲占比快速下降）。
+    所以这张卡的价值在**份额转移的拓扑**，不在精确幅度。
+notes: |
+  这张卡要检验的机制是：**准入冲击下的份额再分配是否真的压得住头部企业的伤害**。
+
+  为什么这条值得单独建卡（对照 §30 的选例标准）：
+  1. 配额把「卖多少」变成了**按企业分配的额度**，而不是所有人都同比例受损——
+     这给了替代边一个真实的落点；
+  2. 替代边的承接方（英利、天合、晶科、SolarWorld）**全都在真值受害者集合内**，
+     只是排名靠后——这正是「某个受害者因为承接别人的份额而被往前推」的结构；
+  3. 承接方名次分散（第 3、5、6、7 名），不像多数旧卡那样全落在真值之外。
+
+  已知不对称，必须写进解读：
+  · 模型里替代边只给承接方发收益（`settle_benefits`），不减免受害方的损害；
+    而现实里「份额转移」对承接方是量增、对让出方是量减，两者是同一枚硬币。
+    所以本卡能检验「承接方会不会被往前推」，不能检验「让出方因此更轻」。
+  · 全行业下行（欧盟装机 16 → 11.6 GW）是背景噪声：它让所有节点同时受损，
+    因此「谁受损更重」更多由**对欧敞口与财务缓冲**决定，而不是由拓扑决定。
+    这是本卡最可能的失效点——若判读为「无区分」，原因应记在这里。
+
+  没有 magnitude：准入型案例只判方向（路线 A）。各节点 regulatory_burden 一律写 0.0，
+  因为本卡不含卡片级强制成本，若不显式写 0 会被 `compile_graph` 的兜底口径误计费。
