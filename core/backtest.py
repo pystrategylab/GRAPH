@@ -222,8 +222,14 @@ class BacktestReport:
             hits = sum(1 for row in benefits if row["命中率"] >= 0.5)
             benefit_note = f"；受益方识别 {hits}/{len(benefits)} 个案例命中（替代边 + 稀缺租金）"
         price_cases = [case for case in self.cases if case.shock_type == "price"]
+        # 措辞必须收窄：这 3 个案例对得上的是**价格通道**（settle_prices 的贸易条件损失），
+        # 它们根本不经过 assess 里的 severity_scale。写成「可对账幅度」会被读成
+        # 「整条传导链的幅度都标定过了」——而第三节已证明那个斜率没有任何锚点。
         magnitude_note = (
-            f"其中 {len(price_cases)} 个价格型案例可对账幅度，其余案例只判方向" if price_cases else ""
+            f"其中 {len(price_cases)} 个价格型案例的**价格通道**幅度可与史料对账"
+            f"（它们不经 severity_scale，因此不为级联折损提供标定），其余案例只判方向"
+            if price_cases
+            else ""
         )
         if best["平均 overlap@3"] >= PASS_THRESHOLD:
             return (
@@ -594,6 +600,15 @@ def format_markdown(report: BacktestReport) -> str:
         "**回落成了声明的默认值**（卡片写 `stock_days: 0`，而 `derive.physical` 把 0 当成"
         "「没有观测值」），涉及 1973/1979/2018/2022/红海五个案例的主要进口国。"
         "也就是说这些案例表里的 `physical` 口径名，与实际算式并不一致。"
+    )
+    lines.append("")
+    lines.append(
+        "**还有一条更根本的**：把 `severity_scale`（原 `max_damage`）按 ±30% 扫一遍会发现，"
+        "本库 8/10 个案例的最大受害者折损**近似正比于这个系数**（弹性 > 0.85，见 "
+        "`reports/parameters.md` §四）。正比意味着这些案例**无法**为它提供标定——"
+        "史料说「损失 30%」，你只要把系数调成 30%/几何 就拟合上了，任何观测都能被任意系数解释。"
+        "所以这张表里的百分比，正确读法是「由几何与一个无依据的斜率相乘得到的一组数」，"
+        "**能横向比排序，不能纵向当预测**。"
     )
     lines.append("")
     lines.append("## 四、逐案例明细")

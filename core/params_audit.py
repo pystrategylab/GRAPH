@@ -6,7 +6,7 @@
 
 两层审计：
 
-1. **传导层**（`audit`）—— 类属性上的常数，如 `max_damage`。
+1. **传导层**（`audit`）—— 类属性上的常数，如 `severity_scale`。
      dead    —— 代码里从未被读取（注释和文档里出现不算）
      inert   —— 被读取了，但改动 ±50% 不改变任何案例的任何节点
      load    —— 会改变排序或幅度
@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import math
 from pathlib import Path
 from typing import Any
 
@@ -135,6 +136,155 @@ def audit(factors: tuple[float, ...] = (0.5, 1.5)) -> list[dict[str, Any]]:
         row.update(verdict=verdict, shifts=shifts, worst=worst, touched=touched)
         rows.append(row)
     return rows
+
+
+# ---------------------------------------------------------------- 严重度斜率
+
+
+def severity_band(multipliers: tuple[float, ...] = (0.7, 1.0, 1.3)) -> list[dict[str, Any]]:
+    """把 ``severity_scale`` 按倍数扫一遍，量出「绝对幅度」到底有多不确定。
+
+    为什么单独做这一节：参数审计只能告诉你它承重 20.9pp，但「承重」不等于「错了」。
+    真正的结论是——**这个值没有任何外部锚点可对账**（它不从任何一次危机的观测里
+    算出来，而是「冲击吃光缓冲 ⇒ 实力对半折」这句惯例）。所以单个百分比不可信，
+    可信的是区间。把区间算出来摆进报告，读的人就没法只看中位数。
+
+    倍数而非绝对值：这样报告里的「0.35 / 0.50 / 0.65」能直接读成「斜率 −30% / 基准 / +30%」。
+
+    **必须分「全部节点」与「仅受害者」两个口径**：震中的折损由 ``shock_damage``
+    一次性写死（0.7 ⇒ 30%），与 ``severity_scale`` 无关。若只看全部节点，
+    那些「级联从没超过初始冲击」的案例会显示宽度 ≈ 0，看起来是稳健，
+    实际含义是**这条通道在这些案例上压根没起作用**。两种读法完全相反，不能混。
+    """
+    cls = BASE_CLASS
+    original = cls.severity_scale
+    epicenters = {case.key: case.epicenter for case in bt.load_cases()}
+    out: dict[str, dict[str, dict[str, float]]] = {}
+    labels: list[float] = []
+    order: list[str] = []
+    try:
+        for multiplier in multipliers:
+            cls.severity_scale = original * multiplier
+            labels.append(original * multiplier)
+            for key, (_order, damage) in snapshot().items():
+                if key not in out:
+                    order.append(key)
+                    out[key] = {}
+                victims = [v for node, v in damage.items() if node != epicenters.get(key)]
+                out[key][original * multiplier] = {
+                    "all": round(max(damage.values(), default=0.0), 1),
+                    "victim": round(max(victims, default=0.0), 1),
+                }
+    finally:
+        cls.severity_scale = original
+    return [{"key": key, "values": out[key]} for key in order]
+
+
+def format_band_markdown(band: list[dict[str, Any]], multipliers: tuple[float, ...] = (0.7, 1.0, 1.3)) -> str:
+    """§四 绝对幅度的区间。"""
+    if not band:
+        return "## 四、严重度斜率的幅度区间\n\n（无案例）\n"
+    labels = list(band[0]["values"].keys())
+    lines = [
+        "## 四、绝对幅度到底有多不确定（`severity_scale` 的区间）",
+        "",
+        "**先说结论：任何单个百分比都不可当预测读。**",
+        "",
+        "`severity_scale` 是「冲击吃光缓冲时折损多少」的斜率，取 0.5。这个 0.5 不是从任何一次",
+        "危机的观测数据里算出来的，而是「缓冲耗尽 ⇒ 实力对半折」这句惯例。它在参数审计里承重",
+        "20.9pp（最大单点），但**「承重」不等于「错了」——它意味着所有绝对幅度整体乘在它上面**。",
+        "",
+        f"下面把斜率乘以 {'/'.join(f'{m:g}' for m in multipliers)}（即 −30% / 基准 / +30%），",
+        "看每个案例的最大单一折损怎么变。同一份数据、同一个模型，只改这一个无依据的系数，",
+        "幅度就能差出这么多——这就是为什么回测表里的百分比只能横向比排序，不能纵向当预测。",
+        "",
+        "**两个口径分开列**：震中的折损由 `shock_damage` 一次性写死（0.7 ⇒ 30%），",
+        "与本节这个斜率无关。所以「受害者列」才是级联真正承受的幅度；若只看全部节点，",
+        "那些级联从未超过初始冲击的案例会显示宽度≈0，看着稳健，实际含义是**这条通道在",
+        "它们身上压根没起作用**。",
+        "",
+        "| 案例 | " + " | ".join(f"受害者@{v:.2f}" for v in labels) + " | 弹性 | 判读 |",
+        "| --- | " + " | ".join("---" for _ in labels) + " | --- | --- |",
+    ]
+    for row in band:
+        victim = [row["values"][label]["victim"] for label in labels]
+        every = [row["values"][label]["all"] for label in labels]
+        v_width = max(victim) - min(victim)
+        # 弹性 = Δln(幅度) / Δln(斜率)。=1 表示纯线性：这条通道只是「斜率 × 几何」，
+        # 任何史料都只能反解出斜率，反解不出「几何对不对」——对这种案例无标定价值。
+        lo, hi = victim[0], victim[-1]
+        elasticity = (
+            math.log(hi / lo) / math.log(labels[-1] / labels[0])
+            if lo > 0 and hi > 0 and labels[0] > 0
+            else 0.0
+        )
+        if max(victim) < 1.0:
+            note = "级联近乎不发生"
+        elif elasticity > 0.85:
+            note = "近线性 ⇒ 无法标定斜率"
+        elif elasticity < 0.35:
+            note = "被其他通道主导"
+        else:
+            note = "部分非线性"
+        if max(every) - min(every) < 1.0 and v_width > 5.0:
+            note += "；震中压过级联"
+        cells = " | ".join(f"{v:.1f}%" for v in victim)
+        lines.append(f"| `{row['key']}` | {cells} | {elasticity:.2f} | {note} |")
+    widths = [max(r["values"][label]["victim"] for label in labels) - min(r["values"][label]["victim"] for label in labels) for r in band]
+    widths.sort()
+    dead = [
+        r["key"]
+        for r in band
+        if max(r["values"][label]["victim"] for label in labels) < 1.0
+    ]
+    linear = [
+        r["key"]
+        for r in band
+        if (lambda v: v[0] > 0 and v[-1] > 0 and math.log(v[-1] / v[0]) / math.log(labels[-1] / labels[0]) > 0.85)(
+            [r["values"][label]["victim"] for label in labels]
+        )
+    ]
+    lines += [
+        "",
+        f"**受害者区间宽度：中位 {widths[len(widths) // 2]:.1f}pp、最大 {widths[-1]:.1f}pp。**",
+        "也就是说，回测表里那些百分之几十的数字，在斜率 ±30% 下的合理读法是「几十个百分点，",
+        "±一成」。**这不是给数字加根误差棒就完事**——它说明该系数需要外部锚点才能真正标定，",
+        "而在拿到锚点之前，报告里唯一站得住的陈述是排序与相对差距。",
+        "",
+    ]
+    if linear:
+        lines += [
+            f"**更要紧的是「弹性」这一列**：有 {len(linear)}/{len(band)} 个案例的弹性 > 0.85，"
+            "即幅度近似**正比于斜率**（"
+            + "、".join(f"`{k}`" for k in linear)
+            + "）。",
+            "",
+            "这一条把「补锚点」的难度说清楚了：如果 `幅度 ≈ 斜率 × 几何`，那么**任何**单一观测",
+            "都能被任意的斜率解释——史料说「损失 30%」，你只要把斜率调到 30%/几何 就拟合上了。",
+            "这类案例对斜率**零标定价值**，它们只能检验几何（`hit`/`buffer` 的量纲），不能检验斜率。",
+            "要标定斜率，需要**同一节点被多次击中**（折损连乘）或**多通道叠加**的案例；",
+            "本库里只有 `2023_nem3_california_solar` 的弹性低到 0.19（被监管成本通道主导），",
+            "而它主导的那条通道本身也还没标定过。",
+            "",
+        ]
+    if dead:
+        lines += [
+            f"**有 {len(dead)} 个案例的受害者几乎不受这个斜率影响**："
+            + "、".join(f"`{k}`" for k in dead)
+            + "。",
+            "这不能读成「这些案例很稳健」——它们的级联损害本来就接近零，",
+            "幅度全由初始冲击与价格通道决定。要看它们，得看类型通道，不是这个斜率。",
+            "",
+        ]
+    lines += [
+        "**要补锚点，得从哪找？** 需要「冲击规模 ≈ 缓冲规模」的案例，且**同时**有",
+        "① 冲击前的缓冲存量（库存天数/外储/现金）、② 冲击后的实力损失观测。",
+        "注意价格型冲击（1973/1979）走的是 `settle_prices` 的贸易条件通道，**不经过这里**——",
+        "所以它们对得上史料，并不能给这个斜率提供任何证据。这是上一轮「3 个价格型案例可对账」",
+        "那句话的错误：那 3 个案例根本没走这条算式。",
+        "",
+    ]
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------- 档案层
@@ -536,8 +686,17 @@ def format_markdown(rows: list[dict[str, Any]], case_count: int) -> str:
         "哪天它开始生效，`agent.saturated` 会把「这是封顶值」报出来。"
     )
     lines.append(
-        "4. **`max_damage` 承重 20.9pp 是最大的单点风险**：它把「命中一次最多折损多少」钉在 0.5，"
-        "而这个 0.5 没有外部依据。要改它，得先找到能对账的幅度锚点（目前只有 3 个价格型案例可对账）。"
+        "4. **`severity_scale` 承重 20.9pp，但它不是「上限」而是「斜率」**：实际折损 = "
+        "`severity_scale × E`，E 中位 0.38 ⇒ 常见折损约 19%。名字曾叫 `max_damage`，"
+        "让人以为「命中一次最多折损 50%」，而实测 E 从没超过 0.932——那个「上限」一次都没被触到。"
+        "**这个 0.5 没有任何外部锚点可对账**，所以承重 20.9pp 的正确读法是："
+        "所有绝对幅度都整体乘在它上面，只能读相对排序，不能读成某一年的百分比预测。"
+    )
+    lines.append(
+        "5. **顺带删掉一个真死上限**：`assess` 里曾写 `probability = min(impact, 0.95)`，"
+        "而 `impact = hit/(buffer+hit)` 由构造恒 ≤ 1，所以那句 `min` 永远返回 `impact`"
+        "（实测 650 次 assess 零触发）。它的唯一作用是——当 impact 真逼近 1 时，"
+        "把「必定命中」静默压成 95%。已改为断言，让越界暴露而不是被掩盖。"
     )
     lines.append("")
     return "\n".join(lines)

@@ -24,10 +24,12 @@ def main() -> None:
     rows = params_audit.audit()
     fields = params_audit.audit_fields()
     buffers = params_audit.buffer_coverage()
+    band = params_audit.severity_band()
     cases = len(bt.load_cases())
     markdown = params_audit.format_markdown(rows, cases)
     markdown += "\n---\n\n" + params_audit.format_fields_markdown(fields, cases)
     markdown += "\n---\n\n" + params_audit.format_buffer_markdown(buffers, cases)
+    markdown += "\n---\n\n" + params_audit.format_band_markdown(band)
 
     target = Path(args.out)
     target.parent.mkdir(parents=True, exist_ok=True)

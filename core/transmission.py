@@ -327,6 +327,12 @@ class EconomicCascade(TransmissionModel):
     ``E = 0.7`` 的含义是"冲击规模相当于可用缓冲的 0.7 倍"，可以直接向决策者解释；
     概率直接取 E，折损系数上限 50%，不再出现任何魔数。
 
+    **2026-11-13 修正：上面这句「折损系数上限 50%」是错的，而且错法很典型。**
+    代码是 ``remaining = 1 − severity_scale × E``，对 E **线性**——所以 0.5 不是上限，
+    是斜率（E 打满时才折损 50%）。实测 10 个历史案例 650 次 assess 调用，E 的分布是
+    **均匀铺开的**（中位 0.38、最大 0.932、**一次都没到 1.0**）：一个从不被触到的
+    "上限"根本不构成上限。改名 ``severity_scale`` 就是为了让名字和算式说同一件事。
+
     缓冲按「边的关系类型」选择口径（``Profile.buffer_policy``）：
         物理断供（sanction / trade / supply_chain）→ 优先实物库存天数 ``stock_days``；
         金融信用（alliance / capital_flow）        → 外储覆盖或现金跑道。
@@ -340,7 +346,16 @@ class EconomicCascade(TransmissionModel):
 
     days_per_year = 365.0
     power_scale = 100.0
-    max_damage = 0.5
+    #: ``E`` 打满（冲击远大于缓冲）时折损多大。**这是斜率，不是上限**：
+    #: 实际折损 = ``severity_scale × E``，E 中位 0.38 ⇒ 常见折损约 19%。
+    #:
+    #: 这个 0.5 没有外部锚点可对账——它不是从哪次危机的观测里算出来的，
+    #: 而是「冲击正好吃光缓冲时，实力对半折」这一句惯例。所以它承重 20.9pp
+    #: 这件事的正确读法是：**所有绝对幅度都整体乘在它上面，只能读成相对排序，
+    #: 不能读成某一年的百分比预测**（`reports/backtest.md` 里有 ±30% 的幅度区间）。
+    #:
+    #: 若哪天 E 真的打到接近 1.0，先怀疑公式形状（hit 是否失去量纲），再怀疑这个值。
+    severity_scale = 0.5
 
     def assess(
         self,
@@ -382,10 +397,15 @@ class EconomicCascade(TransmissionModel):
         impact = hit / denominator if denominator else 0.0
 
         agent.buffer_used = {"edge_type": edge_type, "kind": kind, "days": round(days, 1), "basis": basis}
-        probability = min(impact, 0.95)
+        # ``impact = hit / (buffer + hit)`` 里 buffer ≥ 0、hit ≥ 0，所以 impact ∈ [0, 1] 由构造保证。
+        # 旧代码在这里写 ``min(impact, 0.95)``：那是个**永远不会生效的死上限**（实测 650 次
+        # assess 调用零触发），但它会在 impact 真的逼近 1 时，把「必定命中」悄悄压成 95%，
+        # 且不留下任何痕迹。用断言替代钳制——钳制掩盖建模问题，断言暴露它。
+        assert 0.0 <= impact <= 1.0, impact
+        probability = impact
         if source.status == AFFECTED:
             probability *= 0.5
-        return probability, 1.0 - self.max_damage * impact
+        return probability, 1.0 - self.severity_scale * impact
 
     def buffer_days(self, model, agent, edge_type: str, override: str = "") -> tuple[float, str, str]:
         """取缓冲天数，返回 (天数, 口径名, 依据)。

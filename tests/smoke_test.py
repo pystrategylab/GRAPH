@@ -354,6 +354,51 @@ def test_parameter_hygiene() -> None:
     assert saturated == [], saturated
 
 
+def test_impact_has_no_hidden_probability_cap() -> None:
+    """缓冲为 0 时 impact 必须能打到 1.0——不许有静默的概率上限。
+
+    ``impact = hit / (buffer + hit)``，buffer = 0 ⇒ impact 恒为 1（hit > 0 时）。
+    旧代码在这里写 ``probability = min(impact, 0.95)``：那是个**永远不生效的死上限**
+    （实测 10 个案例 650 次 assess 调用零触发），而它真生效时会把「必定命中」
+    悄悄压成「95% 命中」，且不留任何痕迹——属于「钳制掩盖建模问题」。
+
+    这条是行为级断言：把 ``min(..., 0.95)`` 加回去，probability 会从 1.0 掉到 0.95，
+    立即变红。同时钉住 ``remaining = 1 − severity_scale × impact`` 的形状——
+    它是**斜率**不是上限，impact 打满时折损正好等于 ``severity_scale``。
+    """
+    graph = {
+        "nodes": [
+            {"id": "E", "label": "震中", "power": 85, "asset_multiplier": 2.0, "buffer_days": 30, "volatility": 0.2},
+            {"id": "Z", "label": "零缓冲", "power": 80, "asset_multiplier": 2.0, "buffer_days": 0, "volatility": 0.2},
+        ],
+        "edges": [{"source": "E", "target": "Z", "weight": 10, "type": "trade"}],
+    }
+    sim = StrategicSandboxModel(graph, MACRO, shock_target="E", seed=1, transmission_key="economic", step_days=365)
+    cascade = tx.EconomicCascade()
+    probability, remaining = cascade.assess(sim, sim.agents["Z"], sim.agents["E"], 10.0, "trade")
+
+    assert probability == 1.0, probability
+    assert abs(remaining - (1.0 - cascade.severity_scale)) < 1e-9, remaining
+
+
+def test_param_names_match_their_arithmetic() -> None:
+    """参数名必须和算式说的是同一件事——``max_damage`` 事件。
+
+    `max_damage = 0.5` 曾被 docstring 描述为「折损系数上限 50%」。代码是
+    ``remaining = 1 − max_damage × impact``，对 impact **线性**，所以 0.5 是斜率不是上限。
+    实测 impact 中位 0.38、最大 0.932、**一次都没到 1.0**——一个从不被触到的上限
+    不构成上限。已改名 ``severity_scale``。
+
+    审计靠 ``dir(EconomicCascade)`` 自动发现参数，所以这里一并钉住「改名后审计仍认得出」，
+    否则改名会静默把一行从报告里抹掉。
+    """
+    assert not hasattr(tx.EconomicCascade, "max_damage"), "旧名 max_damage 残留"
+    assert hasattr(tx.EconomicCascade, "severity_scale")
+    assert "severity_scale" in params_audit.production_params()
+    markdown = params_audit.format_markdown(params_audit.audit(), len(backtest.load_cases()))
+    assert "`severity_scale`" in markdown
+
+
 def test_buffer_kind_coverage() -> None:
     """五种缓冲口径里，**没有被检验过的必须登记在案**。
 
@@ -1654,6 +1699,8 @@ def main() -> None:
         test_expectation_determinism,
         test_expectation_chain,
         test_parameter_hygiene,
+        test_impact_has_no_hidden_probability_cap,
+        test_param_names_match_their_arithmetic,
         test_buffer_kind_coverage,
         test_compare,
         test_gdelt_pipeline,
