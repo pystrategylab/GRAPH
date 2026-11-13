@@ -704,6 +704,7 @@ def format_markdown(report: BacktestReport) -> str:
             lines.append("| 实体 | 模型% | 史料% | 倍数 |")
             lines.append("| --- | --- | --- | --- |")
             anchor = best.mean_loss if case.magnitude_kind == "gdp" else best.mean_damage
+            case_ratios: list[float] = []
             for node_id, truth in case.truth_magnitude.items():
                 value = anchor.get(node_id, 0.0)
                 if value <= 0:
@@ -711,8 +712,19 @@ def format_markdown(report: BacktestReport) -> str:
                     lines.append(f"| {case.label_of(node_id)} | —（模型无该口径输出） | {truth:.1f} | — |")
                     continue
                 ratios.append(value / truth if truth else 0.0)
+                case_ratios.append(value / truth if truth else 0.0)
                 lines.append(f"| {case.label_of(node_id)} | {value:.1f} | {truth:.1f} | {value / truth:.1f}× |")
             lines.append("")
+            # 案例级比值是**节点中位数**，单看它会把一个偏得厉害的节点藏起来。
+            # 2026-11-13 的实例：1979 的英国读 0.3×，中位数却仍是 0.8×——差值不是噪声，
+            # 是那个锚点混入了 1980 年货币紧缩。只要比值极差超过一倍就明写出来，
+            # 免得读者从"案例级 0.8×"读成"每个节点都大致对得上"。
+            if len(case_ratios) > 1 and max(case_ratios) >= 2 * min(case_ratios):
+                lines.append(
+                    f"> **本案例内部并不齐**：各节点与史料的比值从 {min(case_ratios):.1f}× 到 "
+                    f"{max(case_ratios):.1f}×。案例级的中位数会把它压平，读幅度请按节点看。"
+                )
+                lines.append("")
         for case in gaps:
             lines.append(f"- **{case.label}**：无幅度锚点 —— {case.magnitude_gap}")
         if gaps:
@@ -742,9 +754,8 @@ def format_markdown(report: BacktestReport) -> str:
         lines.append(
             f"**跨案例汇总**：{len(cross)} 个可对账案例，幅度比中位数 "
             f"{median(cross):.1f}×（{min(cross):.1f}–{max(cross):.1f}）。"
-            "价格型案例（1973/1979/2022）稳定在 0.9–1.1×；偏离最大的是供应链型案例——"
-            "说明模型的分配层折损（谁先断货）与史料的生产损失（少了多少货）不是同一个量，"
-            "把它当幅度用会系统性偏高。"
+            "这里的每个数都是**案例内部的节点中位数**，不是节点级读数——"
+            "它能把一个偏得厉害的节点压平，所以凡有案例内部不齐，上面已单独标出。"
         )
     lines.append("")
     lines.append("## 六、受益方识别")
@@ -862,6 +873,19 @@ def format_markdown(report: BacktestReport) -> str:
             "于是这一维从区分力最弱一跃成为最强，而它只有一例支撑。"
         )
         lines.append("")
+        # 光说规则不够：要报出**当前**哪些维已经被这道闸关掉。这一句随库自动更新，
+        # 免得读者以为五个维度都在投票。
+        dead = sorted(dim for dim, span in spans.items() if span <= analogue_mod.MIN_SPAN)
+        if dead:
+            detail = "、".join(f"`{dim}`（{spans[dim]:.3f}）" for dim in dead)
+            pronoun = "它的取值仍列在" if len(dead) == 1 else "它们的取值仍列在"
+            lines.append(
+                "**当前库的实况**："
+                f"{detail}的极差不超过 {analogue_mod.MIN_SPAN:g}，按上面这条规则**不参与判定**。"
+                f"{pronoun}同构项里供解释，但不影响距离排序——"
+                "要让其中某一维真正起作用，只能补量级更大的案例，不能靠调系数。"
+            )
+            lines.append("")
 
         # 情景卡的幅度迁移：把同构案例的（史料/模型）比值搬过来
         ratios = {
@@ -913,8 +937,9 @@ def format_markdown(report: BacktestReport) -> str:
     lines.append("")
     lines.append("1. **收益只有「份额 + 租金」两条通道**：补贴、金融避险、预期抢购等其它获益机制仍未表达。")
     lines.append("2. **分配冲突通道是「事件标注」不是结构推断**：`conflict_sensitivity` 只在有罢工/收入政策对峙"
-                 "史料时填写（目前仅 1979 英国），放大系数以该单点为锚标定（n=1），只能判断量级、不能外推。"
-                 "它补的是幅度（1979 幅度误差 40% → 17.5%），补不了排序——排序由分配层决定。")
+                 "史料时填写（目前 1973 与 1979 的英国各一处，都是英国——不足以支撑「对峙型冲击」这个类），"
+                 "放大系数用两个可数的锚标定（罢工工作日数与工业产出降幅），只能判断量级、不能外推。"
+                 "它补的是幅度，补不了排序——排序由分配层决定。")
     lines.append("3. **参数已量纲化、但数值仍是人工估值**：`buffer_days`（天）与 `asset_multiplier`（倍）有了单位，"
                  "可支撑天数的依据仍需外部数据（储备统计、库存周转），否则幅度无法收敛。")
     lines.append("4. **无替代机制**：断供后不会重路由，模型系统性高估冲击，因此高分不等于算得准。")

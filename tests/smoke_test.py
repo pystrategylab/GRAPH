@@ -453,6 +453,40 @@ def test_conflict_magnitude_anchored() -> None:
     assert victims["JPN"] > victims["ITA"] > victims["GBR"], victims
 
 
+def test_amplitude_dispersion_flagged() -> None:
+    """案例内部比值极差超过一倍时，报告必须明写出来，不许只用中位数压平。
+
+    为什么要有这条：幅度对账的案例级读数是**节点中位数**，它对单个偏得离谱的
+    节点完全无感。2026-11-13 就出现过这种读法——1979 的英国是 0.3×、意大利是
+    1.2×，案例中位数却是 0.8×，于是「1979 稳定在 0.9–1.1×」这句写进报告两轮没
+    人发现是错的。断言不钉具体数字（卡片修好后数字会变），只钉**报告必须披露**。
+    """
+    report = backtest.run()
+    md = backtest.format_markdown(report)
+    checked = 0
+    for case in report.cases:
+        if not case.truth_magnitude:
+            continue
+        scores = [s for s in report.scores if s.case_key == case.key]
+        if not scores:
+            continue
+        best = max(scores, key=lambda item: (item.overlap, -(item.amplitude_error or 1e9)))
+        anchor = best.mean_loss if case.magnitude_kind == "gdp" else best.mean_damage
+        ratios = [
+            anchor.get(node, 0.0) / truth
+            for node, truth in case.truth_magnitude.items()
+            if anchor.get(node, 0.0) > 0 and truth
+        ]
+        if len(ratios) < 2 or max(ratios) < 2 * min(ratios):
+            continue
+        checked += 1
+        mark = f"各节点与史料的比值从 {min(ratios):.1f}× 到 {max(ratios):.1f}×"
+        assert mark in md, f"{case.key}：比值极差超过一倍却没有披露（{mark}）"
+    if not checked:
+        print("    [注意] 当前无「案例内部比值极差超一倍」的样本，本测试未实际覆盖任何案例")
+
+
+
 def test_analogue_thin_dimension() -> None:
     """极差不足以支撑判据的维度，不许被放大成满格差异。
 
@@ -1884,6 +1918,7 @@ def main() -> None:
         test_analogue_thin_dimension,
         test_conflict_dimension_has_support,
         test_conflict_magnitude_anchored,
+        test_amplitude_dispersion_flagged,
         test_buffer_kind_coverage,
         test_compare,
         test_gdelt_pipeline,
