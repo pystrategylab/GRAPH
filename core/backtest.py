@@ -59,6 +59,9 @@ class Case:
     #: 这个数字**实际测的是什么**（「石油进口账单增量 ÷ GDP」这类）。
     #: `magnitude_kind` 只区分 gdp/output，不足以判断史料与模型输出是否同一个量。
     magnitude_caliber: str = ""
+    #: `ranked` 是按什么排的（「1980 年 CPI + 衰退深度」这类）。模型排的是分配层
+    #: 实力折损，史料常按通胀/失业这类结果口径——机制不同时会给出相反次序。
+    ranking_caliber: str = ""
     #: 没有幅度锚点的原因（有值时表示该案例只判方向）
     magnitude_gap: str = ""
     #: 冲击类型：price / physical / access / mixed（只有 price 型报幅度）
@@ -281,6 +284,7 @@ def card_to_case(card: card_store.Card) -> Case:
         truth_beneficiaries=truth.beneficiaries if truth else (),
         inferred_ranked=truth.inferred if truth else (),
         basis=truth.basis if truth else "",
+        ranking_caliber=truth.ranking_caliber if truth else "",
         notes=card.notes,
         sources=card.sources,
         truth_magnitude=dict(truth.magnitude) if truth else {},
@@ -510,6 +514,27 @@ def scenario_rows(directory: str | Path | None = None, seeds: Iterable[int] = DE
     return rows
 
 
+def amplitude_dispersion_note(ratios: list[float]) -> str | None:
+    """一个案例内部各节点比值极差超一倍时，返回一句披露；否则 ``None``。
+
+    案例级比值是**节点中位数**，单看它会把一个偏得厉害的节点藏起来。2026-11-13 的实例：
+    1979 三节点曾是 0.3 / 0.8 / 1.2，中位数 0.8，而那个 0.3 恰好是唯一有问题的节点。
+    只要极差超过一倍就明写出来，免得读者从「案例级 0.8×」读成「每个节点都大致对得上」。
+
+    为什么单拎成函数（而不是留在 ``format_markdown`` 里内联）：内联版只能靠**真实卡片里
+    存在散度大的样本**才被触发。2026-11-13 把 ``commodity_import_share`` 重填之后，全库
+    极差从 3.0 收到 1.6 倍，这条守卫就一直在跑空分支——测试会退化成「打印一句没样本，
+    然后通过」。抽出来之后可以用合成比值直接钉住判定边界，与卡片数据解耦。
+    （纪律见 ``MEMORY.md``：测分类逻辑要用合成报告，否则会在卡片修好那天变成误报。）
+    """
+    if len(ratios) > 1 and max(ratios) >= 2 * min(ratios):
+        return (
+            f"> **本案例内部并不齐**：各节点与史料的比值从 {min(ratios):.1f}× 到 "
+            f"{max(ratios):.1f}×。案例级的中位数会把它压平，读幅度请按节点看。"
+        )
+    return None
+
+
 def format_markdown(report: BacktestReport) -> str:
     lines: list[str] = ["# GRAPH 传导机制历史回测报告", ""]
     lines.append(
@@ -642,6 +667,8 @@ def format_markdown(report: BacktestReport) -> str:
         )
         lines.append(f"- 情景：{case.narrative}")
         lines.append(f"- 史实受损排序：{' > '.join(case.label_of(n) for n in case.truth_ranked)}")
+        if case.ranking_caliber:
+            lines.append(f"- 排序口径：{case.ranking_caliber}")
         if case.inferred_ranked:
             inferred = "、".join(case.label_of(n) for n in case.inferred_ranked)
             lines.append(
@@ -768,15 +795,9 @@ def format_markdown(report: BacktestReport) -> str:
                     "不能据此判断模型偏高或偏低。"
                 )
                 lines.append("")
-            # 案例级比值是**节点中位数**，单看它会把一个偏得厉害的节点藏起来。
-            # 2026-11-13 的实例：1979 三节点曾是 0.3 / 0.8 / 1.2，中位数 0.8，而那个
-            # 0.3 恰好是唯一有问题的节点。只要比值极差超过一倍就明写出来，
-            # 免得读者从"案例级 0.8×"读成"每个节点都大致对得上"。
-            if len(case_ratios) > 1 and max(case_ratios) >= 2 * min(case_ratios):
-                lines.append(
-                    f"> **本案例内部并不齐**：各节点与史料的比值从 {min(case_ratios):.1f}× 到 "
-                    f"{max(case_ratios):.1f}×。案例级的中位数会把它压平，读幅度请按节点看。"
-                )
+            note = amplitude_dispersion_note(case_ratios)
+            if note:
+                lines.append(note)
                 lines.append("")
         for case in gaps:
             lines.append(f"- **{case.label}**：无幅度锚点 —— {case.magnitude_gap}")

@@ -78,7 +78,7 @@ actors:
   geographic_risk: 0.0
   self_sufficiency: 0.55
   fixed_cost_share: 0.0
-  commodity_import_share: 0.018
+  commodity_import_share: 0.0146
   indexation: 0.4
   conflict_sensitivity: 0.0
 - id: JPN
@@ -98,7 +98,7 @@ actors:
   geographic_risk: 0.0
   self_sufficiency: 0.005
   fixed_cost_share: 0.0
-  commodity_import_share: 0.016
+  commodity_import_share: 0.0228
   indexation: 0.5
   conflict_sensitivity: 0.0
 - id: DEU
@@ -118,7 +118,7 @@ actors:
   geographic_risk: 0.05
   self_sufficiency: 0.03
   fixed_cost_share: 0.0
-  commodity_import_share: 0.012
+  commodity_import_share: 0.0188
   indexation: 0.4
   conflict_sensitivity: 0.0
 - id: FRA
@@ -138,7 +138,7 @@ actors:
   geographic_risk: 0.05
   self_sufficiency: 0.02
   fixed_cost_share: 0.0
-  commodity_import_share: 0.012
+  commodity_import_share: 0.0190
   indexation: 0.6
   conflict_sensitivity: 0.0
 - id: ITA
@@ -158,7 +158,7 @@ actors:
   geographic_risk: 0.05
   self_sufficiency: 0.01
   fixed_cost_share: 0.0
-  commodity_import_share: 0.015
+  commodity_import_share: 0.0252
   indexation: 0.9
   conflict_sensitivity: 0.0
 - id: GBR
@@ -178,7 +178,7 @@ actors:
   geographic_risk: 0.05
   self_sufficiency: 0.35
   fixed_cost_share: 0.0
-  commodity_import_share: 0.011
+  commodity_import_share: 0.0144
   indexation: 0.8
   conflict_sensitivity: 0.95
 relations:
@@ -288,6 +288,7 @@ ground_truth:
     「谁的第一轮购买力转移更大」，两者不可互相印证**——排序表里日本垫底，不构成对贸易条件通道的否定。
   evidence:
   - S1
+  ranking_caliber: 1980 年 CPI + 衰退与失业深度（通胀与失业口径）——与下方幅度锚的贸易条件口径**不是同一个量**，日本在两套口径里一头一尾
   magnitude:
     USA: 1.25
     JPN: 2.87
@@ -298,21 +299,25 @@ ground_truth:
     美国 41.8→77.6（+35.8 ÷ 2857 = 1.25）、日本 25.7→58.1（+32.4 ÷ 1129 = 2.87）、德国 16.1→35.2（+19.1
     ÷ 857 = 2.23）、法国 13.2→30.8（+17.6 ÷ 695 = 2.53）、意大利 12.1→25.2（+13.1 ÷ 480 = 2.73）。
     账单值为美国商务部《International Economic Indicators》"Imports of Petroleum and Products"（十亿美元），
-    1978 为冲击前基年、1980 为峰年；GDP 为 IMF WEO 当年价美元。**这一版替换掉原先的「1980 年工业生产指数
-    同比降幅」（英 6.8 / 美 3.5 / 意 1.8）**，原因有三条，都成立才撤：
-    （一）口径不符：模型的 gdp 口径按定义是 `进口账单占 GDP × (价格倍数 − 1)`，一个工业国的石油进口账单
-    只占 GDP 1.8%–5.3%，乘 1.5 后上限约 3%。6.8% 这个数在该口径里**结构上无法表达**，所以 0.3× 是口径错配，
-    不是模型偏弱。（二）归因不成立：1980 年英国制造业跌 13.5%—17%，主因是 1979-11 最低贷款利率升至 17%、
-    英镑实际升值 30%—40%（Kaldor 1984；FRBSF 1981；Buiter & Miller 1981；Congdon），不是能源成本。
-    （三）机制方向相反：英国 1980 年已基本实现石油自给（1979 年产 1.5–1.6 百万桶/日、消费 1.9 百万桶/日，
-    见 Hansard 1979-12-11；英格兰银行行长 1980 年演讲：「到 1979-80 第二轮涨价时，我国贸易账户受影响相对很小」），
-    其毛进口账单增量仅占 GDP 0.91%，故英国撤出幅度锚点——它既不是油价机制的受害者，也不是这个口径的量。
-    **已知残留偏差（已量化，留给下一轮）**：模型算的是〔按冲击前账单 × 现货原油价倍数〕的**常数-容量**损失，
-    而这里锚的是**已实现**的账单增量（含当年的量减与长约价滞后），前者天然大于后者；再加上本卡四个国家的
-    `commodity_import_share` 明显低于实测账单占比（日本 1.6 vs 2.54、德国 1.2 vs 2.18、法国 1.2 vs 2.63、
-    意大利 1.5 vs 3.84，只有美国 1.8 vs 1.78 恰好对上），比值才会散成 0.7–2.2×。
-    试算（实测账单占比 + 实测账单倍数）会把五个国家收敛到 1.1–1.5×，且**全部落在同一侧**——
-    **散点来自输入，偏差来自构造**。这两处修正会改动 price_damage 的分配层，需单独一轮做回归。见轮次报告 §21.5–21.6。'
+    1978 为冲击前基年、1980 为峰年；GDP 为 IMF WEO 当年价美元。
+    **这一版替换掉原先的「1980 年工业生产指数同比降幅」（英 6.8 / 美 3.5 / 意 1.8）**，三条理由都成立才撤：
+    （一）口径不符：模型的 gdp 口径按定义是 `进口账单占 GDP × (价格倍数 − 1)`，本卡各国占比 1.5%–2.5%，
+    乘 1.5 后上限 2.2%–3.8%。英国那 6.8% 在该口径里**结构上无法表达**——要产出它得把占比填到 4.5%，
+    是实际值的四倍。所以上一轮记的 0.3× 是口径错配，不是模型偏弱。（二）归因不成立：1980 年英国制造业跌
+    13.5%—17%，主因是 1979-11 最低贷款利率升至 17%、英镑实际升值 30%—40%（Kaldor 1984；FRBSF 1981；
+    Buiter & Miller 1981；Congdon），不是能源成本。（三）机制方向相反：英国 1980 年已基本实现石油自给
+    （1979 年产 1.5–1.6 百万桶/日、消费 1.9 百万桶/日，见 Hansard 1979-12-11；英格兰银行行长 1980 年演讲：
+    「到 1979-80 第二轮涨价时，我国贸易账户受影响相对很小」），毛账单增量仅占 GDP 0.91%，故撤出幅度锚点。
+    **`commodity_import_share` 同日重填**（原 0.011–0.018 系统性偏低）：改为「1978 年石油进口账单 ÷ 1980 年 GDP」
+    ＝ 美 1.46 / 日 2.28 / 德 1.88 / 法 1.90 / 意 2.52 / 英 1.44（%）——用 1980 年 GDP 作分母，是为了与上面
+    幅度锚的同年 GDP 口径一致。原值对应的其实是更小的口径（美 1.8 恰好等于 1.78，其余四国低 37%–61%），
+    这正是上一轮比值散在 0.7× 与 2.2× 两端的原因；重填后散度从 3.0 倍收到 1.6 倍。
+    **残留偏差（已知、不修）**：模型算的是〔按冲击前账单 × 现货原油价倍数 2.5〕的**常数-容量**损失，
+    而这里锚的是**已实现**的账单增量（当年的量减与长约价滞后已经算在里面），前者天然大于后者。
+    所以五个比值落在 1.1×–1.8× 且全部在同一侧；美国最大（1.8×）正因它的进口量降幅最大（约 18%）。
+    这一层是**构造差，不是模型误差**，要消掉得把模型改成"含数量响应"，属另一件事。
+    **趋势项未修**：`price_shock.multiple` 仍取现货原油价倍数（2.5），而本通道乘的是进口账单——真实账单
+    只涨 1.6–2.3 倍。见轮次报告 §22.4。'
   magnitude_kind: gdp
   magnitude_caliber: 石油进口账单增量 ÷ 1980 年 GDP（贸易条件口径，与模型的 tot_loss 同一量纲）
 indicators:

@@ -159,6 +159,14 @@ class GroundTruth:
     #: 排序中属于**推断**而非史料直陈的实体（供应链连带、第三国波及等）。
     #: 留空表示每个名次都有史料依据；列出来的名次只宜作参考。
     inferred: tuple[str, ...] = ()
+    #: `ranked` 是按什么排的（「1980 年 CPI + 衰退深度」这类）。
+    #:
+    #: 为什么需要：模型排的是**实力折损**（分配层），幅度锚的可能是贸易条件损失，
+    #: 而史料排序常按通胀与失业这类**结果**口径。三者在机制不同时会给出相反的次序——
+    #: 1979 年日本按贸易条件损失排第二重，按 CPI + 衰退排最轻，两件事都真实（节能与
+    #: 日元升值把通胀压住了，而模型没有这个适应通道）。不写清楚，读者会把「排序对不上」
+    #: 直接读成「模型变差」。
+    ranking_caliber: str = ""
 
 
 @dataclass(frozen=True)
@@ -326,6 +334,8 @@ class Card:
                 payload["ground_truth"]["magnitude_basis"] = self.ground_truth.magnitude_basis
             if self.ground_truth.inferred:
                 payload["ground_truth"]["inferred"] = list(self.ground_truth.inferred)
+            if self.ground_truth.ranking_caliber:
+                payload["ground_truth"]["ranking_caliber"] = self.ground_truth.ranking_caliber
             if self.ground_truth.magnitude:
                 payload["ground_truth"]["magnitude_kind"] = self.ground_truth.magnitude_kind
             if self.ground_truth.magnitude_caliber:
@@ -648,6 +658,7 @@ def _card_from_payload(
             basis=str(truth_payload.get("basis") or ""),
             evidence=tuple(str(item) for item in truth_payload.get("evidence") or ()),
             inferred=tuple(str(item) for item in truth_payload.get("inferred") or ()),
+            ranking_caliber=str(truth_payload.get("ranking_caliber") or ""),
             magnitude={
                 str(node): float(value)
                 for node, value in (truth_payload.get("magnitude") or {}).items()

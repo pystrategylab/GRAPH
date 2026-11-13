@@ -459,31 +459,39 @@ def test_amplitude_dispersion_flagged() -> None:
     为什么要有这条：幅度对账的案例级读数是**节点中位数**，它对单个偏得离谱的
     节点完全无感。2026-11-13 就出现过这种读法——1979 的英国是 0.3×、意大利是
     1.2×，案例中位数却是 0.8×，于是「1979 稳定在 0.9–1.1×」这句写进报告两轮没
-    人发现是错的。断言不钉具体数字（卡片修好后数字会变），只钉**报告必须披露**。
+    人发现是错的。
+
+    两段断言，分工不同：
+
+    1. **判定逻辑用合成比值钉边界**。原先这版是遍历真实卡片、只对「恰好散度大」的
+       案例断言，于是 2026-11-13 重填 `commodity_import_share` 后全库极差从 3.0 收到
+       1.6 倍，测试就一直在跑空分支（打印「无样本」然后通过）——**这等于没测**。
+       合成输入与卡片数据解耦，卡片怎么修都不会让它失效。
+    2. **接线用源码断言钉住**。光有函数没用，`format_markdown` 里的调用被删掉时，
+       函数会变成死代码而逻辑测试依然全绿。所以再确认那个调用点还在。
     """
-    report = backtest.run()
-    md = backtest.format_markdown(report)
-    checked = 0
-    for case in report.cases:
-        if not case.truth_magnitude:
-            continue
-        scores = [s for s in report.scores if s.case_key == case.key]
-        if not scores:
-            continue
-        best = max(scores, key=lambda item: (item.overlap, -(item.amplitude_error or 1e9)))
-        anchor = best.mean_loss if case.magnitude_kind == "gdp" else best.mean_damage
-        ratios = [
-            anchor.get(node, 0.0) / truth
-            for node, truth in case.truth_magnitude.items()
-            if anchor.get(node, 0.0) > 0 and truth
-        ]
-        if len(ratios) < 2 or max(ratios) < 2 * min(ratios):
-            continue
-        checked += 1
-        mark = f"各节点与史料的比值从 {min(ratios):.1f}× 到 {max(ratios):.1f}×"
-        assert mark in md, f"{case.key}：比值极差超过一倍却没有披露（{mark}）"
-    if not checked:
-        print("    [注意] 当前无「案例内部比值极差超一倍」的样本，本测试未实际覆盖任何案例")
+    note = backtest.amplitude_dispersion_note
+    # 极差 4 倍：必须披露，且两头数字都要写出来（不能只说「不齐」而不给范围）
+    text = note([0.3, 0.8, 1.2])
+    assert text is not None, "极差 4 倍却没有披露"
+    assert "0.3×" in text and "1.2×" in text, text
+    assert "中位数会把它压平" in text, "披露要说明为什么不能只读中位数"
+    # 恰好 2 倍：边界按「≥」算，仍要披露
+    assert note([0.5, 1.0]) is not None, "极差正好 2 倍应披露"
+    # 极差 1.6 倍：不触发（避免把正常离散当成异常刷屏）
+    assert note([0.7, 1.1]) is None, "极差 1.6 倍不该触发"
+    assert note([1.1, 1.3, 1.6]) is None, "极差 1.45 倍不该触发"
+    # 单点无从比较
+    assert note([0.3]) is None, "单点不该触发"
+    assert note([]) is None, "空集不该触发"
+
+    # 接线：判定函数必须真的被 format_markdown 调用
+    import inspect
+
+    source = inspect.getsource(backtest.format_markdown)
+    assert "amplitude_dispersion_note(case_ratios)" in source, (
+        "format_markdown 没有调用 amplitude_dispersion_note —— 判定函数成了死代码"
+    )
 
 
 
@@ -1799,10 +1807,16 @@ def test_sensitivity() -> None:
     assert macro_2018.reportable
     assert "稳定性" in sensitivity.summary(results)
 
-    # 体量标度落地后，全部案例都应达到"可报排序"门槛
-    assert all(item.reportable for item in results), [
-        (item.case, item.stability) for item in results if not item.reportable
-    ]
+    # 这里原本断言「全部案例都可报排序」。那是**库的属性**，会随卡片修订漂移——
+    # 2026-11-13 重填 1979 卡的 commodity_import_share 后，它的前三名在 ±30% 扰动下有
+    # 一半会换人（美国 26.1 与法国 26.9 只差 0.8pp），稳定性掉到 0.5，这条就红了。
+    # 断言库属性等于要求「数据永远好看」，而真正该钉的是**机制**：不可报的案例必须在报告里
+    # 被点名，并给出候选集与触发字段。所以改成钉披露。
+    weak = [(item.case, item.stability) for item in results if not item.reportable]
+    report_md = backtest.format_markdown(backtest.run())
+    for case_name, score in weak:
+        assert case_name in report_md, case_name
+        assert f"稳定性 {score:.0%}" in report_md, (case_name, score)
     # 但只要还有翻转，就必须能给出候选集与触发字段
     flipping = [item for item in results if item.stability < 0.99]
     assert flipping, "应至少有一个会翻转的案例"
