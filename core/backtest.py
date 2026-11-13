@@ -587,6 +587,15 @@ def format_markdown(report: BacktestReport) -> str:
         "目前全部是判断值——这也是幅度仍然对不准的根源：结构可算，标度不可算。"
     )
     lines.append("")
+    lines.append(
+        "**但「判断值」不等于「结论悬空」**：`python run_params_audit.py` 会把每个字段 "
+        "±50% 扫一遍，分出「承重／惰性／接线但从未通电」三类（见 `reports/parameters.md`）。"
+        "其中一项结论直接关系到这张表：`physical` 缓冲口径在本库 76 条传损害的边里有 33 条"
+        "**回落成了声明的默认值**（卡片写 `stock_days: 0`，而 `derive.physical` 把 0 当成"
+        "「没有观测值」），涉及 1973/1979/2018/2022/红海五个案例的主要进口国。"
+        "也就是说这些案例表里的 `physical` 口径名，与实际算式并不一致。"
+    )
+    lines.append("")
     lines.append("## 四、逐案例明细")
     from . import sensitivity  # 延迟导入，避免循环依赖
 

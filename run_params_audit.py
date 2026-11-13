@@ -22,8 +22,12 @@ def main() -> None:
     args = parser.parse_args()
 
     rows = params_audit.audit()
+    fields = params_audit.audit_fields()
+    buffers = params_audit.buffer_coverage()
     cases = len(bt.load_cases())
     markdown = params_audit.format_markdown(rows, cases)
+    markdown += "\n---\n\n" + params_audit.format_fields_markdown(fields, cases)
+    markdown += "\n---\n\n" + params_audit.format_buffer_markdown(buffers, cases)
 
     target = Path(args.out)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -33,6 +37,12 @@ def main() -> None:
         print(
             f"{row['name']:<22}{row['value']:>9.4g}  读取 {row['reads']:>2}  "
             f"{params_audit.VERDICT_TEXT[row['verdict']]}"
+        )
+    print()
+    for row in fields:
+        print(
+            f"{row['name']:<26}案例 {row['cases']:>2}  节点 {row['present']:>3}  "
+            f"{row['worst']:>6.1f}pp  {params_audit.VERDICT_TEXT[row['verdict']]}"
         )
     print(f"\n报告已写入 {target}")
 

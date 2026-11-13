@@ -354,6 +354,31 @@ def test_parameter_hygiene() -> None:
     assert saturated == [], saturated
 
 
+def test_buffer_kind_coverage() -> None:
+    """五种缓冲口径里，**没有被检验过的必须登记在案**。
+
+    现状：`cash_runway` 一次都没进过损害计算——它只映射到替代边（极性为负、
+    传播时被 `step_node` 直接跳过）以及 `capital_flow` / `competition`
+    （本库没有案例用这两种关系）。
+
+    这不是靠读代码能看出来的，而是「口径名存在」与「口径被用到」的差别。
+    把已知债务写进这里；**新增第六种口径若也没被检验，这条会红**，
+    逼着要么把它接上线，要么显式登记为债务。
+    """
+    table = params_audit.buffer_coverage()
+    known = {"import_cover", "cash_runway", "physical", "market_access", "approved_capacity"}
+    assert set(table) <= known, f"出现未登记的口径：{set(table) - known}"
+
+    exercised = {kind for kind, row in table.items() if row["edges"] and row["fallback"] < row["edges"]}
+    unexercised = known - exercised
+    assert unexercised <= {"cash_runway"}, unexercised
+
+    # `physical` 的回落必须看得见：库里 33/76 条传损害的边回落成声明默认值。
+    # 这条不钉具体数字（卡片会变），只钉「回落不是零」——否则回落机制一旦被改成静默，
+    # 这张表会假装全绿。
+    assert table["physical"]["fallback"] > 0
+
+
 def test_compare() -> None:
     outcomes = run_comparison(SAMPLE, MACRO, "TW", 6, 42)
     assert len(outcomes) == 5
@@ -1629,6 +1654,7 @@ def main() -> None:
         test_expectation_determinism,
         test_expectation_chain,
         test_parameter_hygiene,
+        test_buffer_kind_coverage,
         test_compare,
         test_gdelt_pipeline,
         test_merge_attributes,
