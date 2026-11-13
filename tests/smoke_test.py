@@ -1129,6 +1129,10 @@ def test_regulatory_cost() -> None:
     assert "regulatory_burden" not in nodes["VA_SCC"], "震中不该带强制成本"
     # 监管口径的缓冲来自「已批容量占比」，不是库存、现金或出口市场
     assert nodes["CRWV"]["approved_capacity_share"] == 0.30
+    # 2026-11-13 事实修正：设备商与独立发电商不是大负荷客户，不承担 GS-5 强制成本。
+    # 这一条容易被「给全图统一下发 burden」的实现悄悄改回去，所以钉死在这里。
+    assert nodes["GEV"]["regulatory_burden"] == 0.0, nodes["GEV"]
+    assert nodes["CEG"]["regulatory_burden"] == 0.0, nodes["CEG"]
 
     case = backtest.card_to_case(card)
     model = StrategicSandboxModel(
@@ -1140,6 +1144,9 @@ def test_regulatory_cost() -> None:
     # 机制确实跑出来了：受损方有监管归因损失，豁免方为 0
     assert rows["DLR"]["regulatory_pct"] > 0, rows["DLR"]
     assert rows["MSFT"]["regulatory_pct"] == 0, rows["MSFT"]
+    # 二跳受害方（设备商 / 发电商）只吃级联，不吃强制成本
+    assert rows["GEV"]["regulatory_pct"] == 0, rows["GEV"]
+    assert rows["CEG"]["regulatory_pct"] == 0, rows["CEG"]
     # 缓冲天数按新口径算出（0.30 × 365 = 109.5 天），不是回落的默认值
     assert rows["CRWV"]["buffer"]["days"] == 109.5, rows["CRWV"]["buffer"]
     # 没有价格冲击：价格通道必须整体为零，不能有一分钱漏到别的口径上
