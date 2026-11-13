@@ -933,6 +933,71 @@ def test_model_board_requires_significance() -> None:
     assert "平局不进分母" in md
 
 
+def test_substitution_reach_counts_only_victims() -> None:
+    """替代边只传收益 ⇒ 只有**承接方在真值里**时才可能改变排序。
+
+    背景（2026-11-13）：`settle_benefits` 给承接方发收益，而 `step_node` 与
+    `expectation` 两条路径都以 `if polarity < 0: continue`（注释原文「替代边只传收益，
+    不传损害」）跳过替代边。所以「我有替代货源 ⇒ 我受损更轻」这条现实机制**模型里没有**。
+
+    于是「这个案例能不能让不同机制分出高下」有一个**结构前因**：替代边的承接方
+    必须在真值受害者集合里。若替代边都通向集合之外（2018 的 CHN→VNM/MEX），
+    这条机制对排序恒等于零影响——再多模型差异也无处体现。
+
+    实测 10 个案例里只有 2023_nem3 满足（3 条替代边全部落在真值内），其余 9 个为 0。
+    这是「5 个模型 7 个案例完全并列」的结构原因，与模型能力无关。
+
+    合成输入钉机制，真实数据只钉「字段与判据同源」（不钉具体哪些案例有潜力——
+    补一张卡就会变）。
+    """
+    def case(edges, truth):
+        return types.SimpleNamespace(graph={"edges": edges}, truth_ranked=tuple(truth))
+
+    # 承接方在真值内 → 计 1
+    reach = test_power.substitution_reach(
+        case([{"type": "substitute", "source": "X", "target": "A"}], ["A", "B"])
+    )
+    assert reach["into_truth"] == 1 and reach["substitutes"] == 1, reach
+    assert reach["potential"] is False, "1 条不足以构成分叉潜力"
+
+    # 承接方在真值外 → 计 0（这正是 2018 的形状：CHN→VNM/MEX）
+    reach = test_power.substitution_reach(
+        case([{"type": "substitute", "source": "CHN", "target": "VNM"}], ["CHN", "KOR"])
+    )
+    assert reach["into_truth"] == 0, reach
+
+    # 显式 beneficiary 优先于 target：target 在真值里但承接方不是它 ⇒ 不计
+    reach = test_power.substitution_reach(
+        case([{"type": "substitute", "source": "X", "target": "A", "beneficiary": "Z"}], ["A", "B"])
+    )
+    assert reach["into_truth"] == 0, reach
+
+    # polarity < 0 也算替代边（LLM 生成的图可能不给 type）
+    reach = test_power.substitution_reach(
+        case(
+            [
+                {"source": "X", "target": "A", "polarity": -1},
+                {"source": "Y", "target": "B", "polarity": -1},
+                {"type": "trade", "source": "Z", "target": "A", "polarity": 1},
+            ],
+            ["A", "B"],
+        )
+    )
+    assert reach["substitutes"] == 2 and reach["into_truth"] == 2, reach
+    assert reach["potential"] is True, reach
+
+    # 无替代边：不算「有潜力」，也不许除零
+    reach = test_power.substitution_reach(case([{"type": "trade", "source": "X", "target": "A"}], ["A"]))
+    assert reach == {"substitutes": 0, "into_truth": 0, "reach_share": 0.0, "potential": False}, reach
+
+    # 真实数据：字段必须齐，且 potential 与 into_truth 的判据一致（机制断言，不钉具体案例）
+    for row in test_power.case_power(backtest.run()):
+        for field in ("sub_reach", "sub_total", "sub_potential"):
+            assert field in row, (row["key"], field)
+        assert row["sub_potential"] == (row["sub_reach"] >= 2), row["key"]
+        assert row["sub_reach"] <= row["sub_total"], row["key"]
+
+
 def test_severity_scale_ranking_immunity() -> None:
     """「只能读排序」这句要成立，得先证明排序**不随**那个无锚点漂。
 
@@ -2603,6 +2668,7 @@ def main() -> None:
         test_param_names_match_their_arithmetic,
         test_case_power_classification,
         test_model_board_requires_significance,
+        test_substitution_reach_counts_only_victims,
         test_analogue_thin_dimension,
         test_conflict_dimension_has_support,
         test_conflict_magnitude_anchored,

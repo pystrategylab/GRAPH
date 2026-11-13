@@ -171,10 +171,52 @@ def paired_duel(report, key_a: str, key_b: str, cases: Iterable[str] | None = No
     }
 
 
+def substitution_reach(case) -> dict[str, Any]:
+    """替代边有没有可能改变「受害者排序」。
+
+    为什么需要单独算这一项（2026-11-13 实测）：`settle_benefits` 里替代边的语义是
+    **只传收益、不传损害**（`step_node` 与 `expectation` 两条路径都写着
+    ``if polarity < 0: continue  # 替代边只传收益，不传损害``）。所以
+    「我有替代货源 ⇒ 我受损更轻」这条现实机制**在模型里并不存在**。
+
+    这意味着一个案例要能让不同传导机制分出高下，替代边的**承接方**必须落在
+    真值受害者集合里——只有「某个受害者因为承接了别人的订单而被往后推」，
+    排序才会变。若替代边都通向真值集合之外（如 2018 的 CHN→VNM/MEX），
+    这条机制对排序**恒等于零影响**，再多的模型差异也无处体现。
+
+    实测：10 个案例里只有 2023_nem3 一家满足，其余 9 个的替代边要么不存在、
+    要么两端都在真值之外。这就是「5 个模型 7 个案例完全并列」的结构原因——
+    不是模型无能，是图里没有可用的分叉点。
+
+    返回 ``into_truth``（承接方在真值中的条数）与 ``reach_share``；
+    ``potential`` 只是在陈述结构条件，**不保证**该案例真的会分叉（还要看名次分散度）。
+    """
+    truth = set(getattr(case, "truth_ranked", ()) or ())
+    edges = list((getattr(case, "graph", {}) or {}).get("edges", []))
+    substitutes = [
+        edge
+        for edge in edges
+        if edge.get("type") == "substitute" or int(edge.get("polarity", 1) or 1) < 0
+    ]
+    into_truth = 0
+    for edge in substitutes:
+        # 承接方：显式 beneficiary 优先，否则默认 target（与 engine 的 setdefault 一致）
+        receiver = str(edge.get("beneficiary") or edge.get("target") or "")
+        if receiver in truth:
+            into_truth += 1
+    return {
+        "substitutes": len(substitutes),
+        "into_truth": into_truth,
+        "reach_share": round(into_truth / len(substitutes), 2) if substitutes else 0.0,
+        "potential": into_truth >= 2,
+    }
+
+
 def case_power(report) -> list[dict[str, Any]]:
     """逐案例的区分力。纯读 ``BacktestReport``，不重跑仿真。"""
     labels = {case.key: case.label for case in report.cases}
     epicenters = {case.key: case.epicenter for case in report.cases}
+    case_objs = {case.key: case for case in report.cases}
     buckets: dict[str, list] = {}
     for score in report.scores:
         buckets.setdefault(score.case_key, []).append(score)
@@ -227,6 +269,7 @@ def case_power(report) -> list[dict[str, Any]]:
         else:
             verdict_fine = verdict
 
+        reach = substitution_reach(case_objs[key])
         rows.append(
             {
                 "key": key,
@@ -235,6 +278,11 @@ def case_power(report) -> list[dict[str, Any]]:
                 "spread": round(spread, 2),
                 "consensus": round(consensus, 2),
                 "modal_overlap": modal_overlap,
+                # 替代边可达性：决定这个案例**有没有可能**让不同机制分出高下。
+                # 与「区分力」是两个层次：区分力是实测结果，可达性是结构前因。
+                "sub_reach": reach["into_truth"],
+                "sub_total": reach["substitutes"],
+                "sub_potential": reach["potential"],
                 # 参考模型对真值的得分。**与「区分力」是两件事**：一个案例可以完全
                 # 分不出模型（所有人都一样）而所有模型都答对了，也可以区分力极强而
                 # 所有人都答错。`flat` 只否定前者，不对后者表态。
@@ -352,6 +400,10 @@ def summarise(report) -> dict[str, Any]:
         for row in rows
         if row["flip"]
     ]
+    # 替代机制的可达性：有替代边 ≠ 机制能起作用（只传收益，承接方必须在真值里）
+    sub_rows = [row for row in rows if row["sub_total"]]
+    sub_dead = [row["key"] for row in sub_rows if row["sub_reach"] == 0]
+    sub_alive = [row["key"] for row in sub_rows if row["sub_reach"] > 0]
     # 「分不出模型」与「答错了」是两件事。一个案例可以毫无区分力（所有模型同答案）
     # 而那个答案恰好是对的——红海就是这样：损害极差 2.7pp 判 flat，但参考模型
     # 的 overlap@3 是 0.67，前二命中真值（EGY、DEU）。把它单独拎出来，
@@ -377,6 +429,9 @@ def summarise(report) -> dict[str, Any]:
             default=0,
         ),
         "flips": flips,
+        "sub_dead": sorted(sub_dead),
+        "sub_alive": sorted(sub_alive),
+        "sub_cases": len(sub_rows),
         "flat_hit": sorted(flat_hit),
         "counts": dict(Counter(row["verdict"] for row in rows)),
     }
@@ -446,6 +501,44 @@ def format_markdown(report) -> str:
             f"{row['active']} | {label} |"
         )
     lines.append("")
+    if summary["sub_cases"]:
+        dead = summary["sub_dead"]
+        alive = summary["sub_alive"]
+        lines.append(
+            f"**替代边可达性**（上表「无区分」的结构前因，不是模型问题）："
+            f"{summary['sub_cases']} 个案例带替代边，其中 {len(dead)} 个的承接方**全部落在真值集合之外**——"
+            f"这些案例里替代机制对受害者排序**恒等于零影响**。"
+        )
+        lines.append("")
+        lines.append(
+            "原因是模型对替代边的语义：`settle_benefits` 只给**承接方**发收益，"
+            "而 `step_node` 与 `expectation` 两条传导路径都以 `if polarity < 0: continue`"
+            "（注释原文「替代边只传收益，不传损害」）跳过它。所以"
+            "**「我有替代货源 ⇒ 我受损更轻」这条现实机制，在模型里并不存在**。"
+            "要让一个案例能分出模型高下，替代边的承接方必须落在真值集合里——"
+            "只有「某个受害者因为承接了别人的订单而被往后推」，排序才会动。"
+        )
+        lines.append("")
+        if alive:
+            lines.append(
+                "当前唯一满足这一条的案例是 "
+                + "、".join(f"`{key}`" for key in alive)
+                + "。其余带替代边的案例（"
+                + "、".join(f"`{key}`" for key in dead)
+                + "）的替代边都通向真值之外，属于**结构性死路**：换任何传导机制都不会改排序。"
+            )
+        else:
+            lines.append(
+                "**当前没有任何案例满足这一条**——这意味着所有带替代边的案例都是结构性死路，"
+                "补案例时应优先补「承接方在受害者集合内」的形态。"
+            )
+        lines.append("")
+        lines.append(
+            "> **补案例的选例标准（事前定，不许事后挑）**：候选图必须至少有 2 条替代边，"
+            "且其承接方落在真值受害者集合内、名次分散（有的靠前有的靠后）。"
+            "只有这种形状，`economic`（走替代收益）与 `threshold`（走阈值级联）才会给出不同前三。"
+        )
+        lines.append("")
     lines.append(
         f"**{summary['cases']} 个案例里，有区分力的只有 {len(summary['effective'])} 个**"
         f"（有区分 {counts.get('discriminating', 0)}、全体都对 {counts.get('ceiling', 0)}、"
