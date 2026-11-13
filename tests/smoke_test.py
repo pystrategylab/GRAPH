@@ -1825,6 +1825,42 @@ def test_buffer_policy() -> None:
     assert abs(used["days"] - 9.0) < 0.01, used
 
 
+def test_moratorium_approved_share_is_traced_to_its_own_arithmetic() -> None:
+    """卡片上那个「已批占比」必须与卡片自己给出的分子/分母对得上。
+
+    这张卡的幅度**全部**压在一个字段上（`buffer = 365 × share`），所以这个字段一旦
+    被手改回旧值，报告里每个百分比都会跟着动，而没有任何断言会响。
+    2026-11-13 逐家核实：DLR 0.55→0.18（在建 1.5GW ÷ 在建+可建 8.5GW）、
+    EQIX 0.65→0.63、CRWV 0.30→0.37、CIFR 0.20→0.17，每条都在 `indicators` 里
+    记了分子分母与来源。
+
+    这里钉两件事：
+      ① 节点字段 == 同实体的 indicator 值（改一个不改另一个就失败）
+      ② `calibration.sourced` 不许再声称这个字段已溯源
+         —— 卡片自己的 note 写着「四家的分子不是同一个量」，那不是已溯源
+    """
+    cards, _ = card_store.load_cards(include_draft=True)
+    card = next(card for card in cards if card.key == "2026_datacenter_moratorium")
+
+    calibration = card.calibration
+    assert "approved_capacity_share" not in (calibration.get("sourced") or []), calibration.get("sourced")
+    assert "approved_capacity_share" in (calibration.get("judgment") or []), calibration.get("judgment")
+
+    traced = [item for item in card.indicators if "已批产能占管线" in item.name]
+    assert len(traced) >= 4, f"只有 {len(traced)} 条可复算指标，核过的四家都该在"
+    shares = {actor.id: actor.attrs.get("approved_capacity_share") for actor in card.actors}
+    for item in traced:
+        assert item.evidence, f"{item.entity} 的可复算指标没有来源"
+        assert abs(float(item.value) - float(shares[item.entity])) < 1e-9, (
+            f"{item.entity}: 指标写 {item.value}，节点字段写 {shares[item.entity]}"
+        )
+
+    # 核对过的四家必须都引到了新增的那几条披露
+    for node in ("DLR", "EQIX", "CRWV", "CIFR"):
+        actor = next(actor for actor in card.actors if actor.id == node)
+        assert len(actor.evidence) >= 2, f"{node} 只引了 {actor.evidence}，核实过的该有原始披露"
+
+
 def test_access_buffer_uses_approved_pipeline() -> None:
     """准入型冲击可以、也必须用「已批容量」当缓冲。
 
@@ -2350,8 +2386,11 @@ def test_regulatory_cost() -> None:
     assert nodes["DLR"]["regulatory_burden"] == 0.04
     assert "regulatory_burden" not in nodes["MSFT"], "豁免节点不该带强制成本"
     assert "regulatory_burden" not in nodes["VA_SCC"], "震中不该带强制成本"
-    # 监管口径的缓冲来自「已批容量占比」，不是库存、现金或出口市场
-    assert nodes["CRWV"]["approved_capacity_share"] == 0.30
+    # 监管口径的缓冲来自「已批容量占比」，不是库存、现金或出口市场。
+    # 断言「下发」本身，不钉具体数值：数值会被核实修正（2026-11-13 从 0.30 核到 0.37），
+    # 硬编码会让每条输入修正都变成一次测试失败，久了就没人当真。
+    declared = next(a for a in card.actors if a.id == "CRWV").attrs["approved_capacity_share"]
+    assert nodes["CRWV"]["approved_capacity_share"] == declared
     # 2026-11-13 事实修正：设备商与独立发电商不是大负荷客户，不承担 GS-5 强制成本。
     # 这一条容易被「给全图统一下发 burden」的实现悄悄改回去，所以钉死在这里。
     assert nodes["GEV"]["regulatory_burden"] == 0.0, nodes["GEV"]
@@ -2371,7 +2410,9 @@ def test_regulatory_cost() -> None:
     assert rows["GEV"]["regulatory_pct"] == 0, rows["GEV"]
     assert rows["CEG"]["regulatory_pct"] == 0, rows["CEG"]
     # 缓冲天数按新口径算出（0.30 × 365 = 109.5 天），不是回落的默认值
-    assert rows["CRWV"]["buffer"]["days"] == 109.5, rows["CRWV"]["buffer"]
+    # 钉公式（365 × 已批占比）与「真的算出来了」，不钉数值——同一个理由
+    assert rows["CRWV"]["buffer"]["basis"] == "computed", rows["CRWV"]["buffer"]
+    assert abs(rows["CRWV"]["buffer"]["days"] - 365 * declared) < 0.1, rows["CRWV"]["buffer"]
     # 没有价格冲击：价格通道必须整体为零，不能有一分钱漏到别的口径上
     assert all(row["price_pct"] == 0 for row in rows.values())
 
@@ -3036,6 +3077,73 @@ def test_aggregation_is_order_independent() -> None:
     # 那需要多种子统计；把它写成断言会变成一条方差很大的假守卫。
 
 
+def test_cost_share_is_a_cost_rate_not_a_margin() -> None:
+    """`fixed_cost_share` 必须是**成本率**。填成 EBITDA margin 会把同样的冲击放大一倍。
+
+    2026-11-13 实测：两张数据中心卡的这一列全部填成了 Adj.EBITDA margin
+    （Digital Realty 0.55 vs 真实 margin 54.6%、CoreWeave 0.60 vs 60.3%，
+    精度到 0.4pp 以内 ⇒ 不可能是巧合）。错的方向是「高毛利被判成高成本刚性」，
+    于是轻资产的算力租赁商排在重资产云厂商前面 —— **被污染的是排序本身**。
+
+    这条守卫钉的是口径，不是数字：`settle_costs` 的 docstring 举例
+    「固定成本占 60%，收入掉到 70% → 利润率从 40% 掉到 10%」是唯一的口径定义，
+    把它变成数值之后，任何人想把这一列改回「填 margin」都会在这里断掉。
+    """
+    def net(revenue: float, share: float) -> float:
+        margin = 1.0 - share
+        return (revenue - share) / margin
+
+    # 无冲击时恒等（这是 settle_costs 的归一化前提）
+    assert abs(net(1.0, 0.40) - 1.0) < 1e-12
+    assert abs(net(1.0, 0.60) - 1.0) < 1e-12
+
+    # 一家 EBITDA margin 60%（成本率 40%）的公司，收入掉 30% ⇒ 利润 1.0 → 0.5，掉 50%
+    assert abs(net(0.70, 0.40) - 0.50) < 1e-12
+
+    # 若误把 margin 0.60 当成本率填进去 ⇒ 掉到 0.25，损害被放大一倍
+    assert abs(net(0.70, 0.60) - 0.25) < 1e-12
+    assert net(0.70, 0.40) > net(0.70, 0.60)
+
+
+def test_datacenter_cost_share_matches_reported_margin() -> None:
+    """两张数据中心卡的 `fixed_cost_share` 必须：① 逐家等于 indicators 里反算的值；
+    ② 同名节点在两张卡上取同一个值（它们是成对读的，口径不一致就没有对照意义）。
+
+    变异 52 把 CoreWeave 改回 0.60 来验这条守卫会响。
+    """
+    loaded, _ = card_store.load_cards(include_draft=True)
+    by_key = {c.key: c for c in loaded}
+    mor = by_key["2026_datacenter_moratorium"]
+    cst = by_key["2026_datacenter_backlash"]
+
+    # indicators 里「现金成本率」那一组：实体 → 值
+    reported: dict[str, float] = {}
+    for item in mor.indicators:
+        if "现金成本率" in str(item.name):
+            reported[str(item.entity)] = float(item.value)
+    assert len(reported) == 5, f"应核了 5 家，实际 {len(reported)}：{reported}"
+
+    for card in (mor, cst):
+        for actor in card.actors:
+            if actor.id in reported:
+                got = actor.attrs.get("fixed_cost_share")
+                assert got is not None, f"{card.key}/{actor.id} 缺 fixed_cost_share"
+                assert abs(float(got) - reported[actor.id]) < 0.005, (
+                    f"{card.key}/{actor.id}: 节点写 {got}，财报反算是 {reported[actor.id]}"
+                )
+
+    # 成对读：同名节点两卡必须一致
+    def shares(card) -> dict[str, float]:
+        return {a.id: float(a.attrs["fixed_cost_share"])
+                for a in card.actors if a.attrs.get("fixed_cost_share") is not None}
+
+    a, b = shares(mor), shares(cst)
+    for node in set(a) & set(b):
+        assert abs(a[node] - b[node]) < 1e-9, (
+            f"{node} 两张卡不一致：moratorium={a[node]} backlash={b[node]}"
+        )
+
+
 def main() -> None:
     for test in (
         test_schemas,
@@ -3075,7 +3183,10 @@ def main() -> None:
         test_dimensions,
         test_derivations,
         test_buffer_policy,
+        test_moratorium_approved_share_is_traced_to_its_own_arithmetic,
         test_access_buffer_uses_approved_pipeline,
+        test_cost_share_is_a_cost_rate_not_a_margin,
+        test_datacenter_cost_share_matches_reported_margin,
         test_buffer_input_warning_only_flags_live_dimensions,
         test_time_horizon,
         test_market_access_buffer,

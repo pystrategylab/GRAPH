@@ -74,6 +74,32 @@ sources:
   理由是未能保证每个大客户覆盖其全部服务成本——费率保护类立法开始被严格执行'
 - '待观察节点：2026-12 ERCOT 电网审计截止、2027-01 德州立法会开议、
   弗吉尼亚劳登县 11-17 对暂停受理申请的投票（全美最大数据中心市场）'
+
+- 'DLR 10-K FY2025（2026-02-13）：收入 6,113；Adjusted EBITDA 四个季度合计
+  791.2+823.3+867.8+856.8 = 3,339 ⇒ margin 54.6%，现金成本率 45.4%'
+- 'EQIX 10-K FY2025（2026-02-11）：收入 9,217；Adjusted EBITDA 4,530（margin 49%）
+  ⇒ 现金成本率 50.9%'
+- 'CRWV FY2025 业绩公告（2026-02-26）：收入 5,131；Adjusted EBITDA 3,093（margin 60%）
+  ⇒ 现金成本率 39.7%'
+- 'ORCL FY2025：收入 57,399；营业费用 38,486 含折旧摊销 3,057 ⇒ 现金成本率 61.7%。
+  注意这是**集团合并**口径（软件 36% + 云 50% + 硬件 + 服务），OCI 单段远高于此'
+- 'CIFR FY2025 业绩公告：收入 223.9；COGS 81.2 + 薪酬 79.1 + G&A 36.4 = 196.7
+  ⇒ 现金成本率 87.8%。Adjusted earnings 仅 +22.2，接近盈亏平衡边缘'# ---- 以下四条是 2026-11-13 逐家核实 approved_capacity_share 时追加的原始披露 ----
+# 追加在末尾是因为 S 编号是引用锚点，插在中间会让所有 actor.evidence 静默错位。
+- 'Digital Realty 2026Q3 业绩电话会（2026-10）：本季交付 50MW（95% 预租）、新开工 112MW，
+  开发管线 1.5GW 在建、总成本 220 亿美元、63% 预租；S&P Global Ratings（2026-09-28）
+  同一口径为 1.4GW 在建，另有 7GW「land and shell」可建 IT 负荷'
+- 'Equinix 2026Q3 业绩电话会（2026-10-28）：3GW 可开发容量（含在建项目，约 80% 在
+  前 25 大都会区，「土地、电力与许可大体已锁定」），另有 atNorth 交易带来的 800MW
+  五年内在建管线 + 1GW 未来扩产空间；当前 48 个项目分布在 32 个市场；新建零售项目一般 ≤60MW'
+- 'CoreWeave 2026Q3 财报（2026-11-10）：在运电力超过 1.7GW（季内新增 200MW+，年初以来翻倍），
+  合同电力超过 4.6GW（季内新增 900MW+，其中 1.3GW 为国际），2026 年底指引在运超过 1.85GW；
+  收入 backlog 约 1,325 亿美元'
+- 'Cipher Mining / Cipher Digital（2026）：三份租约合计 907MW 在运与已签约容量
+  （AWS 300MW 黑珍珠、Fluidstack+Google 300MW Barber Lake、另一投资级租户），
+  总电力组合约 5.3GW、约 4.4GW 为未来开发管线；JPMorgan（2026Q3 业绩后）按 5.9GW 开发管线、
+  6.8GW 总组合口径计算；另有 477MW（Odessa 207 + Reveille 70 + Ulysses 200）
+  已获并网批准且不在 ERCOT 批次流程内'
 actors:
 - id: US_LOCAL
   label: 地方公投 / 州级暂停（41 项公投 + 25 州在效限制）
@@ -94,12 +120,13 @@ actors:
   asset_multiplier: 2.4
   volatility: 0.45
   strategic_intent_group: 2
-  fixed_cost_share: 0.60
-  approved_capacity_share: 0.30
+  fixed_cost_share: 0.40
+  approved_capacity_share: 0.37
   regulatory_burden: 0.0
   evidence:
   - S6
   - S8
+  - S17
   confidence: medium
 - id: CIFR
   label: Cipher Mining（比特币挖矿转 AI 托管）
@@ -108,11 +135,12 @@ actors:
   asset_multiplier: 2.5
   volatility: 0.55
   strategic_intent_group: 2
-  fixed_cost_share: 0.65
-  approved_capacity_share: 0.20
+  fixed_cost_share: 0.88
+  approved_capacity_share: 0.17
   regulatory_burden: 0.0
   evidence:
   - S8
+  - S18
   confidence: medium
 - id: ORCL
   label: Oracle（Stargate 阿比林等超大园区）
@@ -121,7 +149,7 @@ actors:
   asset_multiplier: 2.0
   volatility: 0.4
   strategic_intent_group: 2
-  fixed_cost_share: 0.45
+  fixed_cost_share: 0.62
   approved_capacity_share: 0.40
   regulatory_burden: 0.0
   evidence:
@@ -135,11 +163,12 @@ actors:
   asset_multiplier: 1.7
   volatility: 0.3
   strategic_intent_group: 2
-  fixed_cost_share: 0.55
-  approved_capacity_share: 0.55
+  fixed_cost_share: 0.45
+  approved_capacity_share: 0.18
   regulatory_burden: 0.0
   evidence:
   - S7
+  - S15
   confidence: medium
 - id: EQIX
   label: Equinix（城域小站为主，单站多在 25MW 门槛下）
@@ -148,12 +177,13 @@ actors:
   asset_multiplier: 1.7
   volatility: 0.28
   strategic_intent_group: 2
-  fixed_cost_share: 0.55
-  approved_capacity_share: 0.65
+  fixed_cost_share: 0.51
+  approved_capacity_share: 0.63
   regulatory_burden: 0.0
   evidence:
   - S2
   - S7
+  - S16
   confidence: medium
 - id: MSFT
   label: 微软（多州 + 欧洲已批容量，可迁移）
@@ -468,23 +498,113 @@ indicators:
   evidence:
   - S10
   confidence: medium
+# ---- 已批容量占管线：逐家反算（2026-11-13 核实，分子分母都能从来源直接读出） ----
+- entity: DLR
+  name: 已批产能占管线（在建 ÷ 在建+可建）
+  value: 0.18
+  unit: 比例（1.5GW ÷ 8.5GW）
+  evidence:
+  - S15
+  confidence: high
+- entity: EQIX
+  name: 已批产能占管线（许可已锁定 ÷ 总可开发）
+  value: 0.63
+  unit: 比例（3GW ÷ 4.8GW）
+  evidence:
+  - S16
+  confidence: high
+- entity: CRWV
+  name: 已批产能占管线（在运 ÷ 合同电力）
+  value: 0.37
+  unit: 比例（1.7GW ÷ 4.6GW）
+  evidence:
+  - S17
+  confidence: high
+- entity: CIFR
+  name: 已批产能占管线（已签约 ÷ 总组合）
+  value: 0.17
+  unit: 比例（907MW ÷ 5.3GW）
+  evidence:
+  - S18
+  confidence: high
+# ---- 现金成本率：逐家对 FY2025 财报反算（2026-11-13 第二次核实） ----
+# 口径 = 1 − Adjusted EBITDA margin，即「收入里跟着一起消失的那部分是利润，剩下的是刚性成本」。
+# 模型 settle_costs 用 profit = revenue − share，docstring 举例「固定成本 60%、收入掉到 70%
+# → 利润率从 40% 掉到 10%」⇒ share 必须是成本率。填 margin 会把同一冲击放大（60% margin
+# 的公司：真实 −50%，填 0.60 算成 −75%），且**毛利越高的公司被放大得越狠**。
+- entity: DLR
+  name: 现金成本率（1 − Adj.EBITDA margin）
+  value: 0.45
+  unit: 比例（1 − 3,339/6,113）
+  evidence:
+  - S19
+  confidence: high
+- entity: EQIX
+  name: 现金成本率（1 − Adj.EBITDA margin）
+  value: 0.51
+  unit: 比例（1 − 4,530/9,217）
+  evidence:
+  - S20
+  confidence: high
+- entity: CRWV
+  name: 现金成本率（1 − Adj.EBITDA margin）
+  value: 0.40
+  unit: 比例（1 − 3,093/5,131）
+  evidence:
+  - S21
+  confidence: high
+- entity: ORCL
+  name: 现金成本率（集团口径，1 − 不含折旧营业费用率）
+  value: 0.62
+  unit: 比例（(38,486 − 3,057)/57,399）
+  evidence:
+  - S22
+  confidence: medium
+- entity: CIFR
+  name: 现金成本率（COGS + 薪酬 + G&A ÷ 收入）
+  value: 0.88
+  unit: 比例（(81.2 + 79.1 + 36.4)/223.9）
+  evidence:
+  - S23
+  confidence: high
 calibration:
-  sourced:
+  # 本卡没有**节点字段**能称为已溯源：`control` 也是判断值（否决权强度没有量表），
+  # 四个已反算的 approved_capacity_share 只是「比值可复算」，分子含义各不相同（见下）。
+  sourced: []
+  judgment:
   - approved_capacity_share
   - buffer_days
-  - control
-  judgment:
   - fixed_cost_share
   - asset_multiplier
   - volatility
   - power
   - regulatory_burden
   note: |
-    sourced = 门槛（25MW）、公投结果、在效州数、跌幅、管道估值都可由公开来源复核；
-    judgment = `approved_capacity_share`（已批容量占其管线的比例）——没有任何一家运营商
-    完整披露在建与在批的分解，这是按公开项目地图与在建清单估的，属于**本卡最软的一层**。
-    但它是**唯一一个外部能部分核对的量**（项目官网会公布已获批 PPA/许可的容量），
-    所以宁可只用它，也不再加第二个无从核对的输入。
+    说明：本卡 `sourced` 为空。门槛（25MW）、公投结果、在效州数、跌幅、管道估值都能由公开来源
+    复核，但那些是 `indicators` 里的事实，不是**节点字段**——节点字段一项都没有外部量表。
+    judgment = `approved_capacity_share`（已批容量占其管线的比例）与 `buffer_days`（前者的
+    派生量），以及全部财务结构字段。
+
+    **2026-11-13 更正**：这行原先写的是 `sourced: [approved_capacity_share, buffer_days, control]`，
+    与同一段下面的自述（「没有任何一家运营商完整披露在建与在批的分解，这是估的」）**直接矛盾**。
+    而回测报告 §三的读法是「只有 `sourced` 列表里的字段有出处」——那张表会替这张卡
+    过度声称可信度。已把两者移进 `judgment`。
+
+    同日逐家核了四家，四家的比值都能从原始披露里直接反算（见 indicators 与 S15–S18）：
+      DLR  1.5GW 在建 ÷ (1.5+7)GW 可建 = 0.18（原填 0.55，**差三倍**）
+      EQIX 3GW 许可已锁定 ÷ 4.8GW 总可开发 = 0.63（原 0.65）
+      CRWV 1.7GW 在运 ÷ 4.6GW 合同电力 = 0.37（原 0.30）
+      CIFR 907MW 已签约 ÷ 5.3GW 总组合 = 0.17（原 0.20）
+
+    但**这个字段仍然不能算「已溯源」**，原因是四条比值不是同一个量：
+    REIT 用的是「在建 ÷ 在建+土地」，neocloud 用的是「在运 ÷ 合同电力」，
+    新势力用的是「已签约 ÷ 总组合」。分子分别代表**已开工**、**已通电**、**已签约**，
+    三者对「市场被关掉后还能交付多少」这个问题的含义并不相同。
+    模型把一个标量当同一个量用，是**耦合误差**，不是数值误差——所以这里只能写
+    「四家可反算、六家仍是判断值」，不能写「口径已校准」。
+    剩下六家（ORCL / MSFT / AMZN / GOOGL / GEV / CEG）没有可比披露：
+    前三家只给「已宣布」的总装机目标，后两家是设备商与独立发电商，
+    「已批产能占管线」对它们本来就该换成「在手订单 ÷ 意向储备」，属另一个量的借用。
     结论应读作「排序与方向」，不能读作「某家受损 X%」。
 notes: |
   这张卡要检验的机制：**准入否决不是成本，是关掉一块市场；而关掉之后需求会迁移**。

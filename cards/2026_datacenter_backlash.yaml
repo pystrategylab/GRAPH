@@ -116,8 +116,8 @@ actors:
   asset_multiplier: 1.7
   volatility: 0.3
   strategic_intent_group: 2
-  fixed_cost_share: 0.55
-  approved_capacity_share: 0.55
+  fixed_cost_share: 0.45
+  approved_capacity_share: 0.18
   evidence:
   - S1
   - S5
@@ -129,8 +129,8 @@ actors:
   asset_multiplier: 1.7
   volatility: 0.3
   strategic_intent_group: 2
-  fixed_cost_share: 0.55
-  approved_capacity_share: 0.60
+  fixed_cost_share: 0.51
+  approved_capacity_share: 0.63
   evidence:
   - S1
   - S5
@@ -142,8 +142,8 @@ actors:
   asset_multiplier: 2.4
   volatility: 0.45
   strategic_intent_group: 2
-  fixed_cost_share: 0.60
-  approved_capacity_share: 0.30
+  fixed_cost_share: 0.40
+  approved_capacity_share: 0.37
   evidence:
   - S3
   - S5
