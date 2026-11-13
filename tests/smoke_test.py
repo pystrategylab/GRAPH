@@ -22,6 +22,7 @@ import networkx as nx  # noqa: E402
 from core import backtest  # noqa: E402
 from core import cards as card_store  # noqa: E402
 from core import kb as kb_mod  # noqa: E402
+from core import params_audit  # noqa: E402
 from core import transmission as tx  # noqa: E402
 from core.advisor import attach_citations  # noqa: E402
 from core.compare import run_comparison, verdict  # noqa: E402
@@ -316,6 +317,41 @@ def test_expectation_chain() -> None:
         mean = sum(run[node] for run in economic) / len(economic)
         gap = abs(deterministic[0][node] - mean)
         assert gap < 0.08, (node, deterministic[0][node], mean)
+
+
+def test_parameter_hygiene() -> None:
+    """生产路径上不允许出现「声明了却从不读取」的参数。
+
+    真实故障：`cost_rigidity_rate = 0.08` 声明了、注释写着「成本刚性每步侵蚀的强度系数」，
+    全库零读取——`settle_costs` 早就改成会计恒等式了，这个系数是旧实现的遗留。
+    它比魔数更坏：**调它什么都不会发生**，于是人会以为「模型对成本刚性不敏感」，
+    进而去别处找原因。
+
+    计数用 AST 数 `Load`，不数文本出现：只在注释/文档里被提到的死参数，
+    文本计数会把它误判成"有引用"。
+    """
+    dead = params_audit.dead_params()
+    assert dead == [], dead
+    counts = params_audit.read_counts()
+    for name in params_audit.production_params():
+        assert counts.get(name, 0) >= 1, name
+
+    # `min_margin` 是残值下限（语义护栏），实测对 10 个历史案例一次都没生效。
+    # 这条给「它是惰性参数」这个说法上锁：哪天它开始触顶，这里会红，
+    # 提醒重新审视那个 0.05，而不是让它悄悄变成封顶值。
+    saturated: list[str] = []
+    for case in backtest.load_cases():
+        sim = StrategicSandboxModel(
+            case.graph,
+            case.profile,
+            shock_target=case.epicenter,
+            seed=1,
+            transmission_key="expectation",
+            step_days=case.step_days,
+        )
+        sim.run(case.steps)
+        saturated += [f"{case.key}:{row['id']}" for row in sim.damage_report() if row.get("saturated")]
+    assert saturated == [], saturated
 
 
 def test_compare() -> None:
@@ -1592,6 +1628,7 @@ def main() -> None:
         test_transmission_models,
         test_expectation_determinism,
         test_expectation_chain,
+        test_parameter_hygiene,
         test_compare,
         test_gdelt_pipeline,
         test_merge_attributes,
