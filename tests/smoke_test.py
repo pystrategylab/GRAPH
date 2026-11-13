@@ -2197,6 +2197,64 @@ def test_manual_kb() -> None:
     assert "M7" in answer
 
 
+def test_geomap_selfcontained_and_complete() -> None:
+    """沙盘地图四条底线：帧数、自包含、缺口披露、国家必有坐标。
+
+    为什么这四条值得钉住：
+
+    ① 帧数恒为 ``steps + 1``。帧 0 是「冲击前」，没有它读者分不清「本来就红」
+       和「被打红的」。少一帧不会报错，只会让结论读反。
+    ② 产物**不许出现任何外部地址**。这是「不接 Esri / OSM / 腾讯瓦片」的
+       可执行版本——接底图最省事的路径就是贴一个 ``https://`` 瓦片 URL，
+       而那一条 URL 同时踩合规与离线两个坑。断言比文档管用。
+    ③ 未定位的节点必须**出现在产物里**，不能静默丢弃。丢一个点，读者看到的是
+       「这个国家没受影响」，而事实是「我们不知道它在哪」。
+    ④ 国家节点必须有首都坐标。公司/抽象节点允许缺，但国家缺就是数据缺口。
+    """
+    from core import geo_points, geomap
+
+    # ① 合成场景：3 步 → 4 帧；帧 0 全零。
+    # 坐标表用 ISO3（USA/CHN…），而 ``SAMPLE`` 用 ISO2——这不是笔误，是两个约定：
+    # 引擎不关心 id 长什么样，地图才关心。所以这里单建一份，顺便钉住
+    # 「id 与坐标表对不上时必须进 unmapped，不能静默落 (0,0)」。
+    data = {
+        "label": "地图冒烟",
+        "nodes": [
+            {"id": "USA", "label": "美国", "power": 95, "asset_multiplier": 2.0, "buffer_days": 90, "volatility": 0.2, "strategic_intent_group": 1},
+            {"id": "CHN", "label": "中国", "power": 88, "asset_multiplier": 2.5, "buffer_days": 85, "volatility": 0.2, "strategic_intent_group": 2},
+            {"id": "NOWHERE", "label": "无坐标节点", "power": 40, "asset_multiplier": 1.5, "buffer_days": 30, "volatility": 0.2, "strategic_intent_group": 1},
+        ],
+        "edges": [{"source": "USA", "target": "CHN", "weight": 9, "type": "sanction"}],
+    }
+    scene = geomap.build_scene(data, GEOPOLITICS, shock="USA", steps=3, seed=7)
+    assert len(scene.frames) == 4, f"帧数应为 steps+1，实际 {len(scene.frames)}"
+    assert scene.frames[0].step == 0
+    assert all(node.damage == 0.0 for node in scene.frames[0].nodes), "帧 0 不该有损害"
+    assert scene.unmapped == ["NOWHERE"], scene.unmapped
+    # 未定位的点绝不落在 (0, 0)——几内亚湾是一个真实位置，等于凭空造坐标
+    assert all(not (abs(node.lat) < 1e-9 and abs(node.lon) < 1e-9) for frame in scene.frames for node in frame.nodes)
+
+    page = geomap.render_html(scene)
+    lowered = page.lower()
+    # ② 自包含
+    for token in ("http://", "https://", "//cdn", "arcgis", "openstreetmap", "map.qq.com"):
+        assert token not in lowered, f"地图产物引用了外部资源：{token}"
+    # ③ 缺口披露
+    assert "NOWHERE" in page, "未定位节点没有出现在产物里"
+    assert "未上图" in page, "未定位节点没有说明"
+
+    # ④ 真实卡片：国家必有坐标；其余未定位的必须披露
+    cards, _ = card_store.load_cards()
+    assert cards, "卡片目录为空，无从校验"
+    for key, real in geomap.scenes_from_cards(cards):
+        rendered = geomap.render_html(real)
+        for missing in real.unmapped:
+            assert not geo_points.looks_like_country(missing), (
+                f"{key}：国家节点 {missing} 没有首都坐标"
+            )
+            assert missing in rendered, f"{key}：未定位节点 {missing} 没有披露"
+
+
 def main() -> None:
     for test in (
         test_schemas,
@@ -2221,6 +2279,7 @@ def main() -> None:
         test_gdp_amplitude_is_input_product,
         test_amplitude_table_names_no_model,
         test_severity_scale_ranking_immunity,
+        test_geomap_selfcontained_and_complete,
         test_buffer_kind_coverage,
         test_compare,
         test_gdelt_pipeline,

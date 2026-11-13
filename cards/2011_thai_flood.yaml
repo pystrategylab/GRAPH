@@ -18,6 +18,14 @@ profiles:
 - micro
 notes: 单点断链：WD 与 NIDEC（主轴马达全球份额约七成）同时停产，硬盘价格翻倍。史实里 PC 厂商受损取决于其硬盘库存与长约覆盖，这也是「库存天数」字段最直接的一次检验。
   已按史料把 STX 从受损改为受益，并补 WDC→STX 替代边（竞争对手停产→承接份额）。
+geo:
+  sites:
+  - id: AYUTTHAYA
+    label: 大城府工业区
+    lat: 14.35
+    lon: 100.57
+    kind: plant
+
 actors:
 - id: WDC
   label: 西部数据

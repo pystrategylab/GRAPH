@@ -10,3 +10,6 @@ __pycache__/
 # 一次性脚本与实验副本
 _*.py
 _cards_*/
+
+# 地图导出产物：可一键重建（python run_maps.py）
+reports/maps/

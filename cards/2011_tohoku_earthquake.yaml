@@ -17,6 +17,19 @@ sources:
 profiles:
 - micro
 notes: 单点断链的教科书案例：瑞萨一家停产即可让全球整车厂限产，但影响集中在 2 个季度内，库存与复产速度决定恢复曲线。
+geo:
+  sites:
+  - id: NAKA
+    label: 那珂工厂（瑞萨）
+    lat: 36.45
+    lon: 140.49
+    kind: plant
+  - id: OFFSHORE
+    label: 三陆冲震源
+    lat: 38.32
+    lon: 142.37
+    kind: quake
+
 actors:
 - id: RENESAS
   label: 瑞萨电子

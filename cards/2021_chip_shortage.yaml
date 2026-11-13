@@ -17,6 +17,19 @@ sources:
 notes: 芯片设计公司与代工厂在缺货周期中普遍提价、毛利率上升，属受益方；本框架无法表达受益，故该列仅作备忘。 stock_days 为 2021 年芯片库存天数（车规级普遍
   2-6 周，整车厂 just-in-time 最脆弱），供应链关系按实物缓冲计算；缺失时退回现金跑道口径。 史实排序已于 2026-11 修正：原排序误把丰田列为第三受害，与其
   2021 年产量正增长的事实冲突。
+geo:
+  sites:
+  - id: NAKA_2021
+    label: 那珂工厂火灾（瑞萨）
+    lat: 36.45
+    lon: 140.49
+    kind: plant
+  - id: HSINCHU
+    label: 新竹科学园区（限水）
+    lat: 24.78
+    lon: 121.00
+    kind: plant
+
 actors:
 - id: TSMC
   label: 台积电

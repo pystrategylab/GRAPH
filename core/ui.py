@@ -17,6 +17,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from . import analogue
+from . import geomap
 from . import glossary
 from . import manual as manual_kb
 from . import backtest, gdelt, state
@@ -733,11 +734,64 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
 
     col_graph, col_report = st.columns([13, 7])
     with col_graph:
-        _embed_html(render_network_html(graph, report, profile), height=620)
+        tab_net, tab_map = st.tabs(["🕸 关系图谱", "🗺 沙盘地图"])
+        with tab_net:
+            _embed_html(render_network_html(graph, report, profile), height=620)
+        with tab_map:
+            _render_sandbox_map(
+                data,
+                profile,
+                shock=shock,
+                steps=int(steps),
+                seed=int(seed),
+                step_days=int(step_days),
+                transmission_key=model_option.key,
+            )
     with col_report:
         _render_report(profile, graph, report, model)
 
     _render_chat(profile, api_key, model, graph, report)
+
+
+def _render_sandbox_map(
+    data: dict[str, Any],
+    profile: Profile,
+    *,
+    shock: str | None,
+    steps: int,
+    seed: int,
+    step_days: int,
+    transmission_key: str,
+) -> None:
+    """沙盘地图：与拓扑图并列的第二个视角。
+
+    为什么不复用 ``model`` 而是重跑：``build_scene`` 需要**每一帧**的损害，
+    而 ``StrategicSandboxModel`` 只保留当前状态。给它加历史缓存会污染一个被
+    回测和参数审计反复验证过的状态机；重跑一遍 0.001 秒/案例，拿到的轨迹与
+    用户看到的那次完全一致（同一份 data、同一个 seed、同样的步数）。
+    """
+    try:
+        scene = geomap.build_scene(
+            data,
+            profile,
+            shock=shock,
+            steps=steps,
+            seed=seed,
+            step_days=step_days,
+            transmission_key=transmission_key,
+            title=str(data.get("label") or ""),
+        )
+    except Exception as exc:  # 地图不能拖垮整个沙盘页
+        st.error(f"地图渲染失败：{exc}")
+        return
+    _embed_html(geomap.render_html(scene), height=640)
+    st.caption(
+        "示意投影：经纬网 + 点位 + 弧线，**不画国界**。圆内的数字是折损百分比，"
+        "拖动滑块或点播放可看逐帧传导；悬停任意点可看精确值与承接份额。"
+    )
+    if scene.unmapped:
+        # 缺口必须可见：未定位的点不是「没有受影响」，而是「我们不知道它在哪」。
+        st.warning(f"未定位 {len(scene.unmapped)} 个节点（无经纬度，未上图）：{'、'.join(scene.unmapped)}")
 
 
 def _render_backtest() -> None:

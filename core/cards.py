@@ -33,6 +33,7 @@ from typing import Any, Sequence
 import yaml
 
 from . import derive, profiles
+from .geo_points import SITE_KINDS
 from .kb import Hit, KnowledgeBase
 from .profiles import Profile
 
@@ -225,6 +226,15 @@ class Card:
     #: ``burden`` = 与利用率无关的强制成本占营收比例（0-1），由 ``settle_costs`` 逐节点扣除；
     #: ``exempt_actors`` = 不受约束的节点（自备发电方、已签长期协议方）
     regulatory_cost: dict[str, Any] = field(default_factory=dict)
+    #: 地理信息：{sites: [{id,label,lat,lon,kind}], routes: [{from,via,to,label}]}
+    #:
+    #: 为什么卡片要能写站点：**震中不等于节点位置**。泰国水灾的冲击点是西部数据的
+    #: 大城府工厂，不是它的圣何塞总部；红海危机的主角是曼德海峡，不是萨那的胡塞总部；
+    #: 霍尔木兹情景的物理瓶颈是一条海峡，根本没有对应的节点。只按节点坐标画图，
+    #: 这些案例会全部画错地方——而且错得看不出来（点就是点）。
+    #:
+    #: 留空不算错：没有站点的卡只靠 ``core.geo_points`` 的节点定位表出图。
+    geo: dict[str, Any] = field(default_factory=dict)
     #: 冲击类型：price（价格冲击）/ physical（物理断供）/ access（市场准入）
     #: / regulatory_cost（监管强制成本）/ mixed
     #: 留空则自动判定：有 regulatory_cost / price_shock → 对应类型，
@@ -338,6 +348,8 @@ class Card:
             payload["price_shock"] = dict(self.price_shock)
         if self.regulatory_cost:
             payload["regulatory_cost"] = dict(self.regulatory_cost)
+        if self.geo:
+            payload["geo"] = dict(self.geo)
         if self.shock_type:
             payload["shock_type"] = self.shock_type
         if self.ground_truth:
@@ -625,6 +637,54 @@ def validate(
                 f"price_shock.caliber 只能是 {'/'.join(PRICE_SHOCK_CALIBERS)} 之一，收到 {caliber}"
             )
 
+    geo = payload.get("geo")
+    if geo:
+        if not isinstance(geo, dict):
+            errors.append("geo 必须是对象（sites / routes）")
+        else:
+            actor_ids = {str(actor.get("id")) for actor in payload.get("actors") or [] if isinstance(actor, dict)}
+            site_ids: set[str] = set()
+            for site in geo.get("sites") or []:
+                if not isinstance(site, dict):
+                    errors.append("geo.sites 的每一项必须是对象")
+                    continue
+                site_id = str(site.get("id") or "")
+                if not site_id:
+                    errors.append("geo.sites 缺少 id")
+                    continue
+                if site_id in site_ids:
+                    errors.append(f"geo.sites 的 id 重复：{site_id}")
+                site_ids.add(site_id)
+                try:
+                    lat, lon = float(site.get("lat")), float(site.get("lon"))
+                except (TypeError, ValueError):
+                    errors.append(f"geo.sites.{site_id} 的 lat/lon 必须是数字")
+                    continue
+                if not (-90 <= lat <= 90):
+                    errors.append(f"geo.sites.{site_id}.lat 超出 -90~90：{lat}")
+                if not (-180 <= lon <= 180):
+                    errors.append(f"geo.sites.{site_id}.lon 超出 -180~180：{lon}")
+                if lat == 0 and lon == 0:
+                    # 0,0 在几内亚湾，是一个真实位置——把它当默认值会把「没填」画成一个真地点
+                    errors.append(f"geo.sites.{site_id} 的坐标是 (0, 0)，看起来是占位值不是真实位置")
+                kind = str(site.get("kind") or "chokepoint")
+                if kind not in SITE_KINDS:
+                    errors.append(f"geo.sites.{site_id}.kind 只能是 {'/'.join(SITE_KINDS)} 之一")
+            known = actor_ids | site_ids
+            for route in geo.get("routes") or []:
+                if not isinstance(route, dict):
+                    errors.append("geo.routes 的每一项必须是对象")
+                    continue
+                refs = [str(x) for x in [route.get("from"), *list(route.get("via") or []), route.get("to")] if x]
+                if len(refs) < 2:
+                    errors.append(f"geo.routes 的「{route.get('label') or '未命名'}」至少要两个端点")
+                unknown = [ref for ref in refs if ref not in known]
+                if unknown:
+                    errors.append(
+                        f"geo.routes 的「{route.get('label') or '未命名'}」引用了不存在的节点/站点："
+                        f"{', '.join(unknown)}"
+                    )
+
     if strict:
         errors.extend(evidence_problems)
     else:
@@ -731,6 +791,7 @@ def _card_from_payload(
         power_anchor=dict(payload.get("power_anchor") or {}),
         price_shock=dict(payload.get("price_shock") or {}),
         regulatory_cost=dict(payload.get("regulatory_cost") or {}),
+        geo=dict(payload.get("geo") or {}),
         shock_type=str(payload.get("shock_type") or ""),
         path=path,
         errors=errors,
@@ -861,6 +922,11 @@ def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
 def as_sandbox_data(card: Card, profile: Profile | None = None) -> dict[str, Any]:
     """载入沙盘时使用的完整数据（含来源溯源）。"""
     data = compile_graph(card, profile)
+    # 地理信息随数据一起走：沙盘地图要画站点/航线，而这两样不在图谱里
+    # （图谱只有节点与边）。不塞进来，界面就只能回头去读卡片文件，等于把
+    # 「数据从哪来」这件事拆成两条路径。
+    if card.geo:
+        data["geo"] = dict(card.geo)
     data["analytical_summary"] = (
         f"【事件卡片】{card.label}（{card.time_window}）。{card.narrative} "
         f"卡片版本 v{card.version}，状态 {card.status}，审校 {card.reviewer or '未签核'}。"
