@@ -973,6 +973,20 @@ def test_model_board_requires_significance() -> None:
     assert "均值排名站不住" in md
     assert "平局不进分母" in md
 
+    # ---- ⑥ k 不是越大越好：k=3 是这套真值长度上唯一有分辨力的粒度 ----
+    # 实测（跨种子均值，2026-11-13）：k=4 / 5 / 6 时 10 对比较**全部** indistinguishable，
+    # 连「期望 / 经济 vs 朴素基线」的 6:0:0（p=0.031）都退到 p≥0.22。原因不神秘：
+    # 真值只有 4–8 个节点，k 越大越是在数「所有模型都命中」的位置 ⇒ **换 k 是稀释不是细化**。
+    # 所以下面钉的是**决定**，不是数据现状：想改 TOP_K 的人必须先去重跑那个敏感性探针
+    # （报告 §40.2 有完整三档对照），否则会以为「放宽指标就能跨线」。
+    assert backtest.TOP_K == 3, (
+        f"TOP_K 被改成 {backtest.TOP_K}：先重跑报告 §40.2 的 k 敏感性探针。"
+        "实测 k≥4 时全部配对（含 vs 朴素基线）都变成不可区分。"
+    )
+    assert any(
+        len(case.truth_ranked or ()) > backtest.TOP_K for case in report.cases
+    ), "所有案例的真值都不超过 TOP_K —— overlap@K 退化成「全命中」，指标失去分辨力"
+
 
 def test_caliber_conflict_excluded_from_vote() -> None:
     """卡自认「排序口径与模型输出相反」时，该案例有区分力也**不许投票**。
