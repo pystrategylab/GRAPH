@@ -17,8 +17,10 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from . import analogue
+from . import ai_analogue
 from . import geomap
 from . import glossary
+from . import llm
 from . import manual as manual_kb
 from . import backtest, gdelt, state
 from . import transmission as tx
@@ -728,6 +730,16 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
     _render_comparison(state.get_comparison(compare_signature))
     _render_backtest()
     _render_analogue_panel()
+    _render_ai_analogue(
+        profile,
+        data,
+        shock=shock,
+        steps=int(steps),
+        seed=int(seed),
+        step_days=int(step_days),
+        transmission_key=model_option.key,
+        api_key=api_key,
+    )
 
     graph = model.snapshot()
     report = analyze(graph)
@@ -942,6 +954,204 @@ def _render_analogue_panel() -> None:
             "「超极差被截断」的行说明场景落在了历史包围盒之外：那几维的差异按 1.0 计，"
             "再大也不再增大，须回到差异项看原始数值。"
         )
+
+
+# ==========================================
+# AI 历史同构（启发式）
+# ==========================================
+def _render_ai_analogue(
+    profile: Profile,
+    data: dict[str, Any],
+    *,
+    shock: str | None,
+    steps: int,
+    seed: int,
+    step_days: int,
+    transmission_key: str,
+    api_key: str,
+) -> None:
+    """先把当前沙盘换算成机制坐标，再按需让 AI 做论证。
+
+    为什么坐标部分**不用按钮**：重跑一次 0.001 秒，距离是纯算术，没有理由
+    藏起来。藏起来反而让读者以为"点了 AI 才有结论"。按钮只触发 AI 那一步，
+    因为它要花一次调用。
+    """
+    with st.expander("🧠 AI 历史同构（启发式：为什么像、在哪失效、库里缺什么）"):
+        st.caption(
+            "坐标、距离、同构项 / 差异项全部由代码算出，可复算；AI 只回答代码答不了的三件事——"
+            "**为什么像**、**这个类比在哪里失效**、**库里没有但值得一比的是哪个**。"
+            "两者分区呈现，不混进同一张表。"
+        )
+        if shock is None:
+            st.info("先选一个震中，才有机制坐标可算。")
+            return
+        try:
+            pool, spans = _analogue_pool(_cards_stamp())
+            scene = ai_analogue.scene_profile(
+                data,
+                profile,
+                shock=shock,
+                steps=int(steps),
+                seed=int(seed),
+                step_days=int(step_days),
+                transmission_key=transmission_key,
+            )
+            cands = ai_analogue.candidates(scene, pool, spans, k=3)
+            decoys = ai_analogue.cross_reference(scene, pool, spans, k=2)
+        except Exception as exc:  # 坐标算不出来不能拖垮沙盘页
+            st.error(f"机制坐标计算失败：{exc}")
+            return
+
+        # --- 第一段：代码算的，可复算 ---
+        if scene.shock_source != "card":
+            st.warning(
+                f"冲击类型「{_TYPE_TEXT.get(scene.shock_type, scene.shock_type)}」"
+                "是**从通道占比推断**的（这张图没有卡片声明）。推断错会让候选整体跑偏——"
+                "如果下面的类型与你自己的判断不符，请主要看「诱饵」区。"
+            )
+        if scene.missing:
+            missing = "、".join(ai_analogue.FEATURE_TEXT[name] for name in scene.missing)
+            st.warning(
+                f"以下维度没有观测、**不参与距离计算**：{missing}。"
+                "距离是在更少的维度上算出来的，与其它沙盘的数值不可直接比。"
+            )
+
+        st.markdown("**机制坐标（代码）**")
+        _table(
+            [
+                {
+                    "价格份额": f"{scene.values['price_share']:.3f}",
+                    "对峙成本": f"{scene.values['conflict_share']:.3f}",
+                    "监管成本": f"{scene.values['regulatory_share']:.3f}",
+                    "缓冲（年）": "无观测" if "buffer" in scene.missing else f"{scene.values['buffer']:.3f}",
+                    "补偿供给": "无观测" if "substitute_rate" in scene.missing else f"{scene.values['substitute_rate']:.3f}",
+                    "主通道": ai_analogue.CHANNEL_TEXT.get(scene.main_channel, scene.main_channel),
+                }
+            ]
+        )
+        if cands:
+            st.markdown("**同类型候选（代码算的距离与差异）**")
+            _table(
+                [
+                    {
+                        "候选": item.label,
+                        "距离": f"{item.distance:.3f}",
+                        "同构项": "、".join(item.same_items) or "无",
+                        "差异项": "；".join(item.diff_items) or "无",
+                        "超极差被截断": "、".join(item.clipped) or "",
+                    }
+                    for item in cands
+                ]
+            )
+        st.caption(ai_analogue.library_gap(scene, pool))
+
+        # --- 第二段：AI 的论证 ---
+        signature = (
+            scene.card_key,
+            scene.shock_type,
+            scene.shock_source,
+            tuple(round(scene.values[name], 3) for name in ai_analogue.FEATURES),
+            int(steps),
+            int(seed),
+            int(step_days),
+            transmission_key,
+        )
+        stored = st.session_state.get("ai_analogue_result") or {}
+        if stored.get("signature") != signature:
+            stored = {}  # 参数变了，旧论证不能继续挂在页面上
+
+        if not api_key:
+            st.info(
+                "AI 论证需要 API Key（左侧边栏）。上面的坐标与候选已经算出来了，"
+                "没有 key 时它们是完整的——只是少了「为什么像 / 在哪失效」这一层。"
+            )
+        elif st.button("🔮 让 AI 找历史同构", width="stretch"):
+            prompt = ai_analogue.build_prompt(
+                scene, cands, decoys, ai_analogue.library_gap(scene, pool), library=pool
+            )
+            with st.spinner("AI 正在做历史类比演算…"):
+                try:
+                    text = llm.generate(api_key, prompt, temperature=0.3)
+                    verdict = ai_analogue.parse_verdict(
+                        text, [item.key for item in cands], library=pool
+                    )
+                except Exception as exc:
+                    st.error(f"AI 论证失败（{exc}）。上面的代码候选仍然有效。")
+                    return
+            stored = {
+                "signature": signature,
+                "verdict": verdict,
+                "provider": llm.provider_label(),
+            }
+            st.session_state["ai_analogue_result"] = stored
+
+        if not stored:
+            return
+        verdict = stored["verdict"]
+        labels = {item.key: item.label for item in cands}
+        labels.update({item.key: item.label for item in decoys})
+
+        if verdict.get("mechanism"):
+            st.markdown(f"**主传导路径（AI）**：{verdict['mechanism']}")
+
+        if verdict.get("matches"):
+            st.markdown("**库内论证（AI）**")
+            for item in verdict["matches"]:
+                st.markdown(
+                    f"- **{labels.get(item['case_key'], item['case_key'])}**\n"
+                    f"  - 为什么像：{item['why']}\n"
+                    f"  - 在哪里失效：{item['limits']}"
+                    + (f"\n  - 可迁移的教训：{item['lesson']}" if item.get("lesson") else "")
+                )
+        elif not cands:
+            st.info("同类型候选为空，AI 的库内论证必然为空——这不是模型没答，是库里没有同类。")
+
+        if verdict.get("decoys"):
+            st.markdown("**诱饵：看起来像、实际不同构（AI）**")
+            for item in verdict["decoys"]:
+                name = labels.get(item.get("case_key") or "", item.get("case_key") or "未命名")
+                st.markdown(
+                    f"- **{name}**：看起来像是因为 {item['looks_like']}；"
+                    f"但它不是同构，因为 {item['why_not']}"
+                )
+
+        if verdict.get("outside_library"):
+            st.markdown("**库外联想（AI，未经坐标校验）**")
+            for item in verdict["outside_library"]:
+                period = f"（{item['period']}）" if item.get("period") else ""
+                st.markdown(f"- **{item['event']}**{period}：{item.get('why') or '（未说明理由）'}")
+                if item["missing_fields"]:
+                    st.caption(f"要入库还缺：{'、'.join(item['missing_fields'])}")
+                else:
+                    st.caption("未说明缺哪些字段 ⇒ 这个联想目前不可用。")
+
+        # 越界与丢弃必须显形：静默过滤会让人以为模型很守规矩
+        if verdict.get("numeric_claims"):
+            st.warning(
+                "AI 输出里出现了数字（" + "、".join(verdict["numeric_claims"][:6]) + "）。"
+                "本工具的数字一律由代码给出，这些数字未经复算，不应引用。"
+            )
+        if verdict.get("duplicates"):
+            st.info(
+                "以下「库外联想」其实是库内案例（只是没进候选），已剔出："
+                + "、".join(verdict["duplicates"])
+            )
+        if verdict.get("dropped"):
+            st.warning(
+                "以下条目被丢弃（引用了不存在的案例，或缺 why/limits）："
+                + "、".join(verdict["dropped"])
+            )
+
+        stamp = scene.card_key or "scene"
+        st.download_button(
+            "⬇ 导出本次检索（Markdown）",
+            ai_analogue.render_markdown(scene, cands, verdict, provider=stored.get("provider", "")),
+            file_name=f"analogue_{stamp}.md",
+            mime="text/markdown",
+            width="stretch",
+        )
+        if stored.get("provider"):
+            st.caption(f"论证模型：{stored['provider']}。坐标与距离由代码计算，未经模型改写。")
 
 
 def _render_comparison(outcomes: list[Outcome] | None) -> None:

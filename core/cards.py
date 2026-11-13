@@ -908,6 +908,11 @@ def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
             edge["buffer"] = relation.buffer
         if relation.rent:
             edge["rent"] = relation.rent
+        # 语义随边一起走：同构检索要数「真正的承接边」（relief / reroute），
+        # 而 compile_graph 原先把这个字段丢了——沙盘算出来的补偿供给与卡库
+        # 用的不是同一个口径。空串照写：空串在检索里等价于 relief，
+        # 「字段不存在」才是"这一维算不出来"，两者不能混。
+        edge["semantics"] = relation.semantics or ""
         edges.append(edge)
     result: dict[str, Any] = {"nodes": nodes, "edges": edges, "derivations": derivations}
     if card.epicenter_rent:
@@ -934,6 +939,10 @@ def as_sandbox_data(card: Card, profile: Profile | None = None) -> dict[str, Any
     data["provenance"] = {
         "source": "事件卡片",
         "card": card.key,
+        # 冲击类型随数据走：同构检索要按类型设硬门槛，而 compile_graph 之后
+        # price_shock / regulatory_cost 这两个"能推导出类型"的字段已经不在 data 里了。
+        # 让界面回头去读卡片文件，等于把「类型从哪来」拆成两条路径。
+        "impact_kind": card.impact_kind,
         "version": card.version,
         "status": card.status,
         "reviewer": card.reviewer,

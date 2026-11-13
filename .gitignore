@@ -13,3 +13,6 @@ _cards_*/
 
 # 地图导出产物：可一键重建（python run_maps.py）
 reports/maps/
+
+# AI 同构导出的单次样例：内容随模型变化，不入库
+reports/analogue_*.md

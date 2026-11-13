@@ -2255,6 +2255,157 @@ def test_geomap_selfcontained_and_complete() -> None:
             assert missing in rendered, f"{key}：未定位节点 {missing} 没有披露"
 
 
+def test_scene_fingerprint_matches_card_fingerprint() -> None:
+    """同一张卡，走「卡片指纹」和「运行时沙盘」必须得到同一组五维。
+
+    这是本次改动里**最重要的一条**：两条路径算法同源，但输入不同——
+    一个数 ``card.relations``，一个数 ``data["edges"]``。只要 ``compile_graph``
+    少搬一个字段（曾经就没搬 ``semantics``），两边就会在不报错的情况下
+    用两套口径算同一个名字，而面板上并排显示时会显得完全正常。
+
+    实测这条断言一次也没漂，但它漂的那天才真正需要它。
+    """
+    from core import ai_analogue, analogue
+
+    cards, _ = card_store.load_cards()
+    pool = analogue.fingerprints(include_scenario=True)
+    by_key = {fp.key: fp for fp in pool}
+    for card in cards:
+        fp = by_key[card.key]
+        data = card_store.as_sandbox_data(card, card.profile)
+        scene = ai_analogue.scene_profile(
+            data,
+            card.profile,
+            shock=card.epicenter,
+            steps=card.steps,
+            seed=7,
+            step_days=card.step_days,
+        )
+        for name in ai_analogue.FEATURES:
+            delta = abs(scene.values[name] - fp.values[name])
+            assert delta < 1e-3, f"{card.key} 的 {name} 两条路径相差 {delta:.4f}"
+        assert scene.shock_type == card.impact_kind, card.key
+        assert scene.shock_source == "card", card.key
+        assert not scene.missing, f"{card.key} 不该有缺维：{scene.missing}"
+
+
+def test_ai_analogue_declares_shock_source() -> None:
+    """类型来源必须能区分「卡片声明」与「推断」。
+
+    自由沙盘（LLM 现造 / GDELT 抓的图）没有卡片，类型只能从通道占比推。
+    推断可能是错的，而候选是按类型过滤的——**错一个类型，整张候选表就跑偏**。
+    所以来源必须是一个字段，不是一句注释：界面据此决定要不要警告。
+    """
+    from core import ai_analogue, analogue
+
+    cards, _ = card_store.load_cards()
+    card = next(item for item in cards if item.key == "2023_red_sea_shipping")
+    data = card_store.as_sandbox_data(card, card.profile)
+    kwargs = dict(shock=card.epicenter, steps=card.steps, seed=7, step_days=card.step_days)
+
+    declared = ai_analogue.scene_profile(data, card.profile, **kwargs)
+    assert declared.shock_source == "card"
+    assert declared.shock_type == card.impact_kind
+
+    stripped = copy.deepcopy(data)
+    stripped["provenance"].pop("impact_kind", None)
+    inferred = ai_analogue.scene_profile(stripped, card.profile, **kwargs)
+    assert inferred.shock_source == "inferred", "没有卡片声明时必须标成推断"
+    # 推断结论可以和卡片一致——但一致不等于同源，来源字段是分开的
+    assert inferred.shock_type in {"price", "physical", "access", "regulatory_cost", "mixed"}
+    for source in ("card", "inferred"):
+        assert source in ai_analogue.SHOCK_SOURCE_TEXT
+
+    # 留一：卡片不能当自己的同构候选。不排除的话，距离恒为 0，
+    # 每次检索的第一名都是「它自己」——一个看起来完美、实际毫无信息的结果。
+    pool = analogue.fingerprints(include_scenario=True)
+    spans = analogue.feature_ranges([fp for fp in pool if fp.key in analogue.PHENOMENON])
+    found = ai_analogue.candidates(declared, pool, spans, k=5)
+    assert found, "红海在同类型里应当有候选"
+    assert all(item.key != card.key for item in found), "自己是自己的同构"
+
+
+def test_ai_analogue_skips_missing_dims() -> None:
+    """缺维不能按 0 参与比对。
+
+    补偿供给要 ``edge["semantics"]``，而 GDELT / LLM 生成的图没有这个字段。
+    若把「没标」当成空串再按 relief 计，任何沙盘都会凭空多出一条「无承接」
+    的同构项，距离被系统性压低——**看起来更像历史，实际上只是缺数据**。
+    """
+    from core import ai_analogue, analogue
+
+    cards, _ = card_store.load_cards()
+    card = next(item for item in cards if item.key == "2023_red_sea_shipping")
+    data = card_store.as_sandbox_data(card, card.profile)
+    pool = analogue.fingerprints(include_scenario=True)
+    spans = analogue.feature_ranges([fp for fp in pool if fp.key in analogue.PHENOMENON])
+    kwargs = dict(shock=card.epicenter, steps=card.steps, seed=7, step_days=card.step_days)
+
+    full = ai_analogue.scene_profile(data, card.profile, **kwargs)
+    assert "substitute_rate" not in full.missing
+
+    stripped = copy.deepcopy(data)
+    for edge in stripped["edges"]:
+        edge.pop("semantics", None)
+    gap = ai_analogue.scene_profile(stripped, card.profile, **kwargs)
+    assert "substitute_rate" in gap.missing, "缺 semantics 必须标成缺维"
+
+    # 缺维不能出现在「差异项」里：否则等于拿一个没观测的值去比
+    other = next(fp for fp in pool if fp.key == "2021_chip_shortage")
+    same_items, diff_items = ai_analogue._compare(gap, other, spans)
+    assert not any("补偿供给" in text for text in diff_items), diff_items
+    assert not any("承接" in text for text in same_items), same_items
+
+
+def test_ai_verdict_guards() -> None:
+    """模型输出的四道闸：白名单、必填、库内重复、越界数字。
+
+    四条都**不静默**：丢弃与越界都要进返回值，界面再显示出来。
+    静默过滤会让结果看起来干净，而干净的原因只是没人看见被删了什么。
+    """
+    from core import ai_analogue, analogue
+
+    library = [
+        analogue.Fingerprint(
+            key="2011_thai_flood",
+            label="2011 泰国水灾",
+            shock_type="physical",
+            values={name: 0.0 for name in ai_analogue.FEATURES},
+        )
+    ]
+    payload = {
+        "mechanism": "价格通道为主，成本上升约 12%",
+        "matches": [
+            {"case_key": "2019_japan_korea_materials", "why": "都断供", "limits": "对方有替代源"},
+            {"case_key": "编造出来的案例", "why": "x", "limits": "y"},
+            {"case_key": "2011_tohoku_earthquake", "why": "只有 why", "limits": ""},
+        ],
+        "outside_library": [
+            {"event": "2011 泰国洪灾汽车供应链中断", "period": "2011", "why": "x", "missing_fields": ["a"]},
+            {"event": "1956 苏伊士运河危机", "period": "1956", "why": "运河断航", "missing_fields": ["航程天数"]},
+        ],
+        "decoys": [
+            {"case_key": "1979_second_oil_crisis", "looks_like": "都像能源危机", "why_not": "机制不同"}
+        ],
+    }
+    verdict = ai_analogue.parse_verdict(
+        json.dumps(payload, ensure_ascii=False),
+        ["2019_japan_korea_materials"],
+        library=library,
+    )
+    assert [m["case_key"] for m in verdict["matches"]] == ["2019_japan_korea_materials"]
+    assert any("编造出来的案例" in item for item in verdict["dropped"]), verdict["dropped"]
+    assert any("2011_tohoku_earthquake" in item for item in verdict["dropped"]), "缺 limits 必须丢弃"
+    assert verdict["duplicates"], "库内案例被当成库外推荐时必须点出来"
+    assert [item["event"] for item in verdict["outside_library"]] == ["1956 苏伊士运河危机"]
+    assert verdict["numeric_claims"], "模型写了百分比必须被记下来"
+    assert len(verdict["decoys"]) == 1
+
+    # 刻意**不做**一致率验收：AI 被要求不重排，Top-1 恒等于代码的第一名，
+    # 一致率恒为 1.0。一个常数指标只会让人误以为验收过了。理由写在
+    # ai_analogue.py 第四节末尾，可以证伪的是上面四道闸。
+
+
 def main() -> None:
     for test in (
         test_schemas,
@@ -2310,6 +2461,10 @@ def main() -> None:
         test_conflict_channel,
         test_net_exporter,
         test_manual_kb,
+        test_scene_fingerprint_matches_card_fingerprint,
+        test_ai_analogue_declares_shock_source,
+        test_ai_analogue_skips_missing_dims,
+        test_ai_verdict_guards,
     ):
         test()
         print(f"[ok] {test.__name__}")
