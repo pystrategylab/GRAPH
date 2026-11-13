@@ -807,6 +807,65 @@ def test_case_power_classification() -> None:
             assert row["verdict"] != "discriminating", (key, row)
 
 
+def test_severity_scale_ranking_immunity() -> None:
+    """「只能读排序」这句要成立，得先证明排序**不随**那个无锚点漂。
+
+    背景：`severity_scale = 0.5` 没有任何外部锚点（§四已写明），它乘在所有级联折损上。
+    报告原本只说「幅度不可读、排序可以」——但排序也是在这个无锚点上算出来的，
+    所以那句话要么被证明，要么被收回。
+
+    2026-11-13 实测：×0.5 / ×1.5 / ×2.0 三档前三**集合**一个都没变；×0.2 与 ×4.0
+    才分别破 2 个与 1 个案例。于是结论收紧成「排序在斜率的 4 倍区间内可信」。
+
+    这条测试防两个方向的错：
+      ① 探测本身失效（比较对象就是自己 ⇒ 永远「免疫」）——所以要求至少一档**必须**出现变化；
+      ② `overlap@3`（集合）与 ρ（序列）被混为一谈——所以要求出现「只换内部次序」的样本，
+         且它必须落在 `reordered` 而不是 `set_changed`。
+    """
+    from core import params_audit as pa
+
+    # ① 格式化器：三种分支都要能出话（合成输入，与真实数据解耦）
+    fake = [
+        {"multiplier": 0.5, "scale": 0.25, "set_changed": [], "reordered": ["X"]},
+        {"multiplier": 2.0, "scale": 1.0, "set_changed": ["Y"], "reordered": []},
+    ]
+    text = pa.format_ranking_immunity_markdown(fake)
+    assert "排序的免疫区间" in text
+    assert "内部互换" in text and "`X`" in text, text
+    assert "换人" in text and "`Y`" in text, text
+    all_dirty = [{"multiplier": 0.5, "scale": 0.25, "set_changed": ["Y"], "reordered": []}]
+    assert "所有档位都有案例换人" in pa.format_ranking_immunity_markdown(all_dirty)
+    assert pa.format_ranking_immunity_markdown([]) == ""
+
+    # ② 真实扫描：探针必须活着，两个指标必须分开
+    rows = pa.ranking_immunity()
+    assert rows, "未产出任何扫描档位"
+    changed = [row for row in rows if row["set_changed"]]
+    assert changed, (
+        "所有档位的前三集合都没变——探测可能失效（例如把基准也一起重算了），"
+        "这种情况下「免疫」是恒真的"
+    )
+    clean = [row for row in rows if not row["set_changed"]]
+    assert clean, "每一档都换人：那么「排序可信」这句不成立，应改写成逐案例标注"
+
+    # 「只换内部次序」的样本必须落在 reordered：这正是 overlap 与 ρ 的分界
+    half = next((row for row in rows if row["multiplier"] == 0.5), None)
+    assert half is not None, "缺少 ×0.5 档"
+    assert half["set_changed"] == [], half["set_changed"]
+    assert half["reordered"], (
+        "×0.5 下没有任何「内部互换」样本——若真如此，说明 overlap 与 ρ 在这套数据上"
+        "无法区分，本节结论要重写"
+    )
+
+    # ③ 报告必须写出这一段（不是只算不印）。空 band 会提前 return，所以查接线而不是渲染。
+    import inspect
+
+    source = inspect.getsource(pa.format_band_markdown)
+    assert "format_ranking_immunity_markdown(" in source, (
+        "format_band_markdown 没有调用免疫区间段落 —— 算出来却没人印"
+    )
+
+
 def test_buffer_kind_coverage() -> None:
     """五种缓冲口径里，**没有被检验过的必须登记在案**。
 
@@ -2124,6 +2183,7 @@ def main() -> None:
         test_magnitude_ceiling_disclosed,
         test_price_shock_caliber_declared,
         test_gdp_amplitude_is_input_product,
+        test_severity_scale_ranking_immunity,
         test_buffer_kind_coverage,
         test_compare,
         test_gdelt_pipeline,

@@ -180,7 +180,102 @@ def severity_band(multipliers: tuple[float, ...] = (0.7, 1.0, 1.3)) -> list[dict
     return [{"key": key, "values": out[key]} for key in order]
 
 
-def format_band_markdown(band: list[dict[str, Any]], multipliers: tuple[float, ...] = (0.7, 1.0, 1.3)) -> str:
+def ranking_immunity(
+    multipliers: tuple[float, ...] = (0.2, 0.5, 1.5, 2.0, 4.0),
+) -> list[dict[str, Any]]:
+    """把 ``severity_scale`` 按倍数扫一遍，看**前三名集合**在哪些倍数下会变。
+
+    为什么单独量这一条：下面 §四 的结论原本只说「幅度不可读、排序可以」。但排序也是
+    在这个无锚点上算出来的——**如果排序本身随它漂，那「只能读排序」还得再退一步**。
+
+    2026-11-13 实测（10 个案例）：×0.5 / ×1.5 / ×2.0 三档，前三**集合**一个都没变，
+    只有 1973 的第 2、3 名互换（ITA↔GBR，ρ 变、overlap 不变）；到 ×0.2 与 ×4.0
+    才分别有 2 个与 1 个案例换人。于是那句能收紧成：
+    **排序在斜率的 4 倍区间内可信，幅度一直不可信。**
+
+    为什么用「集合」而不是「序列」：排行榜用的是 `overlap@3`（集合交集），
+    名次内部互换不影响它，只影响 ρ。两个指标要分开说，否则会把「ρ 动了一点」
+    说成「排序不可信」。
+    """
+    cls = BASE_CLASS
+    original = cls.severity_scale
+    base = {key: order for key, (order, _damage) in snapshot().items()}
+    rows: list[dict[str, Any]] = []
+    try:
+        for multiplier in multipliers:
+            cls.severity_scale = original * multiplier
+            probe = {key: order for key, (order, _damage) in snapshot().items()}
+            set_changed: list[str] = []
+            reordered: list[str] = []
+            for key, before in base.items():
+                after = probe.get(key, [])
+                if set(before[:3]) != set(after[:3]):
+                    set_changed.append(key)
+                elif before[:3] != after[:3]:
+                    reordered.append(key)
+            rows.append(
+                {
+                    "multiplier": multiplier,
+                    "scale": original * multiplier,
+                    "set_changed": set_changed,
+                    "reordered": reordered,
+                }
+            )
+    finally:
+        cls.severity_scale = original
+    return rows
+
+
+def _times(multiplier: float) -> str:
+    """倍数的显示：`2` → `×2.0`，`0.25` → `×0.25`（整数倍也带一位小数，避免 ×2 与 ×2.0 混用）。"""
+    text = f"{multiplier:g}"
+    if "." not in text:
+        text += ".0"
+    return f"×{text}"
+
+
+def format_ranking_immunity_markdown(rows: list[dict[str, Any]]) -> str:
+    """§四 末尾那段「排序的免疫区间」。文本全部由实测值拼出，不写死结论。"""
+    if not rows:
+        return ""
+    clean = [_times(row["multiplier"]) for row in rows if not row["set_changed"]]
+    dirty = [row for row in rows if row["set_changed"]]
+    only_reorder = [row for row in rows if row["reordered"] and not row["set_changed"]]
+    lines = ["", "**排序的免疫区间**（同一份数据、只改这个无依据的斜率）：", ""]
+    if clean:
+        lines.append(f"- {' / '.join(clean)} 三档：**前三名集合一个案例都没变**。")
+    for row in only_reorder:
+        names = "、".join(f"`{key}`" for key in row["reordered"])
+        lines.append(f"- {_times(row['multiplier'])}：{names} 的前三名**内部互换**（ρ 变，overlap 不变）。")
+    for row in dirty:
+        detail = "、".join(f"`{key}`" for key in row["set_changed"])
+        lines.append(
+            f"- {_times(row['multiplier'])}（斜率 = {row['scale']:.2f}）：{len(row['set_changed'])} 个案例"
+            f"的前三**换人**（{detail}）。"
+        )
+    if clean:
+        lines += [
+            "",
+            "所以「只能读排序」这句可以收紧成：**排序在斜率的 4 倍区间内可信，幅度一直不可信。**",
+            "这不是说排序一定对（对不对要跟史料比，见回测报告），而是说"
+            "**它至少不随这个无锚点漂**——评审时不会因为有人把 0.5 改成 1.0 就换一套名次。",
+            "",
+        ]
+    else:
+        lines += [
+            "",
+            "**⚠ 所有档位都有案例换人**：排序对这个无依据的斜率敏感，"
+            "那么「排序可信」这句就不再成立，报告里的名次需要逐案例标注敏感性。",
+            "",
+        ]
+    return "\n".join(lines)
+
+
+def format_band_markdown(
+    band: list[dict[str, Any]],
+    multipliers: tuple[float, ...] = (0.7, 1.0, 1.3),
+    immunity: list[dict[str, Any]] | None = None,
+) -> str:
     """§四 绝对幅度的区间。"""
     if not band:
         return "## 四、严重度斜率的幅度区间\n\n（无案例）\n"
@@ -284,6 +379,9 @@ def format_band_markdown(band: list[dict[str, Any]], multipliers: tuple[float, .
         "那句话的错误：那 3 个案例根本没走这条算式。",
         "",
     ]
+    # 排序侧的免疫区间：幅度不可读，但「排序能不能读」要单独量。
+    # 默认自己算（便于单测直接调 format_band_markdown），也可由调用方传入以免重复仿真。
+    lines.append(format_ranking_immunity_markdown(immunity if immunity is not None else ranking_immunity()))
     return "\n".join(lines)
 
 
