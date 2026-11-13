@@ -62,6 +62,9 @@ class Case:
     #: `ranked` 是按什么排的（「1980 年 CPI + 衰退深度」这类）。模型排的是分配层
     #: 实力折损，史料常按通胀/失业这类结果口径——机制不同时会给出相反次序。
     ranking_caliber: str = ""
+    #: 卡片自认排序口径与模型输出**相反**（见 `GroundTruth.ranking_comparable`）。
+    #: 为 False 时配对检验跳过该案例——它必然判模型输，那一票不含模型质量信息。
+    ranking_comparable: bool = True
     #: 没有幅度锚点的原因（有值时表示该案例只判方向）
     magnitude_gap: str = ""
     #: 冲击类型：price / physical / access / mixed（只有 price 型报幅度）
@@ -316,6 +319,7 @@ def card_to_case(card: card_store.Card) -> Case:
         inferred_ranked=truth.inferred if truth else (),
         basis=truth.basis if truth else "",
         ranking_caliber=truth.ranking_caliber if truth else "",
+        ranking_comparable=truth.ranking_comparable if truth else True,
         notes=card.notes,
         sources=card.sources,
         truth_magnitude=dict(truth.magnitude) if truth else {},

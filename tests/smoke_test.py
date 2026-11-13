@@ -933,6 +933,60 @@ def test_model_board_requires_significance() -> None:
     assert "平局不进分母" in md
 
 
+def test_caliber_conflict_excluded_from_vote() -> None:
+    """卡自认「排序口径与模型输出相反」时，该案例有区分力也**不许投票**。
+
+    背景（2026-11-13）：1979 卡的 `ranking_caliber` 原文写着「按贸易条件日本第二重、
+    按 CPI + 失业日本最轻，日本在两套口径里一头一尾」。模型算的是贸易条件，
+    真值排的是 CPI + 失业，所以模型在这个案例上**必然输**——那不是模型较差，
+    是两把尺子在量不同的东西。可这张卡在 `overlap@3` 上还有区分力（ρ 极差 0.86），
+    于是照常投了一票负，把「经济 vs 基线」从 4:0 拖成 4:0:1。
+
+    合成输入钉机制：6 个案例全部有区分力，A 赢 5 个、输 1 个，而那 1 个正是
+    `ranking_comparable=False`。断言投票口径只数 5 票且 0 负，全案例口径仍是 5:1。
+    """
+    tp = test_power
+    wide = {"E": 30.0, "A": 40.0, "B": 20.0, "C": 12.0, "D": 6.0}
+    plan = ["win"] * 5 + ["loss"]
+    keys = [f"c{i}" for i in range(len(plan))]
+    cases = tuple(
+        types.SimpleNamespace(
+            key=k, label=k, epicenter="E",
+            # 只有最后一个自认口径冲突
+            ranking_comparable=(index < 5),
+            ranking_caliber="贸易条件" if index < 5 else "CPI + 失业（与贸易条件不是同一个量）",
+        )
+        for index, k in enumerate(keys)
+    )
+
+    scores = []
+    for key, kind in zip(keys, plan):
+        a, b = (1.0, 0.33) if kind == "win" else (0.33, 1.0)
+        scores.append(types.SimpleNamespace(
+            case_key=key, model_key="economic", model_label="经济", overlap=a,
+            model_rank=("A", "B", "C"), mean_damage=dict(wide), spearman=0.9))
+        scores.append(types.SimpleNamespace(
+            case_key=key, model_key="fixed", model_label="基线", overlap=b,
+            model_rank=("A", "B", "D"), mean_damage=dict(wide), spearman=0.5))
+    report = types.SimpleNamespace(cases=cases, scores=tuple(scores), seeds=(1,))
+
+    summary = tp.summarise(report)
+    assert len(summary["effective"]) == 6, summary["effective"]
+    assert summary["excluded_cases"] == ["c5"], summary["excluded_cases"]
+    assert summary["votable"] == sorted(keys[:5]), summary["votable"]
+
+    row = next(item for item in summary["board"] if item["model_key"] == "economic")
+    assert row["duel_vs_baseline"]["wins"] == 5, row["duel_vs_baseline"]
+    assert row["duel_vs_baseline"]["losses"] == 0, row["duel_vs_baseline"]
+    # 全案例口径必须仍然是 5 胜 1 负（披露用，不参与判定）
+    assert row["duel_vs_baseline_all"]["losses"] == 1, row["duel_vs_baseline_all"]
+
+    # 报告里必须点名被剔除的案例，否则读者看不出分母少了一个
+    md = tp.format_markdown(report)
+    assert "不可比" in md
+    assert "`c5`" in md
+
+
 def test_duel_excludes_non_discriminating_cases() -> None:
     """配对检验的分母只能装「有区分力」的案例。
 
@@ -990,7 +1044,7 @@ def test_duel_excludes_non_discriminating_cases() -> None:
 
     # 文案里必须出现两个口径，不能只报好看的那个
     md = tp.format_markdown(report)
-    assert "只统计有区分力的" in md
+    assert "能投票" in md
     assert "全案例" in md
 
 
@@ -2845,6 +2899,7 @@ def main() -> None:
         test_price_shock_share_caliber_declared,
         test_aggregation_is_order_independent,
         test_duel_excludes_non_discriminating_cases,
+        test_caliber_conflict_excluded_from_vote,
     ):
         test()
         print(f"[ok] {test.__name__}")

@@ -201,6 +201,16 @@ class GroundTruth:
     #: 日元升值把通胀压住了，而模型没有这个适应通道）。不写清楚，读者会把「排序对不上」
     #: 直接读成「模型变差」。
     ranking_caliber: str = ""
+    #: 本卡的**排序**口径与模型输出是否可比（默认 True = 可比）。
+    #:
+    #: 什么时候该写 False：卡片自己就能证明两套口径会给出**相反次序**。1979 卡就是这么
+    #: 写的——按贸易条件损失日本第二重，按 CPI + 衰退日本最轻，「日本在两套口径里一头一尾」。
+    #: 模型算的是前者，真值排的是后者，于是模型**必输**，而这一票负不含任何模型质量信息。
+    #:
+    #: 为什么不用「口径文字不同」当判据：1973、2022 的 `ranking_caliber` 也不是模型的量
+    #: （产出与通胀 / 产出与成本），但实测 ρ 分别 0.96、0.83，实践上同向。按文字差异排除
+    #: 会把这两个有效案例也误杀。所以这个字段表达的是**卡片自认的冲突**，不是文字差异。
+    ranking_comparable: bool = True
 
 
 @dataclass(frozen=True)
@@ -388,6 +398,8 @@ class Card:
                 payload["ground_truth"]["inferred"] = list(self.ground_truth.inferred)
             if self.ground_truth.ranking_caliber:
                 payload["ground_truth"]["ranking_caliber"] = self.ground_truth.ranking_caliber
+            if not self.ground_truth.ranking_comparable:
+                payload["ground_truth"]["ranking_comparable"] = False
             if self.ground_truth.magnitude:
                 payload["ground_truth"]["magnitude_kind"] = self.ground_truth.magnitude_kind
             if self.ground_truth.magnitude_caliber:
@@ -790,6 +802,7 @@ def _card_from_payload(
             evidence=tuple(str(item) for item in truth_payload.get("evidence") or ()),
             inferred=tuple(str(item) for item in truth_payload.get("inferred") or ()),
             ranking_caliber=str(truth_payload.get("ranking_caliber") or ""),
+            ranking_comparable=bool(truth_payload.get("ranking_comparable", True)),
             magnitude={
                 str(node): float(value)
                 for node, value in (truth_payload.get("magnitude") or {}).items()

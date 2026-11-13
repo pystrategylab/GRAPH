@@ -270,6 +270,12 @@ def case_power(report) -> list[dict[str, Any]]:
             verdict_fine = verdict
 
         reach = substitution_reach(case_objs[key])
+        # 排序口径可比性：这是**卡片自认的冲突**，不是文字差异（详见 Case.ranking_comparable）。
+        # 与「区分力」正交：一个案例可以极有区分力，但真值用的是另一把尺子——
+        # 那样模型必输，而这一票负不含模型质量信息。
+        case_obj = case_objs[key]
+        comparable = bool(getattr(case_obj, "ranking_comparable", True))
+        caliber = getattr(case_obj, "ranking_caliber", "") or ""
         rows.append(
             {
                 "key": key,
@@ -283,6 +289,13 @@ def case_power(report) -> list[dict[str, Any]]:
                 "sub_reach": reach["into_truth"],
                 "sub_total": reach["substitutes"],
                 "sub_potential": reach["potential"],
+                # 卡片自认「排序口径与模型输出相反」⇒ 不参与配对检验
+                "comparable": comparable,
+                # declared = 写了口径但没自认冲突（可比，但读者该知道它不是模型的量）
+                # undeclared = 连口径都没写（无从判断）
+                "caliber_state": (
+                    "excluded" if not comparable else ("declared" if caliber else "undeclared")
+                ),
                 # 参考模型对真值的得分。**与「区分力」是两件事**：一个案例可以完全
                 # 分不出模型（所有人都一样）而所有模型都答对了，也可以区分力极强而
                 # 所有人都答错。`flat` 只否定前者，不对后者表态。
@@ -309,15 +322,25 @@ def summarise(report) -> dict[str, Any]:
     rows = case_power(report)
     effective = {row["key"] for row in rows if row["verdict"] == "discriminating"}
     effective_fine = {row["key"] for row in rows if row["verdict_fine"] == "discriminating"}
+    # ---- 投票资格 = 有区分力 **且** 排序口径可比（2026-11-13 新增）----
+    # 有区分力只保证「模型之间答案不同」，不保证「真值和模型在算同一个量」。
+    # 1979 卡自己写着「按贸易条件日本第二重、按 CPI+失业日本最轻，两套口径一头一尾」，
+    # 模型算前者、真值排后者 ⇒ 模型必输。那一票负是口径的产物，不是模型较差。
+    comparable = {row["key"] for row in rows if row["comparable"]}
+    excluded = sorted(effective - comparable)
+    votable = sorted(effective & comparable)
 
     full: dict[str, list[float]] = {}
     trimmed: dict[str, list[float]] = {}
+    trimmed_effective: dict[str, list[float]] = {}
     trimmed_fine: dict[str, list[float]] = {}
     for score in report.scores:
         full.setdefault(score.model_key, []).append(score.overlap)
         if score.case_key in effective:
+            trimmed_effective.setdefault(score.model_key, []).append(score.overlap)
+        if score.case_key in effective and score.case_key in comparable:
             trimmed.setdefault(score.model_key, []).append(score.overlap)
-        if score.case_key in effective_fine:
+        if score.case_key in effective_fine and score.case_key in comparable:
             trimmed_fine.setdefault(score.model_key, []).append(score.overlap)
 
     def mean(values: list[float]) -> float | None:
@@ -330,9 +353,11 @@ def summarise(report) -> dict[str, Any]:
             "label": labels.get(key, key),
             "full": mean(values),
             "trimmed": mean(trimmed.get(key, [])),
+            "trimmed_effective": mean(trimmed_effective.get(key, [])),
             "trimmed_fine": mean(trimmed_fine.get(key, [])),
             "n_full": len(values),
             "n_trimmed": len(trimmed.get(key, [])),
+            "n_effective": len(trimmed_effective.get(key, [])),
             "n_fine": len(trimmed_fine.get(key, [])),
         }
         for key, values in full.items()
@@ -360,7 +385,11 @@ def summarise(report) -> dict[str, Any]:
     # 多出来的 3 个胜场里，2 个来自「所有模型同答案」（consensus/blocked）、
     # 1 个来自「损害极差 4.1pp」（flat）——那不是模型赢了，是舍入噪声抽到了这边。
     # 这和「把平局算成半票」是同一类错误，只是更隐蔽：平局至少还承认没表态。
-    effective_keys = sorted(effective)
+    #
+    # **再修一层（同日）：投票资格还要过「排序口径可比」。** 有效案例里如果有卡片
+    # 自认「真值口径与模型口径会给出相反次序」，那它必输，这一票负是口径产物。
+    # 于是 `effective` → `votable = effective ∩ comparable`，被剔除的案例单独列出来。
+    effective_keys = votable
     tier = 0
     for index, row in enumerate(board):
         if index:
@@ -430,6 +459,11 @@ def summarise(report) -> dict[str, Any]:
         "cases": len(rows),
         "effective": sorted(effective),
         "effective_fine": sorted(effective_fine),
+        # 真正能投票的案例：有区分力 **且** 排序口径可比
+        "votable": votable,
+        # 有区分力却因口径冲突被剔除的案例（1979 一个负票的来源）
+        "excluded_cases": excluded,
+        "caliber_undeclared": sorted(row["key"] for row in rows if row["caliber_state"] == "undeclared"),
         "board": board,
         "lead": lead,
         "lead_is_tied": len(lead) > 1,
@@ -505,20 +539,44 @@ def format_markdown(report) -> str:
         "- **同分且不过线**：所有模型同分且都判不过——这一类最要紧，它说明**换传导模型救不了"
         "这个案例**，问题在卡片，不在机制。",
         "",
-        "| 案例 | 模型数 | overlap 极差 | ρ 极差 | 共识度 | 共识得分 | 方向命中 | 损害极差 | 有效节点 | 判读 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 案例 | 模型数 | overlap 极差 | ρ 极差 | 共识度 | 共识得分 | 方向命中 | 损害极差 | 有效节点 | 排序口径 | 判读 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         rho = "—" if row["spread_rho"] is None else f"{row['spread_rho']:.2f}"
         label = VERDICT_TEXT[row["verdict"]]
         if row["flip"]:
             label += f" → 细口径：{VERDICT_TEXT[row['verdict_fine']]}"
+        caliber_txt = {
+            "excluded": "**不可比**",
+            "declared": "已声明（非模型量）",
+            "undeclared": "未声明",
+        }[row["caliber_state"]]
         lines.append(
             f"| {row['label']} | {row['models']} | {row['spread']:.2f} | {rho} | {row['consensus']:.0%} | "
             f"{row['modal_overlap']:.2f} | {row['truth_overlap']:.2f} | {row['gap']:.1f}pp | "
-            f"{row['active']} | {label} |"
+            f"{row['active']} | {caliber_txt} | {label} |"
         )
     lines.append("")
+    if summary["excluded_cases"]:
+        lines.append(
+            "**「排序口径」这一列不是装饰。** "
+            + "、".join(f"`{key}`" for key in summary["excluded_cases"])
+            + " 的卡片自己写着：真值按 CPI + 衰退与失业排，模型算的是贸易条件损失，"
+            "**「日本在两套口径里一头一尾」**。所以模型在这个案例上必输——"
+            "那一票负是口径的产物，不含模型质量信息。这些案例**有区分力但不投票**："
+            "已被从配对检验的分母里剔除。"
+        )
+        lines.append("")
+    if summary["caliber_undeclared"]:
+        lines.append(
+            "另有 "
+            f"{len(summary['caliber_undeclared'])} 个案例没写 `ranking_caliber`（"
+            + "、".join(f"`{key}`" for key in summary["caliber_undeclared"])
+            + "）。**「没声明」不等于「可比」**，只等于「暂时无从判断」——"
+            "它们仍参与投票，但读者要知道这一层的未知量。"
+        )
+        lines.append("")
     if summary["sub_cases"]:
         dead = summary["sub_dead"]
         alive = summary["sub_alive"]
@@ -561,7 +619,7 @@ def format_markdown(report) -> str:
         f"**{summary['cases']} 个案例里，有区分力的只有 {len(summary['effective'])} 个**"
         f"（有区分 {counts.get('discriminating', 0)}、全体都对 {counts.get('ceiling', 0)}、"
         f"无区分 {counts.get('consensus', 0)}、同分且不过线 {counts.get('blocked', 0)}、"
-        f"无信息 {counts.get('flat', 0)}）。"
+        f"无信息 {counts.get('flat', 0)}）；**其中排序口径可比的只有 {len(summary['votable'])} 个**。"
     )
     lines.append("")
     lines.append(
@@ -605,16 +663,17 @@ def format_markdown(report) -> str:
         "不管连续指标怎么显示。**离散和连续两个口径必须一起看，任一单独用都会给出反向结论。**"
     )
     lines.append("")
-    lines.append("只看有区分力的案例，均值变成：")
+    lines.append("只看**能投票**的案例（有区分力 **且** 排序口径可比），均值变成：")
     lines.append("")
-    lines.append("| 档位 | 传导模型 | 全案例均值 | 仅有效案例 | 案例数（全 → 有效） |")
-    lines.append("| --- | --- | --- | --- | --- |")
+    lines.append("| 档位 | 传导模型 | 全案例均值 | 仅可投票案例 | 案例数（全 → 投票） | 仅有效（含不可比） |")
+    lines.append("| --- | --- | --- | --- | --- | --- |")
     for row in summary["board"]:
         full = "—" if row["full"] is None else f"{row['full']:.2f}"
         trimmed = "—" if row["trimmed"] is None else f"{row['trimmed']:.2f}"
+        eff = "—" if row["trimmed_effective"] is None else f"{row['trimmed_effective']:.2f}"
         lines.append(
             f"| {row['tier'] + 1} | {row['label']} | {full} | {trimmed} | "
-            f"{row['n_full']} → {row['n_trimmed']} |"
+            f"{row['n_full']} → {row['n_trimmed']} | {eff} |"
         )
     lines.append("")
     lines.append("**档位相同 = 不许说谁更好。** 这一列不是排版，是判据：见下节。")
@@ -631,13 +690,22 @@ def format_markdown(report) -> str:
     lines.append("")
     lines.append("")
     lines.append(
-        f"**下列配对只统计有区分力的 {len(summary['effective'])} 个案例**"
-        f"（判读为「有区分」的那些）。无效案例也在投票时，"
-        "「经济 vs 基线」会从 4 胜 0 负（p=0.125）变成 7 胜 1 负（p=0.070）——"
+        f"**下列配对只统计 {len(summary['votable'])} 个能投票的案例**"
+        f"（有区分力 **且** 卡片没有自认排序口径冲突）。两层过滤都必要："
+        "无效案例投票时，「经济 vs 基线」会从 4 胜 0 负（p=0.125）变成 7 胜 1 负（p=0.070）——"
         "多出来的三个胜场里两个来自「所有模型同答案」、一个来自「损害极差 4.1pp」，"
-        "那不是模型赢了，是舍入噪声抽到了这一边。全案例口径只作对照。"
+        "那不是模型赢了，是舍入噪声抽到了这一边。口径不可比的案例投票时，"
+        "模型必输（真值用的是另一把尺子），那一票负同样不含模型质量信息。全案例口径只作对照。"
     )
     lines.append("")
+    if len(summary["votable"]) < summary["min_cases"]:
+        lines.append(
+            f"> **当前 {len(summary['votable'])} 个可投票案例 < 门槛 {summary['min_cases']} 个** ⇒ "
+            f"按符号检验 p = 2^(1−n)，**任何配对在数学上都不可能达到显著**，"
+            f"无论赢多少次。这不是「再补一点点」，而是分母本身不够——"
+            f"要说出「哪个机制更好」，必须先把可投票案例补到 {summary['min_cases']} 个以上。"
+        )
+        lines.append("")
     lines.append("| 比较（上一位 vs 下一位） | 胜 | 负 | 平 | 表态数 | 双边 p | 判定 | 全案例 |")
     lines.append("| --- | --- | --- | --- | --- | --- | --- |")
     label_of = {row["model_key"]: row["label"] for row in summary["board"]}
