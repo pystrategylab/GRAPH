@@ -1,0 +1,443 @@
+key: 2019_china_volume_procurement
+label: 2019 中国 4+7 带量采购（中标权即准入，份额在标内重排）
+profile: micro
+profiles:
+- micro
+epicenter: NHSA
+steps: 8
+step_days: 90
+time_window: 2019-03 — 2021-03（4+7 试点执行至扩围落地后一年）
+narrative: |
+  2018-12-06 国家医保局主导的「4+7」城市药品集中采购开标（北京、上海、天津、重庆 + 7 个计划
+  单列市），31 个通用名品种有 25 个拟中选，与试点城市 2017 年最低采购价相比**平均降幅 52%、
+  最高 96%**。规则是**最低价独家中标**，并且约定采购量——也就是「中标 = 拿到这块市场，
+  丢标 = 这块市场基本没了」。
+
+  所以这是一次**准入重定价**：不是所有企业同比例受损，而是市场被重新分配。
+  2019-09 扩围到全国时又重排了一次：信立泰在 4+7 已中标氯吡格雷（降 58%），扩围却丢标，
+  由此前市占很低的石药首标接走约 39% 的承诺采购量。
+  恩替卡韦降幅 96%（正大天晴 0.62 元/片），阿托伐他汀降幅逾 90%（嘉林），
+  氨氯地平被京新杀到 0.15 元/片。
+
+  结果分化极大：以单一品种为主、又丢了标的企业利润腰斩；中标多、有新品接力的企业当年反而增长。
+  但**中标也不等于好过**——以量换价的本质是把单价砍掉、把量锁住，份额是转移来了，利润率没回来。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-13 补核）
+updated_at: '2026-11-13'
+sources:
+- '2018-12-07 上海阳光招标采购网公示 4+7 城市药品集中采购拟中选结果：31 个试点通用名品种中
+  25 个拟中选（成功率 81%），与试点城市 2017 年同种药品最低采购价相比，拟中选价平均降幅 52%、
+  最高 96%；6 个品种流标（京新瑞舒伐他汀钙、石药欧意阿奇霉素与盐酸曲马多、重庆药友阿法骨化醇、
+  常州制药卡托普利、海南普利注射用阿奇霉素）。规则为最低价中标、独家中标、约定采购量'
+- '降幅与中标结构：正大天晴恩替卡韦分散片 0.62 元/片（降幅 90%–96%，各口径不一）；此前最低中标价
+  6.72 元/片；信立泰氯吡格雷（泰嘉）降幅 58%；嘉林药业阿托伐他汀降幅逾 90%；京新氨氯地平
+  0.15 元/片、厄贝沙坦被华海杀到 0.20 元/片；31 个品种中仅 2 个外资原研中标（BMS 福辛普利、
+  阿斯利康吉非替尼）；华海中标 6–7 个品种为并列最多'
+- '2019 年报（A 股，归母净利润同比）：信立泰 7.15 亿元、−50.95%（营收 44.70 亿元、−3.9%）；
+  德展健康（嘉林药业母公司）业绩预告 2.7–4.05 亿元、同比 −56.5% 至 −71%；华海药业 5.70 亿元、
+  +429.78%（2018 年受缬沙坦杂质事件计提，低基数）；京新药业 5.20 亿元、+40.92%；
+  乐普医疗 17.25 亿元、+41.57%'
+- '港股 2019 年报：石药集团归母净利 37.14 亿元、+20.6%（三个品种流标，但集采品种占其营收比重小，
+  增长主要来自创新药恩必普及抗肿瘤线）；中国生物制药归母净利 27.07 亿元、表观 −70.1%，
+  剔除 2018 年收购北京泰德的一次性分阶段收购收益后为 31.32 亿元、**+10.2%**；
+  肝病板块（恩替卡韦为主）2019Q4 单季下滑约 45%'
+- '信立泰 2019 年报自述：主打产品泰嘉在 4+7 以「以量换价」方式加速进口替代、市场占有率有所增长，
+  但营业收入下降；2020Q1 净利同比 −53.33%、营收 −27.13%；2019 年销售人员由 2108 人减至 1666 人'
+- '扩围：2019-09-24 联盟地区带量采购，77 家企业参与、45 家中标；信立泰氯吡格雷未中标，
+  石药集团氯吡格雷以首位中标、取得约 39% 的承诺采购量（此前其市占率不高）'
+actors:
+- id: NHSA
+  label: 国家医保局 / 联采办（集采规则制定与执行）
+  role: 震中
+  power: 95
+  control: 80
+  asset_multiplier: 1.2
+  volatility: 0.15
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: high
+- id: 德展
+  label: 德展健康（嘉林药业，阿托伐他汀）
+  role: 受害方
+  power: 35
+  asset_multiplier: 1.8
+  volatility: 0.5
+  strategic_intent_group: 2
+  fixed_cost_share: 0.45
+  # 缓冲口径：丢标/降价之后，靠「其他省级市场与院外渠道」能撑多久。
+  # 这里的 export_markets 复用了「可转移的省级市场数」，不是出口市场数（见 notes）。
+  export_markets: 31
+  export_to_shock_share: 0.90
+  regulatory_burden: 0.0
+  evidence:
+  - S2
+  - S3
+  confidence: medium
+- id: 信立泰
+  label: 信立泰（氯吡格雷「泰嘉」）
+  role: 受害方
+  power: 45
+  asset_multiplier: 1.7
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.45
+  export_markets: 31
+  export_to_shock_share: 0.70
+  regulatory_burden: 0.0
+  evidence:
+  - S3
+  - S5
+  confidence: high
+- id: 中生
+  label: 中国生物制药（正大天晴，恩替卡韦）
+  role: 受害方
+  power: 70
+  asset_multiplier: 1.5
+  volatility: 0.4
+  strategic_intent_group: 2
+  fixed_cost_share: 0.40
+  export_markets: 31
+  export_to_shock_share: 0.24
+  regulatory_burden: 0.0
+  evidence:
+  - S4
+  confidence: high
+- id: 石药
+  label: 石药集团（氯吡格雷扩围首标 / 三品种流标）
+  role: 受害方
+  power: 75
+  asset_multiplier: 1.5
+  volatility: 0.4
+  strategic_intent_group: 2
+  fixed_cost_share: 0.40
+  export_markets: 31
+  export_to_shock_share: 0.05
+  regulatory_burden: 0.0
+  evidence:
+  - S4
+  - S6
+  confidence: high
+- id: 京新
+  label: 京新药业（氨氯地平 / 瑞舒伐他汀流标）
+  role: 受害方
+  power: 40
+  asset_multiplier: 1.7
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.42
+  export_markets: 31
+  export_to_shock_share: 0.15
+  regulatory_burden: 0.0
+  evidence:
+  - S2
+  - S3
+  confidence: medium
+- id: 乐普
+  label: 乐普医疗（阿托伐他汀 + 器械）
+  role: 受害方
+  power: 55
+  asset_multiplier: 1.6
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.42
+  export_markets: 31
+  export_to_shock_share: 0.08
+  regulatory_burden: 0.0
+  evidence:
+  - S2
+  - S3
+  confidence: medium
+- id: 华海
+  label: 华海药业（中标 6–7 个品种）
+  role: 受害方
+  power: 45
+  asset_multiplier: 1.7
+  volatility: 0.5
+  strategic_intent_group: 2
+  fixed_cost_share: 0.45
+  export_markets: 31
+  export_to_shock_share: 0.10
+  regulatory_burden: 0.0
+  evidence:
+  - S2
+  - S3
+  confidence: medium
+relations:
+- source: NHSA
+  target: 德展
+  type: regulation
+  weight: 9
+  buffer: market_access
+  evidence:
+  - S2
+  - S3
+  note: 阿托伐他汀降幅逾 90%，而该品种几乎是其全部营收；单价砍到一成，量补不回来
+- source: NHSA
+  target: 信立泰
+  type: regulation
+  weight: 8
+  buffer: market_access
+  evidence:
+  - S3
+  - S5
+  note: 氯吡格雷占营收约七成，4+7 降 58% 中标、扩围又丢标，两次都以量换价
+- source: NHSA
+  target: 中生
+  type: regulation
+  weight: 5
+  buffer: market_access
+  evidence:
+  - S4
+  note: 恩替卡韦降幅 96%，但肝病只占营收约四分之一，肿瘤线同期 +70% 部分对冲
+- source: NHSA
+  target: 石药
+  type: regulation
+  weight: 2
+  buffer: market_access
+  evidence:
+  - S1
+  - S4
+  note: 三个低價品种全部流标，但集采品种占其营收比重最小
+- source: NHSA
+  target: 京新
+  type: regulation
+  weight: 3
+  buffer: market_access
+  evidence:
+  - S2
+  - S3
+  note: 氨氯地平以 0.15 元/片中标，瑞舒伐他汀流标，一增一减
+- source: NHSA
+  target: 乐普
+  type: regulation
+  weight: 3
+  buffer: market_access
+  evidence:
+  - S2
+  - S3
+  note: 阿托伐他汀未独家拿下，但器械与心血管线提供缓冲
+- source: NHSA
+  target: 华海
+  type: regulation
+  weight: 4
+  buffer: market_access
+  evidence:
+  - S2
+  - S3
+  note: 中标最多、议价最狠，量增价崩；当年利润增长主要来自 2018 年计提的低基数
+- source: 乐普
+  target: 德展
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S2
+  note: 阿托伐他汀由嘉林独家中标，原属乐普等厂商的标内份额转入嘉林
+- source: 信立泰
+  target: 石药
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S6
+  note: 扩围时信立泰丢标，石药以首位中标接走约 39% 的承诺采购量
+- source: 信立泰
+  target: 中生
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S4
+  - S5
+  note: 心血管标内份额向有肿瘤线接力的综合型厂商转移（份额转移，不是涨价收益）
+indicators:
+- entity: NHSA
+  name: 拟中选品种数
+  value: 25.0
+  unit: 个（共 31 个）
+  evidence:
+  - S1
+  confidence: high
+- entity: NHSA
+  name: 拟中选价平均降幅
+  value: 52.0
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+- entity: NHSA
+  name: 最高降幅
+  value: 96.0
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+- entity: NHSA
+  name: 流标品种数
+  value: 6.0
+  unit: 个
+  evidence:
+  - S1
+  confidence: high
+- entity: 中生
+  name: 恩替卡韦拟中选价
+  value: 0.62
+  unit: 元/片
+  evidence:
+  - S2
+  confidence: high
+- entity: 信立泰
+  name: 氯吡格雷降幅
+  value: 58.0
+  unit: '%'
+  evidence:
+  - S2
+  confidence: high
+- entity: 信立泰
+  name: 2019 归母净利同比
+  value: -50.95
+  unit: '%'
+  evidence:
+  - S3
+  confidence: high
+- entity: 德展
+  name: 2019 归母净利同比（预告区间中值）
+  value: -64.0
+  unit: '%'
+  evidence:
+  - S3
+  confidence: medium
+- entity: 中生
+  name: 2019 归母净利同比（表观）
+  value: -70.1
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+- entity: 中生
+  name: 2019 归母净利同比（剔除一次性收购收益）
+  value: 10.2
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+- entity: 石药
+  name: 2019 归母净利同比
+  value: 20.6
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+- entity: 京新
+  name: 2019 归母净利同比
+  value: 40.92
+  unit: '%'
+  evidence:
+  - S3
+  confidence: high
+- entity: 乐普
+  name: 2019 归母净利同比
+  value: 41.57
+  unit: '%'
+  evidence:
+  - S3
+  confidence: high
+- entity: 华海
+  name: 2019 归母净利同比
+  value: 429.78
+  unit: '%'
+  evidence:
+  - S3
+  confidence: high
+- entity: 石药
+  name: 扩围氯吡格雷承诺采购量份额
+  value: 39.0
+  unit: '%'
+  evidence:
+  - S6
+  confidence: medium
+ground_truth:
+  ranked:
+  - 德展
+  - 信立泰
+  - 中生
+  - 石药
+  - 京新
+  - 乐普
+  - 华海
+  beneficiaries:
+  - 华海
+  - 乐普
+  inferred:
+  - 石药
+  basis: |
+    排序按**剔除一次性损益后的 2019 年归母净利润同比**，从最重到最轻：
+
+    德展健康（嘉林）−56.5% 至 −71%（预告区间，中值 −64%）——阿托伐他汀降幅逾 90%，
+    而该品种几乎是其全部营收；
+    信立泰 −50.95%——氯吡格雷占营收约七成，4+7 降 58% 中标、2019-09 扩围又丢标，
+    公司自述「市场占有率有所增长，但营业收入下降」，2019 年销售人员减少 442 人；
+    中国生物制药 +10.2%——**表观 −70.1% 是 2018 年收购北京泰德的一次性收益造成的基数效应**，
+    剔除后仍为正增长，但肝病板块 2019Q4 单季下滑约 45%；
+    石药集团 +20.6%——三个低价品种全部流标，集采品种占营收比重最小；
+    京新药业 +40.92%；乐普医疗 +41.57%；华海药业 +429.78%（2018 年缬沙坦杂质事件计提，
+    低基数，不能当作「集采让它变好」）。
+
+    **口径要说清**：这张卡排的是「集采冲击下的相对轻重」，而净利同比混入了创新药放量
+    （中生肿瘤线 +70%、石药恩必普 +35.8%）与器械增长（乐普），所以
+    **不能与模型的分配层折损逐点对账，只能比次序**。另有两处判断成分：
+    德展取的是业绩预告区间中值（年报口径未取到），石药的名次属推断
+    （其增长主要来自非集采品种，集采相关部分的轻重无法单独拆出）。
+  ranking_caliber: |
+    2019 年归母净利润同比（剔除一次性损益后）。与模型输出的「分配层实力折损」方向一致，
+    但混入了非集采业务，所以只比次序、不比幅度。
+  evidence:
+  - S3
+  - S4
+  - S5
+  magnitude_gap: |
+    准入型冲击不报幅度（路线 A：只有价格冲击型才提供可对账幅度）。
+    而且本卡各节点「集采品种占营收比例」没有统一披露口径：信立泰只披露「泰嘉占七成左右」，
+    石药从未单独披露集采品种营收，中生按板块（肝病）披露。用净利同比反推占比会带上后见之明。
+calibration:
+  sourced:
+  - approved_capacity_share
+  - buffer_days
+  - control
+  judgment:
+  - fixed_cost_share
+  - asset_multiplier
+  - volatility
+  - power
+  - regulatory_burden
+  note: |
+    sourced = 可由公示的中标价、降幅、拟中选品种数与 2019 年报净利同比复核；
+    judgment = 「集采品种占营收比例」（export_to_shock_share）与财务结构，属判断值。
+    比例的方向有史料支撑（德展、信立泰是单品种依赖，石药、华海是多品种），
+    数值是估计：企业只披露板块或「约七成」这类粒度。
+    所以这张卡的价值在**中标权分配造成的份额转移**，不在精确幅度。
+notes: |
+  这张卡要检验的机制是：**中标权就是准入，丢标等于失去一块市场，而中标不等于好过**。
+
+  为什么符合 §30.3 的选例标准：
+  1. 集采是**最低价独家中标 + 约定采购量**，市场是被整体分配的，不是所有人同比例缩水——
+     这给了替代边一个真实落点；
+  2. 替代边的承接方（德展、石药、中生）**都在真值受害者集合内**，只是位置不同：
+     德展拿了份额仍是第 1 名（单价砍到一成，量补不回来），石药拿了份额且几乎未受损；
+  3. 承接方名次分散（第 1、3、4 名），不像多数旧卡那样全落在真值之外。
+
+  三个必须写进解读的不对称：
+  · 模型里替代边只给承接方发收益、不减免受害方损害。「丢标方更轻」这条在模型里不存在；
+    本卡能检验「承接方会不会被往前推」，不能检验「让出方因此更轻」。
+  · **缓冲字段的语义被复用了**：`export_markets` 在本卡表示「可转移的省级市场数」，
+    `export_to_shock_share` 表示「集采品种占营收比例」，不是出口市场与出口占比。
+    这是不得已的借用——`market_access` 口径只认这两个字段名。若日后要表达纯内需市场，
+    应给该口径加一对更中性的字段名，而不是继续借用出口语义。
+  · 全行业降价是背景噪声：31 个品种平均降 52%，所有企业都承受价格下移，
+    所以「谁受损更重」更多由**单品种依赖度**决定，而不是由拓扑决定。
+    这是本卡最可能的失效点——若判读为「无区分」，原因应记在这里。
+
+  没有 magnitude：准入型案例只判方向。各节点 regulatory_burden 一律写 0.0，
+  因为本卡不含卡片级强制成本，不显式写 0 会被 `compile_graph` 的兜底口径误计费。
