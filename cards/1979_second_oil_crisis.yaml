@@ -438,4 +438,5 @@ calibration:
 price_shock:
   multiple: 2.5
   caliber: peak
+  share_caliber: oil_import_bill
   basis: 油价由约 13 美元/桶升至约 34 美元/桶

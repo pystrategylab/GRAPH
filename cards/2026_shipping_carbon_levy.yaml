@@ -151,6 +151,7 @@ actors:
 price_shock:
   multiple: 1.15
   caliber: annual_avg
+  share_caliber: total_import_bill
   basis: IMO 净零框架下碳成本计入运价的折算区间取中值；远低于能源危机的倍数，属"温和普涨"
 relations:
 - source: IMO

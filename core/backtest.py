@@ -515,6 +515,44 @@ def scenario_rows(directory: str | Path | None = None, seeds: Iterable[int] = DE
     return rows
 
 
+def ceiling_note(
+    over_ceiling: Sequence[tuple[str, float, float]],
+    share_caliber: str,
+    caliber_text: str = "",
+) -> str:
+    """锚点超出 gdp 口径结构上限时的披露句。
+
+    分两种写法，因为**处置方向相反**：
+
+    - 口径已声明（如「石油及成品油进口账单」）：超出说明「要么史料不是同一口径
+      （如产出降幅 vs 贸易条件损失），要么该节点占比填低了」——两个选项都能执行。
+    - 口径未统一（``unstated_estimate``）：连「是哪一种」都答不出来，硬给两个
+      选项等于逼读者挑一个。必须直说不可判读，并指明下一步是先补口径。
+
+    抽成纯函数是为了能用合成输入钉住这两个分支。它会跟着卡库数据漂移：
+    某天 2022 卡补齐口径后，``unstated_estimate`` 这一支就再没有真实样本能触发，
+    写在 format_markdown 里的断言会静默退化成"永远走 else 也通过"。
+    """
+    detail = "；".join(
+        f"{name} 史料 {truth:.1f}% > 上限 {cap:.1f}%" for name, truth, cap in over_ceiling
+    )
+    head = f"> **有 {len(over_ceiling)} 个锚点超出本口径的结构上限**（{detail}）。"
+    if share_caliber == "unstated_estimate":
+        return head + (
+            "**这一处不可判读**：本卡的 `share_caliber` 标的是 `unstated_estimate`，"
+            "即各国占比来自不同来源、不属于同一个账单口径，"
+            "因此无法区分「占比填低」与「史料锚的口径更宽」——"
+            "两者处置方向相反（重填输入 vs 换锚点）。"
+            "**比值此时不含模型质量信息**；要往下判，先补口径。"
+        )
+    return head + (
+        f"本卡占比口径为「{caliber_text}」。超出说明至少有一处不成立："
+        "要么史料不是同一口径（如产出降幅 vs 贸易条件损失），"
+        "要么该节点的占比填低了。**比值此时不含模型质量信息**，"
+        "不能据此判断模型偏高或偏低。"
+    )
+
+
 def amplitude_dispersion_note(ratios: list[float]) -> str | None:
     """一个案例内部各节点比值极差超一倍时，返回一句披露；否则 ``None``。
 
@@ -845,6 +883,8 @@ def format_markdown(report: BacktestReport) -> str:
             # 要么卡片的进口占比填低了。两者都必须明写，不能靠比值"看起来还行"糊过去。
             shock = case.graph.get("price_shock") or {}
             multiple = float(shock.get("multiple") or 0.0)
+            share_caliber = str(shock.get("share_caliber") or "")
+            caliber_text = card_store.SHARE_CALIBERS.get(share_caliber, "")
             import_share = {
                 node.get("id"): float(node.get("commodity_import_share") or 0.0)
                 for node in case.graph.get("nodes", [])
@@ -858,6 +898,21 @@ def format_markdown(report: BacktestReport) -> str:
                     return None
                 return share * (multiple - 1.0) * 100.0
 
+            if share_caliber == "unstated_estimate":
+                # 「未声明口径的估计值」直接套进「算的是…」句式会读成一句废话，
+                # 而这里要传达的是一件具体的事：**这一列的上限只是量级参考**。
+                lines.append(
+                    "占比口径：本卡**未统一**——各国的 `commodity_import_share` 来自不同来源，"
+                    "不属于同一个账单口径。下表「本口径上限」一列因此只能当量级参考，"
+                    "不能用来判定某个锚点是否越界。"
+                )
+                lines.append("")
+            elif caliber_text:
+                lines.append(
+                    f"占比口径：`commodity_import_share` 算的是「{caliber_text}」；"
+                    "本口径上限 = 占比 ×（价格倍数 − 1）。口径不同的案例之间，上限不可直接比较。"
+                )
+                lines.append("")
             lines.append("| 实体 | 模型% | 史料% | 倍数 | 本口径上限% |")
             lines.append("| --- | --- | --- | --- | --- |")
             anchor = best.mean_loss if case.magnitude_kind == "gdp" else best.mean_damage
@@ -886,15 +941,7 @@ def format_markdown(report: BacktestReport) -> str:
                 )
             lines.append("")
             if over_ceiling:
-                detail = "；".join(
-                    f"{name} 史料 {truth:.1f}% > 上限 {cap:.1f}%" for name, truth, cap in over_ceiling
-                )
-                lines.append(
-                    f"> **有 {len(over_ceiling)} 个锚点超出本口径的结构上限**（{detail}）。"
-                    "这说明其中至少有一处不成立：要么史料不是贸易条件口径，"
-                    "要么该节点的 `commodity_import_share` 填低了。**比值此时不含模型质量信息**，"
-                    "不能据此判断模型偏高或偏低。"
-                )
+                lines.append(ceiling_note(over_ceiling, share_caliber, caliber_text))
                 lines.append("")
             note = amplitude_dispersion_note(case_ratios)
             if case_ratios:

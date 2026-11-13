@@ -576,20 +576,20 @@ def test_price_shock_caliber_declared() -> None:
             {"id": "B", "label": "B", "role": "受害方"},
         ],
         "relations": [{"source": "A", "target": "B"}],
-        "price_shock": {"multiple": 2.0, "caliber": "peak"},
+        "price_shock": {"multiple": 2.0, "caliber": "peak", "share_caliber": "oil_import_bill"},
     }
     errors, warns = cards.validate(payload, strict=False)
     assert not any("caliber" in item for item in errors + warns), (errors, warns)
 
-    payload["price_shock"] = {"multiple": 2.0, "caliber": "peako"}
+    payload["price_shock"] = {"multiple": 2.0, "caliber": "peako", "share_caliber": "oil_import_bill"}
     errors, _ = cards.validate(payload, strict=False)
     assert any("caliber" in item for item in errors), errors
 
-    payload["price_shock"] = {"multiple": 2.0}
+    payload["price_shock"] = {"multiple": 2.0, "share_caliber": "oil_import_bill"}
     _, warns = cards.validate(payload, strict=False)
     assert any("caliber" in item for item in warns), warns
 
-    payload["price_shock"] = {"multiple": 0.8, "caliber": "peak"}
+    payload["price_shock"] = {"multiple": 0.8, "caliber": "peak", "share_caliber": "oil_import_bill"}
     errors, _ = cards.validate(payload, strict=False)
     assert any("multiple" in item for item in errors), errors
 
@@ -2406,6 +2406,51 @@ def test_ai_verdict_guards() -> None:
     # ai_analogue.py 第四节末尾，可以证伪的是上面四道闸。
 
 
+def test_price_shock_share_caliber_declared() -> None:
+    """`commodity_import_share` 必须声明分子口径（哪一种进口账单）。
+
+    这个字段一直当「进口账单占 GDP」用，却没说账单里装的是什么。2026-11-13
+    逐国核对 2022 卡才发现五个数不属于同一口径（意大利反推 273 亿，而它 2021
+    年天然气进口约 220 亿、全能源净进口 430 亿），于是**越界不可判读**：
+    史料超出上限，究竟是占比填低，还是史料锚的口径更宽？两种处置方向相反。
+
+    三条断言：① 所有价格卡都声明了口径；② 删掉之后是 error 而不是 warning；
+    ③ 口径未统一时，报告不许给出"二选一"的猜测，必须说不可判读。
+    """
+    from core import backtest
+
+    cards, _ = card_store.load_cards(include_draft=True)
+    priced = [card for card in cards if card.price_shock]
+    assert priced, "没有任何价格冲击卡，本测试空转"
+
+    for card in priced:
+        caliber = str(card.price_shock.get("share_caliber") or "")
+        assert caliber in card_store.SHARE_CALIBERS, f"{card.key} 的 share_caliber={caliber!r}"
+
+    target = next(card for card in priced if card.key == "2022_europe_energy")
+    payload = target.to_payload()
+    payload["price_shock"].pop("share_caliber")
+    errors, _ = card_store.validate(payload, strict=False)
+    assert any("share_caliber" in item for item in errors), f"缺字段必须报错，实际 {errors}"
+
+    report = backtest.format_markdown(backtest.run(backtest.load_cases()))
+    assert "不可判读" in report, "口径未统一的越界必须写成不可判读"
+
+    # 只用全文搜索不够：`SHARE_CALIBERS` 的中文说明本身就带「不可判读」四个字，
+    # 报告里那句表格前的口径提示也会把它印出来。所以要直接钉纯函数。
+    open_note = backtest.ceiling_note(
+        [("意大利", 3.0, 2.6)], "unstated_estimate", "未声明口径的估计值"
+    )
+    assert "不可判读" in open_note and "先补口径" in open_note
+    assert "要么史料不是同一口径" not in open_note, "口径未统一时不许给二选一，那是在逼读者猜"
+
+    closed_note = backtest.ceiling_note(
+        [("美国", 4.4, 3.9)], "oil_import_bill", "石油及成品油进口账单"
+    )
+    assert "要么史料不是同一口径" in closed_note
+    assert "不可判读" not in closed_note
+
+
 def main() -> None:
     for test in (
         test_schemas,
@@ -2465,6 +2510,7 @@ def main() -> None:
         test_ai_analogue_declares_shock_source,
         test_ai_analogue_skips_missing_dims,
         test_ai_verdict_guards,
+        test_price_shock_share_caliber_declared,
     ):
         test()
         print(f"[ok] {test.__name__}")

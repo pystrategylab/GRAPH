@@ -71,6 +71,27 @@ SHOCK_TYPES = ("price", "physical", "access", "regulatory_cost", "mixed")
 #: 不写清楚，读者只会看到「模型比史料高 30%」，看不见其中一半是口径造成的。
 PRICE_SHOCK_CALIBERS = ("peak", "annual_avg", "import_unit_value")
 
+#: ``commodity_import_share`` 的**分子口径** —— 它决定「锚点越界」意味着什么。
+#:
+#: 这个字段一直当作「进口账单占 GDP」使用，却从未声明账单里装的是什么。
+#: 2026-11-13 逐国核对 2022 卡时把它反推出来：按 1.3%–1.6% 乘 GDP，
+#: 意大利得 273 亿欧元，而它 2021 年天然气进口约 220 亿、全能源净进口 430 亿
+#: （意财长 Franco，路透社 2022-09-03）；德国得 615 亿，介于天然气 389 亿
+#: 与煤油气合计 690 亿之间（AGEB 2021 年报）。五个数**不属于任何一个统一口径**，
+#: 是不同来源的估计值拼起来的。
+#:
+#: 后果不是"数错了"，而是**越界时无法判读**：史料 3.0% > 上限 2.6%，到底是
+#: share 填低了，还是史料的账单口径更宽？没有口径声明就永远答不出来——
+#: 而这两种情况的处置完全相反（重填输入 vs 换史料锚点）。
+SHARE_CALIBERS = {
+    "oil_import_bill": "石油及成品油进口账单",
+    "gas_import_bill": "天然气进口账单",
+    "energy_import_bill": "全部能源进口账单（煤+油+气+电）",
+    "energy_net_import": "净能源进口（扣出口）",
+    "total_import_bill": "货物与服务进口总额",
+    "unstated_estimate": "未声明口径的估计值（越界时不可判读）",
+}
+
 
 @dataclass(frozen=True)
 class Actor:
@@ -635,6 +656,20 @@ def validate(
         elif caliber not in PRICE_SHOCK_CALIBERS:
             errors.append(
                 f"price_shock.caliber 只能是 {'/'.join(PRICE_SHOCK_CALIBERS)} 之一，收到 {caliber}"
+            )
+        # 分子口径：``commodity_import_share`` 算的是哪一种进口账单。
+        # 缺了它，锚点越界时无法区分「share 填低」与「史料口径更宽」——
+        # 而这两种情况的处置方向相反（重填输入 vs 换锚点），不能靠猜。
+        share_caliber = str(shock.get("share_caliber") or "")
+        if not share_caliber:
+            errors.append(
+                "price_shock 必须写 share_caliber（commodity_import_share 的分子是哪种账单："
+                f"{'/'.join(SHARE_CALIBERS)}）。不写就无法判断锚点越界是填低还是口径不同"
+            )
+        elif share_caliber not in SHARE_CALIBERS:
+            errors.append(
+                f"price_shock.share_caliber 只能是 {'/'.join(SHARE_CALIBERS)} 之一，"
+                f"收到 {share_caliber}"
             )
 
     geo = payload.get("geo")
