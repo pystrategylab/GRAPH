@@ -35,6 +35,9 @@ CEILING = 0.99
 NOISE = 0.05
 #: 回测的「方向命中」线（与 `backtest.PASS_THRESHOLD` 同源：前三命中两个及以上）
 PASS = 0.66
+#: ρ 极差低于这个值，连续口径也认为分不出来。
+#: 0.10 是经验值：ρ 在 10 个节点上换一个位次大约动 0.1，小于这个量级的差异读不出方向。
+RHO_NOISE = 0.10
 
 
 def case_power(report) -> list[dict[str, Any]]:
@@ -77,6 +80,22 @@ def case_power(report) -> list[dict[str, Any]]:
         else:
             verdict = "discriminating"
 
+        # ---- 连续指标复核：overlap@3 只有四档，撞档是常事 ----
+        # ρ 是全节点秩相关，连续，能看到「前三一样但下面顺序不同」。
+        # 但它**不能单独用**：`flat` 案例上 ρ 极差反而最大（红海 1.61），因为损害几乎并列时
+        # 秩相关由舍入噪声决定——那不是区分力，是不稳定性。所以 `gap < FLAT_GAP` 一律否决。
+        rhos = [getattr(item, "spearman", None) for item in items]
+        rhos = [value for value in rhos if value is not None]
+        spread_rho = round(max(rhos) - min(rhos), 2) if len(rhos) >= 2 else None
+        if verdict == "flat":
+            verdict_fine = "flat"
+        elif spread_rho is not None and spread_rho < RHO_NOISE:
+            verdict_fine = "consensus" if verdict == "discriminating" else verdict
+        elif spread_rho is not None and spread_rho >= RHO_NOISE:
+            verdict_fine = "discriminating"
+        else:
+            verdict_fine = verdict
+
         rows.append(
             {
                 "key": key,
@@ -87,7 +106,10 @@ def case_power(report) -> list[dict[str, Any]]:
                 "modal_overlap": modal_overlap,
                 "gap": round(gap, 1),
                 "active": active,
+                "spread_rho": spread_rho,
                 "verdict": verdict,
+                "verdict_fine": verdict_fine,
+                "flip": verdict != verdict_fine,
             }
         )
     order = {case.key: index for index, case in enumerate(report.cases)}
@@ -96,16 +118,24 @@ def case_power(report) -> list[dict[str, Any]]:
 
 
 def summarise(report) -> dict[str, Any]:
-    """有效案例数，以及「只在有区分力的案例上」的排行榜。"""
+    """有效案例数，以及「只在有区分力的案例上」的排行榜。
+
+    给两份判定：粗口径（`overlap@3`，四档）与细口径（加 ρ 复核）。
+    榜单**只按粗口径切**——细口径多出来的案例是弱区分，不该抬进头条。
+    """
     rows = case_power(report)
     effective = {row["key"] for row in rows if row["verdict"] == "discriminating"}
+    effective_fine = {row["key"] for row in rows if row["verdict_fine"] == "discriminating"}
 
     full: dict[str, list[float]] = {}
     trimmed: dict[str, list[float]] = {}
+    trimmed_fine: dict[str, list[float]] = {}
     for score in report.scores:
         full.setdefault(score.model_key, []).append(score.overlap)
         if score.case_key in effective:
             trimmed.setdefault(score.model_key, []).append(score.overlap)
+        if score.case_key in effective_fine:
+            trimmed_fine.setdefault(score.model_key, []).append(score.overlap)
 
     def mean(values: list[float]) -> float | None:
         return round(sum(values) / len(values), 2) if values else None
@@ -117,16 +147,25 @@ def summarise(report) -> dict[str, Any]:
             "label": labels.get(key, key),
             "full": mean(values),
             "trimmed": mean(trimmed.get(key, [])),
+            "trimmed_fine": mean(trimmed_fine.get(key, [])),
             "n_full": len(values),
             "n_trimmed": len(trimmed.get(key, [])),
+            "n_fine": len(trimmed_fine.get(key, [])),
         }
         for key, values in full.items()
     ]
     board.sort(key=lambda row: (-(row["trimmed"] if row["trimmed"] is not None else -1), row["label"]))
+    flips = [
+        {"key": row["key"], "label": row["label"], "coarse": row["verdict"], "fine": row["verdict_fine"]}
+        for row in rows
+        if row["flip"]
+    ]
     return {
         "cases": len(rows),
         "effective": sorted(effective),
+        "effective_fine": sorted(effective_fine),
         "board": board,
+        "flips": flips,
         "counts": dict(Counter(row["verdict"] for row in rows)),
     }
 
@@ -158,13 +197,17 @@ def format_markdown(report) -> str:
         "- **同分且不过线**：所有模型同分且都判不过——这一类最要紧，它说明**换传导模型救不了"
         "这个案例**，问题在卡片，不在机制。",
         "",
-        "| 案例 | 模型数 | overlap 极差 | 共识度 | 共识得分 | 损害极差 | 有效节点 | 判读 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| 案例 | 模型数 | overlap 极差 | ρ 极差 | 共识度 | 共识得分 | 损害极差 | 有效节点 | 判读 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
+        rho = "—" if row["spread_rho"] is None else f"{row['spread_rho']:.2f}"
+        label = VERDICT_TEXT[row["verdict"]]
+        if row["flip"]:
+            label += f" → 细口径：{VERDICT_TEXT[row['verdict_fine']]}"
         lines.append(
-            f"| {row['label']} | {row['models']} | {row['spread']:.2f} | {row['consensus']:.0%} | "
-            f"{row['modal_overlap']:.2f} | {row['gap']:.1f}pp | {row['active']} | {VERDICT_TEXT[row['verdict']]} |"
+            f"| {row['label']} | {row['models']} | {row['spread']:.2f} | {rho} | {row['consensus']:.0%} | "
+            f"{row['modal_overlap']:.2f} | {row['gap']:.1f}pp | {row['active']} | {label} |"
         )
     lines.append("")
     lines.append(
@@ -177,8 +220,31 @@ def format_markdown(report) -> str:
     lines.append(
         "**这个数字得连着它的粗糙度一起读**：`overlap@3` 只有四档取值（0 / 0.33 / 0.67 / 1），"
         "五个模型撞在同一档上是常有的事。所以「无区分」是**筛查信号**，不是统计结论——"
-        "它说的是「在这个指标上分不出来」，不是说「模型之间真的没有差别」。要分得更细，"
-        "得换成连续的排序指标（ρ 或全体节点的秩相关），那是另一件事。"
+        "它说的是「在这个指标上分不出来」，不是说「模型之间真的没有差别」。"
+    )
+    lines.append("")
+    if summary["flips"]:
+        lines.append(
+            "**用连续指标 ρ 复核后，有 "
+            f"{len(summary['flips'])} 个案例判定会变**（见上表「→ 细口径」）："
+            + "、".join(f"`{item['key']}`" for item in summary["flips"])
+            + "。这些案例的前三**完全相同**，但更靠后的名次不一样——"
+            "`overlap@3` 看不见这一层，ρ 看得见。"
+        )
+        lines.append("")
+        lines.append(
+            "所以有效案例数在细口径下是 "
+            f"**{len(summary['effective_fine'])}** 个。**但表里的榜单仍按粗口径（"
+            f"{len(summary['effective'])} 个）切**：细口径多出来的那几个只是「弱区分」——"
+            "它们在 top-3 上所有模型并列，差异完全落在无人关注的尾部名次上，"
+            "不足以支撑「哪个机制更好」的结论。宁可少算，不要多算。"
+        )
+        lines.append("")
+    lines.append(
+        "**为什么 ρ 不能单独用**：在损害几乎并列的案例上，ρ 极差反而最大"
+        "（红海受害者的损害只差 2.7pp，ρ 却从 −0.71 摆到 +0.90）。那不是区分力，是**不稳定性**——"
+        "名次由舍入噪声决定时，秩相关会在正负之间乱跳。所以 `损害极差 < 5pp` 一律否决，"
+        "不管连续指标怎么显示。**离散和连续两个口径必须一起看，任一单独用都会给出反向结论。**"
     )
     lines.append("")
     lines.append("只看有区分力的案例，排行榜变成：")

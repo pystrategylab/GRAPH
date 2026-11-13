@@ -418,7 +418,7 @@ def test_case_power_classification() -> None:
         ("expectation", "期望值传导"),
     ]
 
-    def score(case_key, model_key, model_label, overlap, trio, mean_damage):
+    def score(case_key, model_key, model_label, overlap, trio, mean_damage, spearman=None):
         return types.SimpleNamespace(
             case_key=case_key,
             model_key=model_key,
@@ -426,14 +426,16 @@ def test_case_power_classification() -> None:
             overlap=overlap,
             model_rank=tuple(trio),
             mean_damage=dict(mean_damage),
+            spearman=spearman,
         )
 
     def case(key, label):
         return types.SimpleNamespace(key=key, label=label, epicenter="E")
 
-    cases = [case(k, k) for k in ("flat", "ceiling", "consensus", "blocked", "discrim")]
+    keys = ("flat", "ceiling", "consensus", "blocked", "discrim", "consensus_rho", "flat_noisy")
+    cases = [case(k, k) for k in keys]
     scores = []
-    # 受害者：E 是震中，三个受害者损害各异
+    # 受害者：E 是震中，四个受害者损害各异
     wide = {"E": 30.0, "A": 40.0, "B": 20.0, "C": 12.0, "D": 6.0}
     narrow = {"E": 30.0, "A": 14.0, "B": 13.0, "C": 12.0, "D": 11.0}
     trio = ("A", "B", "C")
@@ -441,16 +443,20 @@ def test_case_power_classification() -> None:
     # 同一组节点换个顺序对 overlap@3 完全等价，仍算「同一答案」。
     trios = [("A", "B", "C"), ("A", "B", "D"), ("A", "C", "D"), ("B", "C", "D"), ("A", "B", "C")]
     plans = {
-        "flat": (narrow, [0.67] * 5, trio),          # 大家都一样 → 无信息
-        "ceiling": (wide, [1.00] * 5, trio),         # 全对 → 天花板
-        "consensus": (wide, [0.67, 0.67, 0.67, 0.67, 0.78], trio),  # 同一组答案、分数几乎一样 → 无区分
-        "blocked": (wide, [0.33] * 5, trio),         # 同分且不过线 → 换模型救不了
-        "discrim": (wide, [0.33, 0.67, 0.67, 1.00, 1.00], trios),
+        "flat": (narrow, [0.67] * 5, trio, [0.5] * 5),          # 大家都一样 → 无信息
+        "ceiling": (wide, [1.00] * 5, trio, [0.9] * 5),         # 全对 → 天花板
+        "consensus": (wide, [0.67, 0.67, 0.67, 0.67, 0.78], trio, [0.5] * 5),  # 同一组答案、分数几乎一样 → 无区分
+        "blocked": (wide, [0.33] * 5, trio, [0.2] * 5),         # 同分且不过线 → 换模型救不了
+        "discrim": (wide, [0.33, 0.67, 0.67, 1.00, 1.00], trios, [0.2, 0.4, 0.6, 0.8, 0.9]),
+        # 前三完全一致但尾部名次不同：粗口径说「无区分」，ρ 说「有区分」→ 应翻档
+        "consensus_rho": (wide, [0.67] * 5, trio, [0.20, 0.45, 0.60, 0.75, 0.90]),
+        # 损害几乎并列却 ρ 乱跳：**必须仍是「无信息」**——这是连续指标不能单独用的证据
+        "flat_noisy": (narrow, [0.67, 1.00, 0.33, 0.67, 1.00], trio, [-0.70, 0.90, -0.10, 0.50, 0.80]),
     }
-    for key, (damage, overlaps, trios_) in plans.items():
+    for key, (damage, overlaps, trios_, rhos) in plans.items():
         for index, ((model_key, label), overlap) in enumerate(zip(models, overlaps)):
             own = trios_[index] if isinstance(trios_[0], tuple) else trios_
-            scores.append(score(key, model_key, label, overlap, own, damage))
+            scores.append(score(key, model_key, label, overlap, own, damage, rhos[index]))
 
     report = types.SimpleNamespace(cases=tuple(cases), scores=tuple(scores), seeds=(1,))
     rows = {row["key"]: row for row in test_power.case_power(report)}
@@ -460,8 +466,17 @@ def test_case_power_classification() -> None:
     assert rows["blocked"]["verdict"] == "blocked", rows["blocked"]
     assert rows["discrim"]["verdict"] == "discriminating", rows["discrim"]
 
+    # 连续口径只在「损害有差异」的前提下才允许翻档
+    assert rows["consensus_rho"]["flip"] is True, rows["consensus_rho"]
+    assert rows["consensus_rho"]["verdict_fine"] == "discriminating", rows["consensus_rho"]
+    # 损害几乎并列 ⇒ ρ 极差再大也是噪声，不许翻成「有区分」
+    assert rows["flat_noisy"]["spread_rho"] > test_power.RHO_NOISE, rows["flat_noisy"]
+    assert rows["flat_noisy"]["verdict_fine"] == "flat", rows["flat_noisy"]
+
     summary = test_power.summarise(report)
     assert summary["effective"] == ["discrim"], summary["effective"]
+    assert set(summary["effective_fine"]) == {"discrim", "consensus_rho"}, summary["effective_fine"]
+    assert [item["key"] for item in summary["flips"]] == ["consensus_rho"], summary["flips"]
     assert sum(summary["counts"].values()) == len(cases), summary["counts"]
     for key, row in rows.items():
         if row["spread"] < test_power.NOISE:
