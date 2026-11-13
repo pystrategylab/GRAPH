@@ -511,6 +511,71 @@ class EconomicCascade(TransmissionModel):
             probability *= 0.5
         return probability, 1.0 - self.severity_scale * impact
 
+    def step_node(self, model, agent) -> None:
+        """把多条活跃边的冲击**合并成一次**，且合并结果与遍历顺序无关。
+
+        旧实现继承基类的「逐条掷骰、命中即停、``return``」，于是**哪条边先被遍历到，
+        就由谁决定这次折损**；而遍历顺序来自 networkx 的边插入序，也就是 YAML 里
+        ``edges:`` 的书写次序——一个没有物理意义的东西。
+
+        实测（两条不等权边 9 与 2，其余全同，4000 次）：权重大者写在前 44.4%、
+        写在后 37.7%，**差 6.7pp 而命中率几乎不变**（98.0% / 97.9%）。
+        命中率不变说明这不是「有没有被波及」的差异，纯粹是「谁抢到了这次折损」。
+
+        现在改用 ``ExpectationCascade`` 里已经用了很久的同一套合并方式::
+
+            survival  = Π (1 − p_i)              本步一条边都没撞上的概率
+            step_hit  = 1 − survival
+            step_loss = Σ p_i·loss_i / Σ p_i     命中时折损多少（按概率加权，不偏向重边）
+            以 step_hit 掷一次骰；命中则 damage_factor ×= (1 − step_loss)
+
+        这样做有三个后果，都是有意的：
+
+        1. **顺序无关**：全部是乘积与求和，与遍历次序无关；
+        2. **与 ``expectation`` 逐字同构**：两个模型的差异因此只剩「掷不掷骰」，
+           而旧实现里多出来的「聚合方式」差异是意外的——那会让对照变成双变量；
+        3. **单通道时行为与旧实现完全相同**（``step_hit = p``、``step_loss = loss``），
+           所以这次改动只影响「同一节点同时被多条边撞」的情形。
+
+        「来源越多越安全」不受影响，它来自**权重摊薄**（每条边的 hit 随 1/n 变小），
+        与这里的合并方式无关：总权重固定时 42.3%(n=1) → 39.2%(n=3) → 27.9%(n=9)。
+
+        注意 ``fixed`` / ``sir`` 仍走基类的逐条实现。它们是刻意简化的参照物
+        （不区分通道强弱），改动会让「基线」不再是那个固定的尺子。
+        """
+        if agent.status != STABLE:
+            return
+        channels: list[tuple[float, float, dict]] = []
+        for neighbor_id, source, weight in self.active_neighbors(model, agent):
+            if model.edge_polarity(agent.unique_id, neighbor_id) < 0:
+                continue  # 替代边只传收益，不传损害
+            edge_type = model.edge_type(agent.unique_id, neighbor_id)
+            override = model.buffer_override(agent.unique_id, neighbor_id)
+            probability, remaining = self.assess(model, agent, source, weight, edge_type, override)
+            loss = 1.0 - remaining
+            if probability <= 0 or loss <= 0:
+                continue
+            channels.append((probability, loss, dict(agent.buffer_used or {})))
+        if not channels:
+            return
+
+        survival = 1.0
+        weighted_loss = 0.0
+        weight_sum = 0.0
+        for probability, loss, _ in channels:
+            survival *= 1.0 - probability
+            weighted_loss += probability * loss
+            weight_sum += probability
+        if weight_sum <= 0:
+            return
+
+        # 报告里的「实际采用的缓冲」取最可能解释这次折损的那条通道，
+        # 而不是遍历到的最后一条（否则这段展示又会随书写顺序漂移）
+        agent.buffer_used = max(channels, key=lambda item: item[0] * item[1])[2]
+
+        if model.rng.random() < 1.0 - survival:
+            self.infect(model, agent, 1.0 - weighted_loss / weight_sum)
+
     def buffer_days(self, model, agent, edge_type: str, override: str = "") -> tuple[float, str, str]:
         """取缓冲天数，返回 (天数, 口径名, 依据)。
 

@@ -2653,6 +2653,73 @@ def test_price_shock_share_caliber_declared() -> None:
     assert "不可判读" not in closed_note
 
 
+def test_aggregation_is_order_independent() -> None:
+    """一个节点同时被多条边撞时，必须**合并成一次**折损，且与边的书写顺序无关。
+
+    旧实现继承基类的「逐条掷骰、命中即停、return」，于是**谁先被遍历到**就由谁
+    决定折损，而遍历顺序来自 networkx 的边插入序 = YAML 里 ``edges:`` 的次序。
+    实测两条不等权边（9 与 2）仅交换书写顺序：44.4% vs 37.7%，差 6.7pp。
+    书写顺序没有物理意义，所以这是缺陷而不是机制。
+
+    这里钉住三件事，缺一条守卫就会变成「改了但没真改」：
+      ① 三种书写顺序给出**完全相同**的折损（同一 seed，不需要统计）；
+      ② 确实命中了（否则 ①③ 都在比 0，守卫是假绿）；
+      ③ 三条边同时命中时只折**一次**，量级 ≈ severity_scale，而不是 1−0.5³。
+    """
+    VICTIM = {
+        "label": "受害者",
+        "power": 100.0,
+        "control": 100.0,
+        "asset_multiplier": 2.0,
+        "volatility": 1.0,
+        "stock_days": 1,
+        "buffer_days": 1,
+        "self_sufficiency": 0.0,
+        "strategic_intent_group": 2,
+    }
+    SOURCE = dict(VICTIM, label="来源", stock_days=3650, buffer_days=3650, strategic_intent_group=1)
+
+    def build(order: tuple[str, ...], weights: dict[str, float]) -> dict:
+        nodes = [{"id": "V", **VICTIM}] + [{"id": aid, **SOURCE} for aid in order]
+        edges = [
+            {"source": aid, "target": "V", "weight": weights[aid], "type": "supply_chain"}
+            for aid in order
+        ]
+        return {"nodes": nodes, "edges": edges}
+
+    def damage(order: tuple[str, ...], weights: dict[str, float], seed: int = 7) -> float:
+        model = StrategicSandboxModel(build(order, weights), MACRO, seed=seed)
+        for aid in order:
+            model.agents[aid].status = tx.CRISIS
+        victim = model.agents["V"]
+        model.transmission.step_node(model, victim)
+        return 1.0 - victim.damage_factor
+
+    weights = {"A0": 9.0, "A1": 5.0, "A2": 2.0}
+    orders = [
+        ("A0", "A1", "A2"),
+        ("A2", "A0", "A1"),
+        ("A1", "A2", "A0"),
+    ]
+    values = [damage(order, weights) for order in orders]
+
+    assert values[0] > 0.01, f"没有命中，后面的断言都在比 0：{values}"
+    for order, value in zip(orders[1:], values[1:]):
+        assert abs(value - values[0]) < 1e-12, f"书写顺序 {order} 改变了结果：{values}"
+
+    # 三条边各自 impact ≈ 1 ⇒ 合并后只折一次，量级应在 severity_scale（0.5）附近。
+    # 若退化成「各边相乘」，这里会是 1 − 0.5³ = 0.875；若是「取第一条」，
+    # 两次不同顺序的结果不会相等（上一条已否决）。
+    assert 0.45 <= values[0] <= 0.55, f"多通道没有合并成一次：{values[0]:.4f}"
+
+    # 这里**故意不写**「少一条边就一定更轻」：折损是各通道 loss 的概率加权平均，
+    # 而 weight=2 那条的 loss 比另外两条略小（impact 更小），把它加进来会把平均值
+    # 往下拉千分之四。那是算术事实，不是缺陷——「多一条通道 ⇒ 整体损失率更低」
+    # 在加权平均下本来就允许发生，因为每条边覆盖的是不同份额的货。
+    # 真正该单调的是「期望损失 = 命中概率 × 折损」，而单次抽样看不出来，
+    # 那需要多种子统计；把它写成断言会变成一条方差很大的假守卫。
+
+
 def main() -> None:
     for test in (
         test_schemas,
@@ -2715,6 +2782,7 @@ def main() -> None:
         test_ai_analogue_skips_missing_dims,
         test_ai_verdict_guards,
         test_price_shock_share_caliber_declared,
+        test_aggregation_is_order_independent,
     ):
         test()
         print(f"[ok] {test.__name__}")
