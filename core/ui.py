@@ -155,7 +155,7 @@ def _render_sidebar(profile: Profile) -> str:
                     "step_days": match.card.step_days,
                     "label": match.card.label,
                 }
-                st.session_state["_autorun"] = True
+                st.session_state["_autorun"] = bool(st.session_state.get("autorun_enabled", True))
                 st.session_state["_card_shock"] = match.card.epicenter
                 state.set_original(card_store.as_sandbox_data(match.card, profile), profile)
                 st.rerun()
@@ -271,6 +271,12 @@ def _render_card_panel(profile: Profile, api_key: str) -> None:
     cards, problems = card_store.load_cards(card_store.CARDS_DIR, include_draft=True, kb=kb)
     with st.expander("🗂 事件卡片（史料 → 图谱 → 回测）"):
         st.caption("卡片是史料与图谱之间的编译层：字段级引用、可签核。签核后才能载入沙盘或进入回测。")
+        st.checkbox(
+            "载入卡片后自动推演",
+            value=True,
+            key="autorun_enabled",
+            help="关闭后，载入卡片只加载数据：需要自己选震中并点「🚀 运转平行宇宙沙盘」。",
+        )
         if problems:
             st.warning("；".join(problems[:3]) + ("…" if len(problems) > 3 else ""))
 
@@ -296,7 +302,7 @@ def _render_card_panel(profile: Profile, api_key: str) -> None:
                         "step_days": card.step_days,
                         "label": card.label,
                     }
-                    st.session_state["_autorun"] = True
+                    st.session_state["_autorun"] = bool(st.session_state.get("autorun_enabled", True))
                     st.session_state["_card_shock"] = card.epicenter
                     state.set_original(card_store.as_sandbox_data(card, profile), profile)
                     st.rerun()
@@ -672,9 +678,15 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
         with st.spinner("已按卡片假设自动推演…"):
             model.run(int(steps))
         card_label = (st.session_state.get("_card_time") or {}).get("label", "")
-        st.caption(
-            f"已按卡片《{card_label}》的假设自动推演 {int(steps)} 步 × {int(step_days)} 天；"
-            "改参数后可重新运行。"
+        shock_label = next(
+            (node.get("label", node["id"]) for node in data["nodes"] if node["id"] == shock),
+            shock,
+        )
+        st.info(
+            f"已切换到《{card_label}》：震中 → {shock_label}，周期 → {int(steps)} 步 × {int(step_days)} 天，"
+            f"种子 {int(seed)}。\n\n"
+            "**这是单次推演**；报告里的 overlap@3 与稳定性是 3 个种子的统计，两者数字不会完全相同。"
+            "想换震中或看不同假设，改上方参数后点「🚀 运转平行宇宙沙盘」即可。"
         )
 
     col_run, col_reset, col_compare = st.columns(3)
@@ -1022,7 +1034,7 @@ def _load_card_into_sandbox(card: Any, profile: Profile) -> None:
         "step_days": card.step_days,
         "label": card.label,
     }
-    st.session_state["_autorun"] = True
+    st.session_state["_autorun"] = bool(st.session_state.get("autorun_enabled", True))
     st.session_state["_card_shock"] = card.epicenter
     state.set_original(card_store.as_sandbox_data(card, profile), profile)
 
