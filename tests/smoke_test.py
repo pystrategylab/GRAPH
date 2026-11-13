@@ -1480,23 +1480,30 @@ def test_kb_and_citations() -> None:
 def test_cards() -> None:
     cards, problems = card_store.load_cards()
     assert not problems, problems
-    # 已签核史料卡片 + 5 张情景卡（draft，不参与回测、不打分）。
-    # 史料卡数量只钉下界：补卡是常态，硬编码会让每次补卡撞断言、被顺手改成新数字。
+    # 已签核史料卡片 + 情景卡（draft，不参与回测、不打分）。
+    # 数量只钉下界：补卡是常态，硬编码会让每次补卡撞断言、被顺手改成新数字。
     verified = [card for card in cards if card.usable]
     scenarios = [card for card in cards if not card.usable]
     assert len(verified) >= 10, len(verified)
-    assert len(scenarios) == 5, [card.key for card in scenarios]
+    assert len(scenarios) >= 5, [card.key for card in scenarios]
 
     # 每张情景卡落在哪个冲击类型完全由卡片数据推导。钉住它：改了 price_shock
     # 或边上的 buffer 声明，这里会立刻失败，避免「检索进了错误的组」这种静默错误。
+    # 只校验下表列出的卡（字典包含式），新增情景卡不必回来改这个断言。
     kinds = {card.key: card.impact_kind for card in scenarios}
-    assert kinds == {
+    expected = {
         "2026_hormuz_closure": "price",
         "2026_shipping_carbon_levy": "price",
         "2026_cbam_full_rollout": "access",
         "2026_critical_minerals_controls": "physical",
         "2026_datacenter_backlash": "regulatory_cost",
-    }, kinds
+        # 同一件事的另一半：加条件型是 regulatory_cost，准入否决型必须是 access。
+        # 两张卡若判成同一类，说明「成本」与「准入」没被分开。
+        "2026_datacenter_moratorium": "access",
+    }
+    assert not (set(expected) - set(kinds)), set(expected) - set(kinds)
+    wrong = {key: kinds[key] for key in expected if kinds[key] != expected[key]}
+    assert not wrong, wrong
 
     scenario = next(card for card in cards if card.key == "2026_hormuz_closure")
     assert scenario.status == "draft" and not scenario.ground_truth
@@ -1800,6 +1807,22 @@ def test_buffer_policy() -> None:
         return next(row["damage_pct"] for row in model.damage_report() if row["id"] == "T")
 
     assert damage_for(5) > damage_for(120)
+
+    # 档案策略（不声明 buffer 时）：sanction 必须走 market_access，不是 physical。
+    # 变异 ③ 把 profiles 里的 ("sanction", "market_access") 改成 physical 时，
+    # 上面所有断言都不动（它们全部显式声明了 buffer）——2026-11-13 实测漏抓。
+    policy = run_with("sanction", 5)
+    assert policy["kind"] == "market_access", policy
+
+    # 同上，但把 market_access 的两个输入填上，钉住它是「算出来的」而不是回落：
+    # 30 × (1 − 0.50) × (6 − 1) × 0.12 = 9.0 天
+    data = copy.deepcopy(base)
+    data["nodes"][1].update({"export_markets": 6, "export_to_shock_share": 0.50})
+    model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=3)
+    model.run(3)
+    used = model.agents["T"].buffer_used
+    assert used["kind"] == "market_access" and used["basis"] == "computed", used
+    assert abs(used["days"] - 9.0) < 0.01, used
 
 
 def test_time_horizon() -> None:

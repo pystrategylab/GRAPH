@@ -1,0 +1,542 @@
+key: 2026_datacenter_moratorium
+label: 欧美反数据中心建设的准入否决冲击（2026-11 起）
+profile: micro
+profiles:
+- micro
+epicenter: US_LOCAL
+steps: 8
+step_days: 60
+time_window: 情景假设：2026-11-03 中期选举结果落地 → 2027-12（德州/俄亥俄立法会期与地方禁令执行）
+narrative: |
+  与 `2026_datacenter_backlash`（加条件型、regulatory_cost）是**同一件事的另一半**：
+  那张卡打的是「建得起吗」（账单变重），这张打卡打的是「**让不让建**」（准入被否决）。
+
+  2026-11-03 美国中期选举，10 个州 41 项数据中心地方公投，**40 项倾向限制**——
+  唯一支持开发的是北达科他州 Harwood。俄亥俄是震中：18 个辖区的 21 项措施中至少 14 项通过，
+  禁令门槛普遍是 25MW。Trenton 的 Issue 17 以约 80% 通过，直接封堵该市为
+  1,000MW 亚马逊园区 Annex 约 600 英亩的路径；Wilmington 以约 80% 否决了约 550 英亩重划。
+  州级层面：德州当选州长 Hinojosa 承诺维持暂停至 2027-01 立法会通过费率与水资源保护，
+  Abbott 此前已停发新电网接入（审计最多 300 个项目）；纽约 EO 62 超大枢纽暂停令继续在效。
+
+  传导结构与「成本型」完全不同：不是从营收里扣一块钱再由固定成本放大，
+  而是**关掉一块市场**。谁的管道集中、已批比例低、能落地的辖区少，谁就先被卡住；
+  大厂靠多州与欧洲的已批容量把需求搬走，退出的容量反而变成它们的份额。
+
+  一个反直觉的关键：**禁令门槛是 25MW**。以城域小站为主的运营商（单站多在 25MW 以下）
+  基本落在门槛之外，反而是「越大越先被禁」——这条不对称是这张卡的第二个分叉点，
+  与「谁杠杆高谁先死」不是同一件事。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-11-13'
+sources:
+- '2026-11-03 美国中期选举地方公投：Ballotpedia 计 10 个州 41 项数据中心相关措施，
+  除北达科他 Harwood 一项外全部倾向限制；已公布结果的 38 项中 28 项「禁建/暂停」得票率超 70%'
+- '俄亥俄：18 个辖区 21 项措施，至少 14 项通过禁建或限制（此前全州已有 125 项在效）；
+  Trenton Issue 17 约 80% 通过，禁止 25MW 以上数据中心，封堵为该市 1,000MW 亚马逊园区
+  Annex 约 600 英亩；Wilmington 四项公投约 80% 否决约 550 英亩重划；
+  Grove City 要求 >20MW 用电或 >50 万加仑/日的项目先经公投'
+- '州级：Texas 当选州长 Gina Hinojosa 承诺在 2027-01 立法会通过费率与水资源保护前维持暂停，
+  Abbott 已于 2026-08 停发新电网接入并暂停许可（审计最多 300 个项目）；Ohio 当选州长
+  Amy Acton 主张「有条件暂停」（要求数据中心承担 100% 公用事业成本）；Georgia 当选州长
+  Bottoms 主张暂停并取消税收优惠，民主党同时拿下州公用事业委员会'
+- 'datacenterbans.com（2026-11-09 更新）：25 个州有在效禁令/暂停、7 个州立法推进、
+  10 个州讨论中，32/50 个州处于限制或考虑限制状态；全州级暂停实际在效的是德州与纽约
+  （纽约 EO 62 超大枢纽暂停令；《负责任数据中心发展法案》仍待州长签署）'
+- '管道敞口：BloombergNEF 估德州暂停危及全美 253GW 管道中近 20%（约 50GW）；
+  GLJ Research 估 13GW；高盛估民主党州地胜选导致的暂停可能影响约 45% 的计划新增容量'
+- '已实现的项目退出：Data Center Watch（10a Labs）计 2026Q1 至少 75 个项目约 1,300 亿美元
+  被阻或延迟，Q2 再增 45 个项目约 680 亿美元；S&P Global 计截至 2026-08 初全美 145 个以上
+  项目被延迟或取消，绝大多数归因公众反对'
+- '存量与管道口径：451 Research / S&P Global，2026Q2 全美 3,173 个在运数据中心
+  （约 56.6GW IT 功率）另加 1,140 个规划项目'
+- '民调：Washington Post–ABC–Ipsos 选前七成美国人反对在本地新建数据中心（含多数共和党人）；
+  NBC 出口民调 76% 反对本地建、57% 认为 AI 对社会的伤害大于帮助、
+  64% 不愿投给支持本地建数据中心的候选人；Reuters/Ipsos（2026-06）77% 担心数据中心推高电费'
+- '2026-11-04 选后首个交易日：微软、亚马逊、Alphabet 上涨；CoreWeave 约 −10%，
+  Hut 8 与 Cipher 各约 −20%，AI neocloud 与芯片股跌幅最深'
+- '电价传导：PJM 独立市场监控（Monitoring Analytics）估 2026 年 1–7 月数据中心负荷
+  占 PJM 批发电价 9%（约 10.48 美元/MWh），四次容量拍卖合计抬高容量收入 294 亿美元；
+  PJM 批发电价总成本同比 +46% 至 116.53 美元/MWh。Rutgers 研究（22,834 个邮编、24 州、
+  2014–2024）估附近有数据中心使典型家庭月电费仅增约 2.09 美元、且效用区层面消失，
+  但 PJM 2025-26 容量价飙升中 63% 归因数据中心需求，使新泽西 2025-06 居民账单涨 17–20%，
+  作者估新建数据中心对本地账单的传导有 4–5 年滞后'
+- '欧洲：2026-11-06 阿姆斯特丹微软数据中心工地冲突 1 人被捕；11-07 都柏林约 2,000 人游行、
+  赫尔辛基约 1,300 人集会、芬兰多镇同步；「停止肮脏数据中心」联盟覆盖 15 国 100 余组织；
+  11-14 爱丁堡计划游行（75 个组织，苏格兰至少 23 个拟建 AI 项目）；苏格兰政府承诺
+  2026 年底前出台新规划指引'
+- '欧洲各国：爱尔兰 2025 年数据中心占全国计量用电 23%（并有 2026-01《大型能源用户行动计划》）；
+  芬兰在建/规划数据中心总值约 800 亿欧元，谷歌 2026-09 宣布 130 亿欧元（其在欧洲最大单笔），
+  某选址未完成环评即清伐林地、建设方遭刑事调查；英国 2030 年前需至少 6GW，德文郡
+  850 英亩（约 3.44 平方公里）项目遭强烈反对，微软因电网接入延误退出 Nscale 埃塞克斯劳顿项目；
+  意大利、葡萄牙收紧环保监管，丹麦紧急立法把数据中心排在供电顺序末位，德国 PUE ≤ 1.2'
+- '佛罗里达州公用事业委员会驳回 Duke Energy Florida 的大负荷电价提案（SB 484 首次实测），
+  理由是未能保证每个大客户覆盖其全部服务成本——费率保护类立法开始被严格执行'
+- '待观察节点：2026-12 ERCOT 电网审计截止、2027-01 德州立法会开议、
+  弗吉尼亚劳登县 11-17 对暂停受理申请的投票（全美最大数据中心市场）'
+actors:
+- id: US_LOCAL
+  label: 地方公投 / 州级暂停（41 项公投 + 25 州在效限制）
+  role: 震中
+  power: 78
+  control: 62
+  asset_multiplier: 1.0
+  volatility: 0.15
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  - S3
+  confidence: high
+- id: CRWV
+  label: CoreWeave（算力租赁，GPU 重资产）
+  role: 受害方
+  power: 66
+  asset_multiplier: 2.4
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.60
+  approved_capacity_share: 0.30
+  # 缓冲口径：管道集中在少数州，可迁移的辖区少；受影响辖区占其管道七成
+  export_markets: 7
+  export_to_shock_share: 0.70
+  regulatory_burden: 0.0
+  evidence:
+  - S6
+  - S8
+  confidence: medium
+- id: CIFR
+  label: Cipher Mining（比特币挖矿转 AI 托管）
+  role: 受害方
+  power: 34
+  asset_multiplier: 2.5
+  volatility: 0.55
+  strategic_intent_group: 2
+  fixed_cost_share: 0.65
+  approved_capacity_share: 0.20
+  export_markets: 3
+  export_to_shock_share: 0.85
+  regulatory_burden: 0.0
+  evidence:
+  - S8
+  confidence: medium
+- id: ORCL
+  label: Oracle（Stargate 阿比林等超大园区）
+  role: 受害方
+  power: 80
+  asset_multiplier: 2.0
+  volatility: 0.4
+  strategic_intent_group: 2
+  fixed_cost_share: 0.45
+  approved_capacity_share: 0.40
+  export_markets: 10
+  export_to_shock_share: 0.45
+  regulatory_burden: 0.0
+  evidence:
+  - S4
+  - S5
+  confidence: medium
+- id: DLR
+  label: Digital Realty（出租型 REIT，大园区为主）
+  role: 受害方
+  power: 70
+  asset_multiplier: 1.7
+  volatility: 0.3
+  strategic_intent_group: 2
+  fixed_cost_share: 0.55
+  approved_capacity_share: 0.55
+  export_markets: 28
+  export_to_shock_share: 0.40
+  regulatory_burden: 0.0
+  evidence:
+  - S7
+  confidence: medium
+- id: EQIX
+  label: Equinix（城域小站为主，单站多在 25MW 门槛下）
+  role: 受害方
+  power: 72
+  asset_multiplier: 1.7
+  volatility: 0.28
+  strategic_intent_group: 2
+  fixed_cost_share: 0.55
+  approved_capacity_share: 0.65
+  export_markets: 68
+  export_to_shock_share: 0.15
+  regulatory_burden: 0.0
+  evidence:
+  - S2
+  - S7
+  confidence: medium
+- id: MSFT
+  label: 微软（多州 + 欧洲已批容量，可迁移）
+  role: 受益方
+  power: 98
+  asset_multiplier: 1.8
+  volatility: 0.25
+  strategic_intent_group: 1
+  fixed_cost_share: 0.30
+  approved_capacity_share: 0.70
+  export_markets: 58
+  export_to_shock_share: 0.12
+  regulatory_burden: 0.0
+  evidence:
+  - S8
+  - S9
+  confidence: medium
+- id: AMZN
+  label: 亚马逊 AWS（多州已批，但 Trenton 园区被公投封堵）
+  role: 受益方
+  power: 95
+  asset_multiplier: 1.8
+  volatility: 0.25
+  strategic_intent_group: 1
+  fixed_cost_share: 0.30
+  approved_capacity_share: 0.65
+  export_markets: 48
+  export_to_shock_share: 0.16
+  regulatory_burden: 0.0
+  evidence:
+  - S2
+  - S8
+  confidence: medium
+- id: GOOGL
+  label: Alphabet（芬兰 130 亿欧元扩张，欧洲同时承压）
+  role: 受益方
+  power: 96
+  asset_multiplier: 1.8
+  volatility: 0.28
+  strategic_intent_group: 1
+  fixed_cost_share: 0.30
+  approved_capacity_share: 0.65
+  export_markets: 38
+  export_to_shock_share: 0.22
+  regulatory_burden: 0.0
+  evidence:
+  - S8
+  - S10
+  confidence: medium
+- id: GEV
+  label: GE Vernova（电力设备，二跳：交付后移）
+  role: 受害方
+  power: 78
+  asset_multiplier: 1.5
+  volatility: 0.35
+  strategic_intent_group: 3
+  fixed_cost_share: 0.45
+  approved_capacity_share: 0.70
+  export_markets: 96
+  export_to_shock_share: 0.12
+  regulatory_burden: 0.0
+  evidence:
+  - S8
+  confidence: low
+- id: CEG
+  label: Constellation Energy（独立发电商，二跳：PPA 需求下修）
+  role: 受害方
+  power: 76
+  asset_multiplier: 1.6
+  volatility: 0.32
+  strategic_intent_group: 3
+  fixed_cost_share: 0.50
+  approved_capacity_share: 0.60
+  export_markets: 6
+  export_to_shock_share: 0.35
+  regulatory_burden: 0.0
+  evidence:
+  - S8
+  confidence: low
+relations:
+- source: US_LOCAL
+  target: CRWV
+  type: regulation
+  weight: 8
+  buffer: market_access
+  evidence:
+  - S6
+  note: 管道最激进、已批比例最低，且集中在被禁的少数州
+- source: US_LOCAL
+  target: CIFR
+  type: regulation
+  weight: 7
+  buffer: market_access
+  evidence:
+  - S8
+  note: 矿场转托管，站址集中在德州/俄亥俄，改址成本高于新建
+- source: US_LOCAL
+  target: ORCL
+  type: regulation
+  weight: 6
+  buffer: market_access
+  evidence:
+  - S4
+  - S5
+  note: 阿比林等超大园区落在德州暂停范围内，单位容量最大、被门槛直接命中
+- source: US_LOCAL
+  target: DLR
+  type: regulation
+  weight: 4
+  buffer: market_access
+  evidence:
+  - S7
+  note: 新建以 30MW 以上园区为主，正落在 25MW 门槛之上
+- source: US_LOCAL
+  target: EQIX
+  type: regulation
+  weight: 2
+  buffer: market_access
+  evidence:
+  - S2
+  - S7
+  note: 城域小站为主，单站多在 25MW 门槛之下，属于「门槛之外」的一类
+- source: US_LOCAL
+  target: GEV
+  type: regulation
+  weight: 3
+  buffer: market_access
+  evidence:
+  - S8
+  note: 二跳：项目被否 → 燃机与并网设备订单交付后移，不是取消
+- source: US_LOCAL
+  target: CEG
+  type: regulation
+  weight: 3
+  buffer: market_access
+  evidence:
+  - S8
+  note: 二跳：数据中心购电协议需求下修，存量核电合同不受影响
+- source: US_LOCAL
+  target: MSFT
+  type: regulation
+  weight: 2
+  buffer: market_access
+  evidence:
+  - S8
+  note: 同样受约束，但多州与欧洲已批容量提供了迁移空间
+- source: US_LOCAL
+  target: AMZN
+  type: regulation
+  weight: 3
+  buffer: market_access
+  evidence:
+  - S2
+  note: 具体损失已发生：Trenton 1,000MW 园区被公投封堵
+- source: US_LOCAL
+  target: GOOGL
+  type: regulation
+  weight: 2
+  buffer: market_access
+  evidence:
+  - S10
+  note: 欧洲同向承压（芬兰环评刑事调查、15 国联合行动）
+- source: CRWV
+  target: MSFT
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S8
+  note: 租赁商项目被否后，租户把同一批算力需求转回自建
+- source: CRWV
+  target: AMZN
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S8
+  note: ''
+- source: ORCL
+  target: MSFT
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S4
+  - S8
+  note: 超大园区延期，客户转向已有已批容量的供应商
+- source: ORCL
+  target: AMZN
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S4
+  note: ''
+- source: CIFR
+  target: MSFT
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S8
+  note: 矿场转托管项目退单，需求回流到可交付的一方
+- source: DLR
+  target: AMZN
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S7
+  note: 租户从第三方托管转回自建
+indicators:
+- entity: US_LOCAL
+  name: 地方公投项数
+  value: 41.0
+  unit: 项（10 个州）
+  evidence:
+  - S1
+  confidence: high
+- entity: US_LOCAL
+  name: 倾向限制的公投项数
+  value: 40.0
+  unit: 项
+  evidence:
+  - S1
+  confidence: high
+- entity: US_LOCAL
+  name: 在效禁令/暂停的州数
+  value: 25.0
+  unit: 个（另有 7 个立法推进中）
+  evidence:
+  - S3
+  confidence: high
+- entity: US_LOCAL
+  name: 俄亥俄通过的限制措施数
+  value: 14.0
+  unit: 项（共 21 项）
+  evidence:
+  - S2
+  confidence: high
+- entity: US_LOCAL
+  name: Trenton Issue 17 赞成率
+  value: 80.0
+  unit: '%'
+  evidence:
+  - S2
+  confidence: high
+- entity: US_LOCAL
+  name: 禁令功率门槛
+  value: 25.0
+  unit: 兆瓦
+  evidence:
+  - S2
+  confidence: medium
+- entity: US_LOCAL
+  name: 2026 年内被阻或延迟的项目数
+  value: 145.0
+  unit: 个（截至 8 月初，S&P Global）
+  evidence:
+  - S5
+  confidence: medium
+- entity: US_LOCAL
+  name: 2026Q1 被阻投资额
+  value: 130.0
+  unit: 十亿美元
+  evidence:
+  - S5
+  confidence: medium
+- entity: US_LOCAL
+  name: 德州暂停危及容量（GLJ 估）
+  value: 13.0
+  unit: 吉瓦
+  evidence:
+  - S4
+  confidence: low
+- entity: US_LOCAL
+  name: 全美管道中受暂停影响比例（BNEF 估）
+  value: 20.0
+  unit: '%'
+  evidence:
+  - S4
+  confidence: low
+- entity: US_LOCAL
+  name: 本地反对新建的比例（WaPo-ABC-Ipsos）
+  value: 70.0
+  unit: '%'
+  evidence:
+  - S5
+  confidence: medium
+- entity: US_LOCAL
+  name: 出口民调「反对本地建」比例
+  value: 76.0
+  unit: '%'
+  evidence:
+  - S5
+  confidence: medium
+- entity: EQIX
+  name: 单站功率上限（城域小站典型值）
+  value: 25.0
+  unit: 兆瓦以下
+  evidence:
+  - S7
+  confidence: low
+- entity: US_LOCAL
+  name: 欧洲参与联合行动的国家数
+  value: 15.0
+  unit: 个（100 余组织）
+  evidence:
+  - S10
+  confidence: medium
+- entity: US_LOCAL
+  name: 爱尔兰数据中心占计量用电
+  value: 23.0
+  unit: '%（2025）'
+  evidence:
+  - S10
+  confidence: high
+- entity: US_LOCAL
+  name: 芬兰在建/规划数据中心总值
+  value: 80.0
+  unit: 十亿欧元
+  evidence:
+  - S10
+  confidence: medium
+calibration:
+  sourced:
+  - approved_capacity_share
+  - buffer_days
+  - control
+  judgment:
+  - export_markets
+  - export_to_shock_share
+  - fixed_cost_share
+  - asset_multiplier
+  - volatility
+  - power
+  - regulatory_burden
+  note: |
+    sourced = 门槛（25MW）、公投结果、在效州数、跌幅、管道估值都可由公开来源复核；
+    judgment = 「可落地辖区数」与「受影响辖区占管道比重」——这两个数没有任何一家
+    运营商完整披露，是按公开项目地图与在建清单估的，属于**本卡最软的一层**。
+    因此结论应读作「排序与方向」，不能读作「某家受损 X%」。
+notes: |
+  这张卡要检验的机制：**准入否决不是成本，是关掉一块市场；而关掉之后需求会迁移**。
+
+  与 `2026_datacenter_backlash` 的分工（两张卡不能互相印证）：
+  · 那张卡问「账单变重之后谁先扛不住」，`impact_kind = regulatory_cost`，
+    震中是一个费率监管方，传导靠固定成本刚性放大；
+  · 这张卡问「市场被关掉之后谁还能建」，`impact_kind = access`，
+    震中是一批互不协调的公投与暂停令，传导靠「可迁移辖区数」。
+  同一批公司在两张卡里的名次**应该不同**，不同才说明两个机制被分开了；
+  如果两张卡给出同一份排序，说明我只是把同一件事写了两次。
+
+  三个必须写进解读的不对称：
+  · **门槛是 25MW，所以「越大越先被禁」**。以城域小站为主的运营商（EQIX）落在
+    门槛之外，它的「受损轻」不是因为它更强，而是因为它不够大。这条不对称与
+    「谁杠杆高谁先死」是两件不同的事，本卡同时包含两者，解读时必须分开说。
+  · **缓冲字段的语义被复用了**：`export_markets` 表示「可落地的辖区数」、
+    `export_to_shock_share` 表示「受影响辖区占其管道比重」，不是出口市场与出口占比。
+    这与 2019 集采卡是同一种借用——`market_access` 口径只认这两个字段名。
+  · **替代边只给承接方发收益、不减免受害方损害**。所以本卡能检验
+    「大厂会不会被往前推」，检验不了「小厂因为让出需求而受损更轻」。
+    现实中后者恰恰是假的（让出需求只会更差），所以这条限制在本卡方向上无害。
+
+  结构性简化：
+  · 单震中。现实中是 41 项公投 + 25 州在效限制 + 15 国抗议，没有统一源头，
+    也没有先后顺序。这里把它们压成一个节点，因此**扩散速度被系统性低估**。
+  · 没有建模「诉讼」。俄亥俄的公投禁令已被开发商威胁起诉，法律不确定性
+    在本卡里不存在——这会高估禁令的执行刚性。
+  · 时间窗内未发生的事件（劳登县 11-17 投票、12 月 ERCOT 审计、2027-01 德州立法会）
+    只作为情景分岔的背景，不是卡片输入。
+
+  这张卡**不进回测**：没有 ground_truth。真值需要「未来 12 个月各运营商实际退出/延期
+  的管道占比」，现在只有总额（145 个项目、1,300+680 亿美元）没有按运营商分解。
+  单日跌幅不能当真值——那是情绪定价，不是机制输出，混进来就是口径错配。

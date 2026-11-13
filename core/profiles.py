@@ -506,6 +506,12 @@ _MICRO_FIELDS: tuple[NodeField, ...] = (
     _COST_RIGIDITY,  # 企业的固定成本同样降不下来
     _REGULATORY_BURDEN,  # 监管强制成本：签了就得付，与利用率无关
     _APPROVED_CAPACITY,  # 监管口径的缓冲：已批容量占管线比例
+    # 准入型冲击（关税/禁运/公投否决）的缓冲输入。少了这两个字段，
+    # 边声明 `buffer: market_access` 会静默回落到 60 天默认值——
+    # 三张 access 卡（2013 光伏、2019 集采、2026 准入）都因此把「缓冲」
+    # 这一维跑成了常数（2026-11-13 修）。
+    _EXPORT_MARKETS,
+    _EXPORT_SHOCK_SHARE,
 )
 
 _SHARED_DUAL_TRACK = """
