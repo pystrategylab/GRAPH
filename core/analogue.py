@@ -239,6 +239,64 @@ def feature_ranges(pool: Sequence[Fingerprint]) -> dict[str, float]:
 SAME_TOLERANCE = 0.25
 
 
+def group_dimension_audit(pool: Sequence[Fingerprint]) -> list[dict[str, object]]:
+    """按冲击类型分组，报出**组内**每一维还有没有区分力（2026-11-14）。
+
+    为什么不能只报全库极差：``_dim_diff`` 的归一化分母取自**全库**，只要全库
+    有分歧，这一维在每一组里都算"有效"——哪怕本组内五例取值完全相同。于是
+    分子恒为 0、分母照样占一个名额。
+
+    后果分两层，必须分开说：
+      - **排序不受影响**：同一组内所有配对都除以同一个分母，是个常数乘数。
+      - **距离的绝对值不再等于"五维平均差"**：物理断供组实际只有两维在投票
+        （缓冲、承接），另两维（价格份额、监管成本）在该组内全员为零，只贡献
+        0 分子，把距离整体压到 2/5。
+
+    所以"五维坐标"要按病种读，不能按库读。留一验证命中率高，在物理断供这一
+    组上只能说明**缓冲厚度的排序**找对了，不能说明五项机制都吻合——这句不写
+    进报告，读者会把 7/8 当成"五维模型很准"。
+
+    单例组（库里只有一例的类型）没有组内配对，``comparable=False``，
+    不能报"维度都有效"：那是没有比较对象，不是比较通过。
+    """
+    spans = feature_ranges(pool)
+    kinds: list[str] = []
+    for fp in pool:
+        if fp.shock_type not in kinds:
+            kinds.append(fp.shock_type)
+    rows: list[dict[str, object]] = []
+    for kind in kinds:
+        group = [fp for fp in pool if fp.shock_type == kind]
+        if len(group) < 2:
+            rows.append(
+                {
+                    "shock_type": kind,
+                    "count": len(group),
+                    "active": [],
+                    "flat": [],
+                    "comparable": False,
+                    "spans": {},
+                }
+            )
+            continue
+        active: list[str] = []
+        flat: list[str] = []
+        for name in FEATURES:
+            values = {round(fp.values[name], 6) for fp in group}
+            (flat if len(values) == 1 else active).append(name)
+        rows.append(
+            {
+                "shock_type": kind,
+                "count": len(group),
+                "active": active,
+                "flat": flat,
+                "comparable": True,
+                "spans": {name: spans.get(name, 0.0) for name in FEATURES},
+            }
+        )
+    return rows
+
+
 def compare(
     target: Fingerprint,
     neighbour: Fingerprint,

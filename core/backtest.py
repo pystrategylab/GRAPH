@@ -1270,19 +1270,62 @@ def format_markdown(report: BacktestReport) -> str:
             "于是这一维从区分力最弱一跃成为最强，而它只有一例支撑。"
         )
         lines.append("")
-        # 光说规则不够：要报出**当前**哪些维已经被这道闸关掉。这一句随库自动更新，
-        # 免得读者以为五个维度都在投票。
-        dead = sorted(dim for dim, span in spans.items() if span <= analogue_mod.MIN_SPAN)
-        if dead:
-            detail = "、".join(f"`{dim}`（{spans[dim]:.3f}）" for dim in dead)
-            pronoun = "它的取值仍列在" if len(dead) == 1 else "它们的取值仍列在"
+        # 光说规则不够：要报出**当前**哪些维的极差撑不起按极差归一。这一句随库自动更新，
+        # 免得读者以为五个维度都在按同一把尺子投票。
+        thin = sorted(dim for dim, span in spans.items() if span <= analogue_mod.MIN_SPAN)
+        if thin:
+            detail = "、".join(f"`{dim}`（{spans[dim]:.3f}）" for dim in thin)
             lines.append(
                 "**当前库的实况**："
-                f"{detail}的极差不超过 {analogue_mod.MIN_SPAN:g}，按上面这条规则**不参与判定**。"
-                f"{pronoun}同构项里供解释，但不影响距离排序——"
-                "要让其中某一维真正起作用，只能补量级更大的案例，不能靠调系数。"
+                f"{detail}的全库极差不超过 {analogue_mod.MIN_SPAN:g}，**按自身极差归一**会把"
+                "几个千分点的差距算成满格差异 1.0，与「一个有、一个没有」等价——"
+                f"所以它们改按 {analogue_mod.MIN_SPAN:g} 归一。"
+                "注意：这类维度**仍然参与投票**，只有双方取值相等时才跳过"
+                "（「都没有这个机制」不是同构证据）。区别只在权重上限："
+                "同一段差距，从满格 1.0 降到不足四成。"
+                "（2026-11-14 修正：原文写「不参与判定」，与同一张表里它出现在差异项自相矛盾——"
+                "1973 vs 1979 的「对峙成本」正是靠这一维判出来的。）"
             )
             lines.append("")
+
+        # 距离只在同一类型内算，所以"五维"要按组数，不能按库数。
+        audit = analogue_mod.group_dimension_audit(
+            [fp for fp in pool if fp.key in analogue_mod.PHENOMENON]
+        )
+        if audit:
+            lines.append("| 冲击类型 | 案例数 | 组内真正有区分力的维度 | 组内全员相同（只占分母） |")
+            lines.append("| --- | --- | --- | --- |")
+            flat_note: list[str] = []
+            for row in audit:
+                kind = analogue_mod.TYPE_TEXT.get(str(row["shock_type"]), str(row["shock_type"]))
+                if not row["comparable"]:
+                    lines.append(f"| {kind} | {row['count']} | —（类型唯一，无组内比较） | — |")
+                    continue
+                name_of = {
+                    "price_share": "价格份额",
+                    "conflict_share": "对峙成本",
+                    "regulatory_share": "监管成本",
+                    "buffer": "缓冲",
+                    "substitute_rate": "补偿供给",
+                }
+                active = "、".join(name_of[d] for d in row["active"]) or "无"
+                flat = "、".join(name_of[d] for d in row["flat"]) or "无"
+                lines.append(f"| {kind} | {row['count']} | {active} | {flat} |")
+                if row["flat"]:
+                    flat_note.append(
+                        f"{kind} {len(row['active'])}/{len(analogue_mod.FEATURES)}"
+                    )
+            lines.append("")
+            if flat_note:
+                lines.append(
+                    "**这张表在说什么**：「组内全员相同」的维度分子恒为 0、分母照占，"
+                    "于是该组距离被压成「有效维数 ÷ 5」。同一组内所有配对除以同一个数，"
+                    "**排序不受影响**，但距离的绝对值不再等于「五维平均差」。"
+                    f"实况：{'、'.join(flat_note)}，"
+                    "也就是说这些组的同构判定实质上只由列出的那几维决定——"
+                    "留一验证的命中要按这个分母读，不能读成「五项机制都吻合」。"
+                )
+                lines.append("")
 
         # 情景卡的幅度迁移：把同构案例的（史料/模型）比值搬过来
         ratios = {

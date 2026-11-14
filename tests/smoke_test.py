@@ -2498,6 +2498,64 @@ def test_historical_analogue() -> None:
     assert price.distance(physical) == 1.0
 
 
+def test_analogue_group_dimensions() -> None:
+    """「五维坐标」要按冲击类型读，不能按库读。
+
+    2026-11-14 实测：距离的分母取**全库**极差，只要全库有分歧，某一维在某一组里
+    就算"有效"——哪怕该组五例取值全同，分子恒 0、分母照占。物理断供组因此实际
+    只有缓冲与承接两维在投票，距离被压成 2/5。排序不受影响（同一组除以同一个数），
+    但「留一验证 7/8 = 五维都很准」这个读法是错的。
+
+    同时钉住另一处：极差不足 MIN_SPAN 的维度**仍然参与投票**，只是改了分母。
+    报告曾写它「不参与判定」，与同一张表里它出现在差异项自相矛盾。
+    """
+    from core import analogue
+
+    pool = [fp for fp in analogue.fingerprints(include_scenario=False) if fp.key in analogue.PHENOMENON]
+    rows = analogue.group_dimension_audit(pool)
+    assert {row["shock_type"] for row in rows} == {fp.shock_type for fp in pool}
+
+    for row in rows:
+        group = [fp for fp in pool if fp.shock_type == row["shock_type"]]
+        if len(group) < 2:
+            # 单例组没有比较对象，不能报「维度都有效」——那是没比较，不是比过了
+            assert row["comparable"] is False
+            assert row["active"] == [] and row["flat"] == []
+            continue
+        assert row["comparable"] is True
+        assert set(row["active"]) | set(row["flat"]) == set(analogue.FEATURES)
+        assert not (set(row["active"]) & set(row["flat"]))
+        for name in row["flat"]:
+            assert len({fp.values[name] for fp in group}) == 1, (row["shock_type"], name)
+        for name in row["active"]:
+            assert len({fp.values[name] for fp in group}) > 1, (row["shock_type"], name)
+
+    # 物理断供组：若它仍有「组内全员相同」的维度，报告必须把这层压降披露出来
+    physical = next((row for row in rows if row["shock_type"] == "physical"), None)
+    if physical and physical["comparable"] and physical["flat"]:
+        assert len(physical["active"]) < len(analogue.FEATURES)
+
+    # 极差不足 MIN_SPAN 但取值不等的维度：必须仍产生一条判定，不许静默跳过
+    base = {
+        "price_share": 0.2,
+        "conflict_share": 0.0,
+        "regulatory_share": 0.0,
+        "buffer": 0.2,
+        "substitute_rate": 0.0,
+    }
+    spans = {
+        "price_share": 0.4,
+        "conflict_share": 0.024,  # <= MIN_SPAN
+        "regulatory_share": 0.9,
+        "buffer": 0.4,
+        "substitute_rate": 0.3,
+    }
+    left = analogue.Fingerprint("a", "甲", "price", {**base, "conflict_share": 0.024})
+    right = analogue.Fingerprint("b", "乙", "price", {**base, "conflict_share": 0.006})
+    same, diff = analogue.compare(left, right, spans)
+    assert any("对峙" in item for item in same + diff), (same, diff)
+
+
 def test_regulatory_cost() -> None:
     """监管成本型冲击：类型由数据推导、机制真的生效、豁免真的豁免、零值维度不算同构。
 
@@ -3617,6 +3675,7 @@ def main() -> None:
         test_mass_vs_control,
         test_price_channel,
         test_historical_analogue,
+        test_analogue_group_dimensions,
         test_regulatory_cost,
         test_nem3_case,
         test_saturation_visibility,
