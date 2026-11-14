@@ -3534,6 +3534,29 @@ def test_cost_caliber_guards_the_direction_of_the_field() -> None:
         assert "固定成本占比" not in field.description, (profile_key, field.description)
 
 
+def test_scenario_table_does_not_use_three_seeds() -> None:
+    """情景卡的排序不能退回 3 个种子 —— 双峰卡会被单个高支种子拉到错误名次。
+
+    背景（2026-11-14）：霍尔木兹卡在默认模型（逐边掷骰的 `economic`）下对「中国」是双峰的：
+    30 个种子里 **22 个给 0.7%、8 个给 2.5%**，中间值不存在。情景表原来只抽 3 个种子
+    （`DEFAULT_SEEDS = 7,42,2024`）取均值，其中 2024 恰好落在 2.5 那支 ⇒ 均值 1.3 把中国排到第 1；
+    而逐种子投票是 18/30「韩国 > 印度 > 中国」，去随机模型给的也是韩 > 印 > 中。
+    **同一张卡、同一份代码，只因为种子表少，榜首就换了人。**
+
+    ⇒ 这里钉的是**机制**（情景卡必须用足够大且互不重复的种子集），不是某个具体名次：
+    名次会随卡片与模型漂移，而「3 个种子 + 双峰 = 抽签」不会。
+    """
+    import inspect
+
+    from core import backtest as bt
+
+    seeds = tuple(inspect.signature(bt.scenario_rows).parameters["seeds"].default)
+    assert len(seeds) >= 30, f"情景卡种子数退化到 {len(seeds)}，双峰分布下均值会被单支种子拉偏"
+    assert seeds != tuple(bt.DEFAULT_SEEDS), "情景卡不能复用回测的 3 种子集"
+    # 重复同一个种子加次数等于没加样本：30 个 7 号种子和 1 个没区别
+    assert len(set(seeds)) == len(seeds), "情景卡种子必须互不重复"
+
+
 def main() -> None:
     for test in (
         test_schemas,
@@ -3610,6 +3633,7 @@ def main() -> None:
         test_aggregation_is_order_independent,
         test_duel_excludes_non_discriminating_cases,
         test_caliber_conflict_excluded_from_vote,
+        test_scenario_table_does_not_use_three_seeds,
     ):
         test()
         print(f"[ok] {test.__name__}")

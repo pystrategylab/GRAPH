@@ -27,6 +27,13 @@ from .profiles import Profile
 
 DEFAULT_DIR = card_store.CARDS_DIR
 DEFAULT_SEEDS = (7, 42, 2024)
+#: 情景卡专用种子集。**为什么不能沿用 3 个种子**：情景卡的排序不参与打分，但它会被印进报告，
+#: 而默认模型是逐边掷骰的随机级联，单卡可能出现**双峰**（霍尔木兹卡的中国：22/30 个种子给 0.7%、
+#: 8/30 给 2.5%，中间值不存在）。3 个种子里只要有 1 个落在高支，**均值**就会被拉过去并把该国排到第 1
+#: ——2026-11-14 实测：seed 7/42/2024 的均值给「中国 1.3 > 韩国 1.2」，而逐种子投票是 18/30
+#: 「韩国 > 印度 > 中国」。均值法在双峰分布上本来就没有意义，种子数少只是把这件事放大。
+#: 30 个种子是项目里 `_run_hormuz.py` 已经在用的口径；单次模型 0.8ms，两张情景卡共 +1.3s。
+SCENARIO_SEEDS = tuple(range(30))
 TOP_K = 3
 PASS_THRESHOLD = 0.66  # 前三命中两个及以上
 PARTIAL_THRESHOLD = 0.33
@@ -535,10 +542,14 @@ def run(
 # ==========================================
 # 报告输出
 # ==========================================
-def scenario_rows(directory: str | Path | None = None, seeds: Iterable[int] = DEFAULT_SEEDS) -> list[dict[str, Any]]:
+def scenario_rows(directory: str | Path | None = None, seeds: Iterable[int] = SCENARIO_SEEDS) -> list[dict[str, Any]]:
     """跑「情景卡」：有 price_shock、没有 ground_truth 的草稿卡（如霍尔木兹关闭）。
 
     与回测严格区分：情景卡没有史实可对账，只给排序、幅度与稳定性，不参与打分。
+
+    默认种子取 ``SCENARIO_SEEDS``（30 个）而不是 ``DEFAULT_SEEDS``（3 个）：这两张卡都是
+    随机级联，损害分布可能双峰，3 个种子的**均值**会被单个高支种子拉到错误的名次
+    （2026-11-14 霍尔木兹实测，见 ``SCENARIO_SEEDS`` 的注释）。
     """
     from . import sensitivity  # 延迟导入，避免循环依赖
 
@@ -1342,6 +1353,13 @@ def format_markdown(report: BacktestReport) -> str:
         lines.append("## 十一、附录：情景推演（非史料案例）")
         lines.append("")
         lines.append("情景卡没有史实可对账，**不参与打分**；这里只给出排序、幅度与稳定性，作为用法示范。")
+        lines.append("")
+        lines.append(
+            f"排序取 **{len(SCENARIO_SEEDS)} 个种子的均值**（不用 3 个）：这两张卡都是随机级联，"
+            "单卡可能**双峰**（霍尔木兹卡的中国在 30 个种子里是 0.7%×22 与 2.5%×8，中间值不存在），"
+            "种子少时**均值**会被单个高支种子拉过去、把该国排到第 1。"
+            "**均值在双峰分布上本身不是「期望损失」，只是摊平后的一个数**——见第十节第 5 条。"
+        )
         lines.append("")
         lines.append("| 情景 | 震中 | 价格倍数 | 前三（多种子均值） | 稳定性 | 报幅度 |")
         lines.append("| --- | --- | --- | --- | --- | --- |")
