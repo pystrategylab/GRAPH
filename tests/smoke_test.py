@@ -3115,6 +3115,112 @@ def test_manual_kb() -> None:
     assert "M7" in answer
 
 
+def test_manual_kb_sync() -> None:
+    """手册库必须与目录**当前状态**一致，否则「接了知识库」等于没接。
+
+    四条，每条都对应一次真实踩坑：
+
+    ① **新增要生效**。``manual.kb()`` 曾经写成「只在库为空时扫一遍」，
+       于是往 data/manual 加文档后索引永远不更新，界面上的篇数还是旧的。
+    ② **改动要替换**。``add_document`` 按内容 sha 去重，只能保证同一份内容不重复入库；
+       文档一改 sha 就变，旧版本分块留在库里继续被命中——问一个问题会召回改前改后的两套说法。
+    ③ **删除要移除**。否则引用会指向已经不存在的段落，而 ``get()`` 校验不出来。
+    ④ **M 号要取得到**。``_REF`` 曾经只认 E 前缀，``get("M3")`` 恒为 None，
+       手册引用点了没反应；同时 E 库不能拿 M 号取文（两套编号必须互不认）。
+    """
+    import tempfile
+    from pathlib import Path as _Path
+
+    from core.kb import KnowledgeBase, query_terms
+
+    folder = _Path(tempfile.mkdtemp(prefix="kb_sync_"))
+    (folder / "a.md").write_text("# 甲篇\n\n库存天数是一种物理口径，可以撑住不断供。", encoding="utf-8")
+    (folder / "b.md").write_text("# 乙篇\n\n前三命中两个算通过，这个阈值是硬性约定。", encoding="utf-8")
+    store = KnowledgeBase(_Path(tempfile.mkdtemp(prefix="kb_db_")) / "t.sqlite3", prefix="M")
+
+    out = store.sync_directory(folder)
+    assert out["added"] == 2, out
+    assert store.search("物理口径"), "入库后应能检索到"
+
+    # ② 改动 → 替换，不是追加
+    (folder / "a.md").write_text("# 甲篇\n\n外储覆盖净进口是金融口径，与库存不是一回事。", encoding="utf-8")
+    out = store.sync_directory(folder)
+    assert out["replaced"] == 1 and out["added"] == 0, out
+    assert store.stats()["documents"] == 2, store.stats()
+    assert not [h for h in store.search("物理口径 撑住", limit=10) if "撑住不断供" in h.body], \
+        "旧版本内容仍在库里（替换没生效）"
+
+    # ③ 删除 → 移除
+    (folder / "b.md").unlink()
+    out = store.sync_directory(folder)
+    assert out["removed"] >= 1, out
+    assert store.stats()["documents"] == 1, store.stats()
+    assert not [h for h in store.search("阈值 硬性约定", limit=10) if h.title.startswith("乙")], \
+        "已删除的文档仍被召回"
+
+    # 无变化时幂等
+    out = store.sync_directory(folder)
+    assert out["added"] == out["replaced"] == out["removed"] == 0, out
+
+    # ④ M 号取原文；E 库不认 M 号
+    hits = store.search("外储 净进口", limit=1)
+    assert hits, "应能检索到"
+    back = store.get(hits[0].ref)
+    assert back is not None and back.body == hits[0].body, f"M 号取不回原文：{hits[0].ref}"
+    other = KnowledgeBase(_Path(tempfile.mkdtemp(prefix="kb_e_")) / "e.sqlite3", prefix="E")
+    assert other.get(hits[0].ref) is None, "史料库不应接受 M 编号"
+
+    # 疑问虚词不能污染查询：'是什么' 三个字曾占掉 4 个 token 里的 3 个
+    terms = query_terms("MIN_SPAN 是什么")
+    assert "min_span" in terms, terms
+    assert not {"是什", "什么", "是什么"} & set(terms), f"疑问虚词未剔除：{terms}"
+
+
+def test_manual_chunks_and_recall() -> None:
+    """手册库的两条质量线：块要有**单一主题**，召回要落在**正确的小节**上。
+
+    为什么这两条必须分开测（2026-11-14 实测）：
+        只统计「top-3 里有没有出现期望篇目」时，覆盖率能到 100%，但抽查看实际内容，
+        问「缓冲有几种口径」召回的是「没有哪个模型最优」——命中了同一篇，答的是另一件事。
+        篇目级指标太粗，掩盖了块内混主题与排序被标题污染两件事。
+
+    ① **块内只许有一个小节标题**。分块若按字数灌满 700，一个块会同时装下
+       「模型怎么排」的后半段和「缓冲七种口径」的前半段，命中后读者看到的是开头那半截。
+    ② **top-1 必须真的讲这件事**。这条用关键词钉住几个代表性问法；文档改写让它变红是
+       预期的——它提醒你回头检查召回，而不是让你放宽断言。
+    """
+    import tempfile
+    from pathlib import Path as _Path
+
+    from core import manual
+    from core.kb import split_text
+
+    tmp = _Path(tempfile.mkdtemp(prefix="manual_chunk_")) / "m.sqlite3"
+
+    # ① 小节边界即块边界
+    sample = (
+        "# 篇名\n\n## 第一节\n\n" + "甲" * 300 + "\n\n## 第二节\n\n" + "乙" * 300
+        + "\n\n## 第三节\n\n" + "丙" * 300
+    )
+    chunks = split_text(sample)
+    for index, chunk in enumerate(chunks):
+        assert chunk.count("## ") <= 1, f"第 {index} 块混了多个小节：{chunk[:40]}"
+    assert len(chunks) >= 3, f"三个小节应切成至少三块，实际 {len(chunks)}"
+
+    # ② 召回落在讲这件事的小节上
+    cases = [
+        ("缓冲有几种口径", "七种口径"),
+        ("超极差是什么意思", "超极差"),
+        ("替代边为什么不传损害", "替代边"),
+    ]
+    for question, keyword in cases:
+        hits = manual.search(question, limit=3, path=tmp)
+        assert hits, f"「{question}」应有命中"
+        assert keyword in hits[0].body, (
+            f"「{question}」top-1 未命中「{keyword}」，实际段落：{hits[0].body[:60]}"
+        )
+
+
 def test_geomap_selfcontained_and_complete() -> None:
     """沙盘地图四条底线：帧数、自包含、缺口披露、国家必有坐标。
 
@@ -3684,6 +3790,8 @@ def main() -> None:
         test_conflict_channel,
         test_net_exporter,
         test_manual_kb,
+        test_manual_kb_sync,
+        test_manual_chunks_and_recall,
         test_scene_fingerprint_matches_card_fingerprint,
         test_ai_analogue_declares_shock_source,
         test_ai_analogue_skips_missing_dims,

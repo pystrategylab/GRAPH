@@ -190,8 +190,9 @@ def _render_glossary(profile: Profile) -> None:
         try:
             manual_stats = manual_kb.stats()
             st.caption(
-                f"同一份内容也已写入系统手册库（{manual_stats['documents']} 篇 / "
-                f"{manual_stats['chunks']} 段），璇玑回答系统用法时以 [M#] 引用它。"
+                f"系统手册库：{manual_stats['documents']} 篇 / "
+                f"{manual_stats['chunks']} 段。璇玑回答用法、机制、判据类问题时以 [M#] 引用它；"
+                "往 data/manual 加文档会自动入库。"
             )
         except Exception:  # 手册库不可用不影响术语表
             pass
