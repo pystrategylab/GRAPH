@@ -56,6 +56,19 @@ class NationAgent:
         self.cost_penalty = 0.0  # 利润率被固定成本压缩的幅度（0-1）
         self.margin_factor = 1.0  # 收入→利润的折算系数（固定成本占比为 0 时恒等）
         self.terms_of_trade = 0.0  # 多付的钱（贸易条件损失，占体量的比例）：进 power
+        #: 出口侧的对称项：多收的钱（贸易条件收益，占体量的比例）。
+        #: 以前这一侧恒为 0，于是四个出口国「一边被封锁、一边按高价卖完」——
+        #: 账面只记了买方，没记卖方。现在用与损失侧完全相同的公式记收益。
+        self.terms_of_trade_gain = 0.0
+        #: 进口量下降的归因拆分（**两者相加恒等于累计折损**，见 ``step_node``）：
+        #:   unserved_demand     = 买不到（禁运/封锁/无替代货源）
+        #:   demand_destruction  = 不买了（价格调控、需求破坏、主动降负）
+        #: 只做归因、不改总数：``unserved + destruction == 1 − damage_factor``。
+        self.unserved_demand = 0.0
+        self.demand_destruction = 0.0
+        #: 震中被打坏的设施产能：既不是「买不到」也不是「不买了」，单列一科。
+        #: 三个科目相加恒等于 ``1 − damage_factor``（守卫钉住这个等式）。
+        self.direct_damage = 0.0
         self.price_damage = 0.0  # 其中真正传导到国内价格的部分（CPI 轴上游）：不进 power
         self.inflation_pressure = 0.0  # 二轮螺旋压力（CPI 口径，不计入 GDP 损失）
         self.conflict_cost = 0.0  # 劳资对峙造成的额外产出损失（事件标注驱动）
@@ -277,6 +290,20 @@ class StrategicSandboxModel:
                     "cost_pct": round(agent.cost_penalty * 100, 1),
                     #: 贸易条件损失 = 多付的钱（占体量的比例）。这是 GDI 轴，不随传导率折减。
                     "tot_pct": round(agent.terms_of_trade * 100, 1),
+                    #: 出口侧的对称项：多收的钱。账面两边都记，才不会「只记买方」。
+                    "tot_gain_pct": round(agent.terms_of_trade_gain * 100, 1),
+                    #: 换分母：同一笔账，改按「居民最终消费」而不是 GDP 计量。
+                    #: 这是换刻度不是换模型（分子分母都可独立复核）；未填消费占比时给 None，
+                    #: 不给一个看起来中性的 0——「没数据」和「没损失」必须长得不一样。
+                    "household_pct": (
+                        round(agent.terms_of_trade / float(agent.household_consumption_share) * 100, 1)
+                        if float(getattr(agent, "household_consumption_share", 0.0) or 0.0) > 0
+                        else None
+                    ),
+                    #: 实物折损的归因拆分。三科相加 = 1 − damage_factor（守卫钉住）。
+                    "unserved_pct": round(agent.unserved_demand * 100, 1),
+                    "demand_pct": round(agent.demand_destruction * 100, 1),
+                    "direct_pct": round(agent.direct_damage * 100, 1),
                     #: 其中传导到国内价格的部分 = CPI 轴的上游（随 ``domestic_pass_through`` 折减）
                     "price_pct": round(agent.price_damage * 100, 1),
                     "inflation_pct": round(agent.inflation_pressure * 100, 1),

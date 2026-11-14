@@ -3176,6 +3176,102 @@ def test_manual_kb_sync() -> None:
     assert not {"是什", "什么", "是什么"} & set(terms), f"疑问虚词未剔除：{terms}"
 
 
+def test_ledger_identity() -> None:
+    """记账三科必须与总折损**精确**相等，且改归因不改总数。
+
+    为什么必须测等式而不是测「三科有没有值」：账不平的时候，缺的那一笔在报告里
+    长得和「没受损」一模一样（`unserved_pct` 显示 0.0）。实测踩过——去随机模型
+    `expectation` 不走 `infect`，漏记后 CHN 残差 3.58e-3，而没有任何报错。
+    """
+    from core import backtest as _backtest
+    from core import cards as _cards
+    from core import ledger as _ledger
+    from core.engine import StrategicSandboxModel
+
+    store, _ = _cards.load_cards("cards", include_draft=True)
+    card = next(c for c in store if c.key == "2026_hormuz_closure")
+    case = _backtest.card_to_case(card)
+
+    for model_key in ("economic", "expectation", "threshold", "fixed", "sir"):
+        model = StrategicSandboxModel(
+            case.graph, case.profile, shock_target=case.epicenter,
+            seed=7, transmission_key=model_key, step_days=case.step_days,
+        )
+        model.run(case.steps)
+        _ledger.check_model(model)  # 不平就抛
+
+    # 归因只改科目、不改总数：把中国的 demand_response 拉满，总折损必须一字不动
+
+    def run_with(share: float) -> tuple[float, float]:
+        model = StrategicSandboxModel(
+            case.graph, case.profile, shock_target=case.epicenter,
+            seed=7, transmission_key="expectation", step_days=case.step_days,
+        )
+        if "CHN" in model.agents:
+            model.agents["CHN"].demand_response = share
+        model.run(case.steps)
+        agent = model.agents["CHN"]
+        return (1.0 - agent.damage_factor), agent.demand_destruction
+
+    total_zero, destroyed_zero = run_with(0.0)
+    total_full, destroyed_full = run_with(1.0)
+    assert abs(total_zero - total_full) < 1e-9, "归因改变了总折损，违反契约"
+    assert destroyed_zero == 0.0, destroyed_zero
+    assert destroyed_full > 0.0, "demand_response 没有生效"
+    assert abs(destroyed_full - total_full) < 1e-9, "拉满后应全部记为「不买了」"
+
+
+def test_verdict_suppresses_flat() -> None:
+    """flat 案例**不许产出名次**，只能给等价类。
+
+    这条守卫替代了「写完名次句之前先算极差」的人工自律——人工自律只在有人
+    记得的时候生效。判据放在 `core.verdict` 里，`flat` 时 ``ranking`` 为 None。
+    """
+    from core import verdict as _vd
+
+    flat_rows = [
+        {"id": "A", "entity": "A", "damage_pct": 1.20},
+        {"id": "B", "entity": "B", "damage_pct": 1.00},
+        {"id": "C", "entity": "C", "damage_pct": 0.60},
+    ]
+    flat = _vd.verdict(flat_rows)
+    assert flat["level"] == "flat", flat["level"]
+    assert flat["ranking"] is None, "flat 案例仍然产出了名次"
+
+    loud_rows = [
+        {"id": "A", "entity": "A", "damage_pct": 12.0},
+        {"id": "B", "entity": "B", "damage_pct": 4.0},
+        {"id": "C", "entity": "C", "damage_pct": 1.0},
+    ]
+    loud = _vd.verdict(loud_rows)
+    assert loud["level"] == "discriminating", loud["level"]
+    assert loud["ranking"] == ["A", "B", "C"], loud["ranking"]
+
+    # 等价类不做链式合并：1.20 / 0.80 / 0.40 相邻都差 0.4，但首尾差 0.8
+    chain = [
+        {"id": "A", "entity": "A", "damage_pct": 1.20},
+        {"id": "B", "entity": "B", "damage_pct": 0.80},
+        {"id": "C", "entity": "C", "damage_pct": 0.40},
+    ]
+    classes = _vd.equivalence_classes(chain, gap=0.5)
+    assert len(classes) == 2, [len(group) for group in classes]
+
+
+def test_channel_counterexamples() -> None:
+    """每条「已实现但库内从没触发」的口径，必须有一个**承重**的反例。
+
+    这是「存在 ≠ 通电」的机器判据：装了消防喷淋而从不点火，你不知道它通不通水。
+    实测两次栽在这上面（外储维度全取物理、`cash_runway` 一次没进过计算），
+    而两次在报告里都长得像「这条通道很稳健」。
+    """
+    from core import channels as _ch
+
+    for key in ("cash_runway", "import_cover"):
+        result = _ch.probe(key)
+        assert result["counts"], f"{key} 反例没有触发：{result['counts']}"
+        assert result["load_bearing"], f"{key} 反例不承重：{result['baseline']} == {result['worse']}"
+
+
 def test_manual_chunks_and_recall() -> None:
     """手册库的两条质量线：块要有**单一主题**，召回要落在**正确的小节**上。
 
@@ -3791,6 +3887,9 @@ def main() -> None:
         test_net_exporter,
         test_manual_kb,
         test_manual_kb_sync,
+        test_ledger_identity,
+        test_verdict_suppresses_flat,
+        test_channel_counterexamples,
         test_manual_chunks_and_recall,
         test_scene_fingerprint_matches_card_fingerprint,
         test_ai_analogue_declares_shock_source,

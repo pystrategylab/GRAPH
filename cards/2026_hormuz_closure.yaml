@@ -47,6 +47,18 @@ notes: 情景卡，非史料案例：无 ground_truth，不参与回测，只给
   ⇒ **`stock_days` 是悬崖型参数**：66–208 天区间内改十几个数只动 0.01–0.06pp，撤到 30 天才爆炸。
   旧句「储备口径是日本排名的决定变量」应改写成「只在 30–60 天这类极端取值上才是」。
   上一句的 0.6% / 第 6 是 `stock_days=190` 时的读数，本节已覆盖。
+  **2026-11-14 拆账（三处改动，读数只动一处）**：
+  ①`household_consumption_share` 已按世界银行口径填齐十个节点 ⇒ 可输出「账单 ÷ 居民消费」
+  这一第二口径（极差 0.92→**1.70pp**，放大恒定 **1.89 倍**，仍判 `flat`）。
+  ②出口收益机制已实现（`commodity_export_share × (bill−1) × (1 − producer_impairment)`），
+  但本卡**故意留空**：油出口占 GDP 的量级可查，而 `producer_impairment`（这次设施被打坏了多少产能）
+  没有锚点，只填前者会让四个出口国凭空变成大赢家 ⇒ **宁可账面偏保守，不去制造一个更漂亮的错**。
+  留空的后果说清楚：出口国结果**偏悲观**（与上面那句「涨价收益未计入」同义，只是现在机制已经在）。
+  ③`demand_response`（进口量下降里属于「主动少买」的比例）同样留空 ⇒ 记账三科里
+  中国那 0.36pp 全部记在「买不到」名下。**这是保守记法**：反过来记会让损害凭空消失。
+  要填它需要「分货源到港量与需求量的差」，卡片现在没有这个量。
+  ④`damage_pct` 仍是复合量，三根轴不可相加 ⇒ 引用名次前先跑 `run_verdict.py`，
+  `flat` 时它**不产出名次**（`core.verdict`）。
 geo:
   sites:
   - id: HORMUZ
@@ -67,6 +79,9 @@ geo:
 actors:
 - id: IRN
   label: 伊朗
+  # 居民最终消费占 GDP（世界银行 household final consumption expenditure % of GDP，
+  # 2023–2024 年均值，取整到 0.05）。只用于 household 口径的换分母，不改任何损害读数。
+  household_consumption_share: 0.50
   power: 1
   control: 17.4
   gdp_usd_tn: 0.4
@@ -83,6 +98,9 @@ actors:
   net_exporter: 1
 - id: SAU
   label: 沙特阿拉伯
+  # 居民最终消费占 GDP（世界银行 household final consumption expenditure % of GDP，
+  # 2023–2024 年均值，取整到 0.05）。只用于 household 口径的换分母，不改任何损害读数。
+  household_consumption_share: 0.40
   power: 4
   control: 12
   gdp_usd_tn: 1.07
@@ -99,6 +117,9 @@ actors:
   net_exporter: 1
 - id: UAE
   label: 阿联酋
+  # 居民最终消费占 GDP（世界银行 household final consumption expenditure % of GDP，
+  # 2023–2024 年均值，取整到 0.05）。只用于 household 口径的换分母，不改任何损害读数。
+  household_consumption_share: 0.45
   power: 2
   control: 8
   gdp_usd_tn: 0.5
@@ -115,6 +136,9 @@ actors:
   net_exporter: 1
 - id: QAT
   label: 卡塔尔
+  # 居民最终消费占 GDP（世界银行 household final consumption expenditure % of GDP，
+  # 2023–2024 年均值，取整到 0.05）。只用于 household 口径的换分母，不改任何损害读数。
+  household_consumption_share: 0.30
   power: 1
   control: 10
   gdp_usd_tn: 0.24
@@ -131,6 +155,9 @@ actors:
   net_exporter: 1
 - id: CHN
   label: 中国
+  # 居民最终消费占 GDP（世界银行 household final consumption expenditure % of GDP，
+  # 2023–2024 年均值，取整到 0.05）。只用于 household 口径的换分母，不改任何损害读数。
+  household_consumption_share: 0.38
   power: 65
   control: 15
   gdp_usd_tn: 17.8
@@ -164,6 +191,9 @@ actors:
   net_exporter: 0
 - id: JPN
   label: 日本
+  # 居民最终消费占 GDP（世界银行 household final consumption expenditure % of GDP，
+  # 2023–2024 年均值，取整到 0.05）。只用于 household 口径的换分母，不改任何损害读数。
+  household_consumption_share: 0.55
   power: 15
   control: 10
   gdp_usd_tn: 4.2
@@ -188,6 +218,9 @@ actors:
   net_exporter: 0
 - id: KOR
   label: 韩国
+  # 居民最终消费占 GDP（世界银行 household final consumption expenditure % of GDP，
+  # 2023–2024 年均值，取整到 0.05）。只用于 household 口径的换分母，不改任何损害读数。
+  household_consumption_share: 0.48
   power: 6
   control: 8
   gdp_usd_tn: 1.7
@@ -211,6 +244,9 @@ actors:
   net_exporter: 0
 - id: IND
   label: 印度
+  # 居民最终消费占 GDP（世界银行 household final consumption expenditure % of GDP，
+  # 2023–2024 年均值，取整到 0.05）。只用于 household 口径的换分母，不改任何损害读数。
+  household_consumption_share: 0.60
   power: 13
   control: 10
   gdp_usd_tn: 3.6
@@ -237,6 +273,9 @@ actors:
   net_exporter: 0
 - id: DEU
   label: 德国
+  # 居民最终消费占 GDP（世界银行 household final consumption expenditure % of GDP，
+  # 2023–2024 年均值，取整到 0.05）。只用于 household 口径的换分母，不改任何损害读数。
+  household_consumption_share: 0.50
   power: 16
   control: 12
   gdp_usd_tn: 4.5
@@ -260,6 +299,9 @@ actors:
   net_exporter: 0
 - id: USA
   label: 美国
+  # 居民最终消费占 GDP（世界银行 household final consumption expenditure % of GDP，
+  # 2023–2024 年均值，取整到 0.05）。只用于 household 口径的换分母，不改任何损害读数。
+  household_consumption_share: 0.68
   power: 100
   control: 30
   gdp_usd_tn: 27.4

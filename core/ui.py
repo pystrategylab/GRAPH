@@ -1240,6 +1240,24 @@ def _render_report(
         else:
             st.write("- 暂无节点受到实质冲击。")
 
+        #: ★ 复合量不是「总损失」。它把物价、实物、GDI 三根**不可相加**的轴乘在一起，
+        #: 于是同一个人可以在三张表上排第 1、第 3、第 8（霍尔木兹的中国就是这样）。
+        #: 这里不只贴警告，还把 `core.verdict` 的判据跑一遍：极差过不了门槛时
+        #: **直接说明名次不成立**，而不是留一句「仅供参考」让人照样引用。
+        if damaged:
+            from . import verdict as _verdict
+
+            judged = _verdict.verdict(rows)
+            gate = (
+                f"低于区分门槛 {judged['flat_gap']:g}pp ⇒ **名次不成立**，只能看等价类"
+                if judged["level"] == "flat"
+                else f"高于门槛 {judged['flat_gap']:g}pp ⇒ 跨等价类才可比较先后"
+            )
+            st.caption(
+                f"上面的百分比是**复合量**，不是「总损失」：三根轴（物价 / 实物 / 实际收入）"
+                f"不可相加，乘起来只是一个排序键。本表极差 {judged['span_pp']:.2f}pp，{gate}。"
+            )
+
         saturated = [row for row in rows if row.get("saturated")]
         if saturated:
             names = "、".join(row["entity"] for row in saturated)

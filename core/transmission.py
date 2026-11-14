@@ -49,6 +49,26 @@ def import_bill_factor(multiple: float, elasticity: float) -> float:
     return float(multiple) ** (1.0 + float(elasticity))
 
 
+def record_loss(agent, before_loss: float, after_loss: float) -> None:
+    """把一次折损按「买不到 / 不买了」归因，**不改变折损本身**。
+
+    ★ 两个参数都是**已损失比例**（``1 − damage_factor``），不是剩余系数。
+    这里踩过一次：``infect`` 传的是已损失、``settle_benefits`` 传的是剩余系数，
+    于是 delta 算成负数，静默不记账，`fixed`/`sir` 两模型整表账不平（残差 0.1）。
+    账不平不报错，只让「买不到」那一列显示 0.0——和「没受损」长得一样。
+
+    增量按 ``demand_response`` 拆分，两项相加恒等于增量 ⇒ 三项合计恒等于总折损。
+    抽成模块级函数是因为有两处写 ``damage_factor``（``infect`` 与去随机模型的
+    ``settle_benefits``），只改一处换个模型账就不平。
+    """
+    delta = after_loss - before_loss
+    if delta <= 0:
+        return
+    split = min(max(float(getattr(agent, "demand_response", 0.0) or 0.0), 0.0), 1.0)
+    agent.unserved_demand += delta * (1.0 - split)
+    agent.demand_destruction += delta * split
+
+
 class TransmissionModel:
     """传导模型基类：所有具体模型都只描述"如何传播"，不碰图结构。"""
 
@@ -97,14 +117,31 @@ class TransmissionModel:
 
     @staticmethod
     def infect(model, agent, remaining: float) -> None:
+        """施加一次折损，并把这次折损按「买不到 / 不买了」归因。
+
+        ★★ 这是**纯记账**，不改变任何数字（见 ``core.ledger`` 的契约）：
+
+            unserved_demand + demand_destruction + direct_damage == 1 − damage_factor
+
+        ``demand_response``（主动少买占比）只决定这笔折损记在哪个科目，
+        不改总额。先归因、再定价：要让「主动少买」不折产出，需要真值支撑，
+        而现在连「有多少是主动的」都还说不清——先把它记下来。
+        """
+        before = 1.0 - agent.damage_factor
         agent.damage_factor *= remaining
+        record_loss(agent, before, 1.0 - agent.damage_factor)
         agent.power = agent.initial_power * agent.damage_factor * (1.0 + agent.gain)
         agent.status = AFFECTED
         agent.infected_at = model.step_count
 
     def initial_shock(self, model, agent) -> None:
-        """震中结算：默认一次性地折损实力并标记为 Crisis。"""
+        """震中结算：默认一次性地折损实力并标记为 Crisis。
+
+        震中被打坏的是**设施**，既不是「买不到」也不是「不买了」，
+        所以这笔记在第三个科目 ``direct_damage``，不并进上面两项。
+        """
         agent.damage_factor = model.shock_damage
+        agent.direct_damage = 1.0 - agent.damage_factor
         agent.power = agent.initial_power * agent.damage_factor
         agent.status = CRISIS
         agent.infected_at = model.step_count
@@ -290,7 +327,8 @@ class TransmissionModel:
         bill_factor = import_bill_factor(multiple, self.import_demand_elasticity)
         for agent in model.agents.values():
             share = min(max(float(getattr(agent, "commodity_import_share", 0.0) or 0.0), 0.0), 0.5)
-            if share <= 0:
+            export_share = min(max(float(getattr(agent, "commodity_export_share", 0.0) or 0.0), 0.0), 0.5)
+            if share <= 0 and export_share <= 0:
                 continue
             indexation = min(max(float(getattr(agent, "indexation", 0.0) or 0.0), 0.0), 1.0)
 
@@ -335,6 +373,20 @@ class TransmissionModel:
             # 二轮螺旋（物价→工资）只影响通胀压力，不计入 GDP 损失
             agent.inflation_pressure = min(agent.price_damage * indexation, 0.6)
 
+            #: ★★ **出口侧对称记账**（2026-11-14）。同一套公式、符号相反，无新系数：
+            #:
+            #:     terms_of_trade_gain = export_share × (bill − 1) × (1 − producer_impairment)
+            #:
+            #: 为什么要乘 `(1 − producer_impairment)`：这次断供打的就是产油设施，
+            #: 只加涨价收益等于假设「它一边减产、一边还能按高价把量卖完」——
+            #: 那不是补账，是把「只记一边」换成「记错一边」。
+            #:
+            #: 不填 `producer_impairment`（=0）意味着**假设出口量与冲击前相同**，
+            #: 收益侧因此偏乐观，必须在卡片 notes 里写明。这里不替卡片猜一个折减系数。
+            if export_share > 0:
+                impairment = min(max(float(getattr(agent, "producer_impairment", 0.0) or 0.0), 0.0), 1.0)
+                agent.terms_of_trade_gain = min(export_share * (bill_factor - 1.0) * (1.0 - impairment), 0.6)
+
             base = (
                 agent.margin_factor
                 if float(getattr(agent, "fixed_cost_share", 0.0) or 0.0) > 0
@@ -342,7 +394,14 @@ class TransmissionModel:
             )
             #: ★ 用 `terms_of_trade` 而不是 `price_damage`：多付的钱是全额损失，
             #: 压价只改变谁承担（财政/炼厂），不改变国民损失。
-            agent.power = agent.initial_power * base * (1.0 - agent.terms_of_trade)
+            #: 收益侧与损失侧**相乘而不是相加**：两边可以同时发生（一边多付钱、
+            #: 一边多收钱），各自是体量的百分比，相加会破坏「比例」的量纲。
+            agent.power = (
+                agent.initial_power
+                * base
+                * (1.0 - agent.terms_of_trade)
+                * (1.0 + agent.terms_of_trade_gain)
+            )
 
     def settle_costs(self, model) -> None:
         """收入/成本分离：固定成本降不下来时，收入下滑会被利润率放大。
@@ -838,7 +897,12 @@ class ExpectationCascade(EconomicCascade):
             agent = model.agents[agent_id]
             agent.expectation_loss = loss
             agent.expectation_survival = survival
+            before = 1.0 - agent.damage_factor
             agent.damage_factor = 1.0 - loss
+            #: ★ 去随机模型不走 ``infect``，所以归因要在这里补一次。
+            #: 漏掉的后果实测过：``expectation`` 下 CHN 残差 3.58e-3，
+            #: 而账不平不会报错，只会让「买不到」那一列悄悄变成 0。
+            record_loss(agent, before, 1.0 - agent.damage_factor)
         self._pending = {}
 
         for agent_id in getattr(self, "_pending_sources", ()):

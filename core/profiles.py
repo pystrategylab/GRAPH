@@ -362,6 +362,99 @@ _COMMODITY_IMPORT_SHARE = NodeField(
     dimension="1",
 )
 
+#: 出口侧的对称量：该商品**出口额**占 GDP 的比例。
+#:
+#: 价格通道原先只记买方「多付的钱」，不记卖方「多收的钱」。2026 霍尔木兹卡里
+#: 四个出口国的涨价收益因此全是 0.0——**账面只有一边**。
+#: 补上这个字段后，``settle_prices`` 用与损失侧完全相同的公式（``share × (bill−1)``）
+#: 记收益，符号相反，不需要新系数。
+#:
+#: ★ 默认 0 表示「没有这一侧的数据」，不是「收益为零」。填 0 的案例读数一字不变。
+_COMMODITY_EXPORT_SHARE = NodeField(
+    name="commodity_export_share",
+    type="float",
+    description="该商品出口额占 GDP 的比例（0-0.3）。原油出口占 GDP 25% 就填 0.25。"
+                "它是「价格冲击 → 出口收入增益」的分子，与 commodity_import_share 对称。"
+                "不填按 0 处理，表示未建模收益侧。",
+    tooltip="该商品出口占 GDP",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=0.3,
+    slider_step=0.005,
+    unit="ratio",
+    dimension="1",
+)
+
+#: 生产设施受损：这次断供本身打坏了出口国的产能。
+#:
+#: 没有这一项，出口国的账会从「只记一边」变成「记错一边」——只加涨价收益，
+#: 等于假设它一边减产一边还能按高价卖完。2026 霍尔木兹里被打击的正是产油设施，
+#: 所以收益必须乘 ``(1 − producer_impairment)``。
+#:
+#: ★ 只许在卡片里有明确依据时填（受损产能占比），否则留 0 并在 notes 里写明
+#: 「出口量按不变处理，收益侧偏乐观」。
+_PRODUCER_IMPAIRMENT = NodeField(
+    name="producer_impairment",
+    type="float",
+    description="出口设施受损导致的可交付产能损失比例（0-1）。断供/袭击直接打坏产能时填，"
+                "如三成产能停摆填 0.3。它折减出口涨价收益；只影响收益侧。",
+    tooltip="产能受损比例",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+#: 进口量下降的**归因**：其中属于「主动少买」的比例。
+#:
+#: 模型以前把「进口量下降」一律记成产出损失，于是「买不到」与「不买了」分不开。
+#: 2026 霍尔木兹的实测：中国原油进口 1–9 月 −15.3%、6 月单月 −41.3%，
+#: 但那是**主动减少采购**（沙特 −47.3%、俄罗斯 +41.3%，总量砍下去），
+#: 不是买不到。归因不同，政策含义完全相反。
+#:
+#: ★★ **本字段只做归因，不改总数**（契约）：``unserved_demand + demand_destruction``
+#: 恒等于总折损。要不要让「主动少买」不折产出，需要真值支撑，是下一步的事。
+#: 先把它记清楚，比先给它定价重要——否则又会变成「用缺失的通道换一个更低的读数」。
+_DEMAND_RESPONSE = NodeField(
+    name="demand_response",
+    type="float",
+    description="进口量下降中属于「主动少买」的比例（0-1）。有价格调控、需求破坏、"
+                "炼厂主动降负的证据时填；纯粹买不到（禁运、封锁、无替代货源）填 0。"
+                "它只影响归因，不改变总损害。",
+    tooltip="主动少买占比",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+#: 家庭消费占 GDP 的比例：换分母用的唯一输入。
+#:
+#: 损害现在是「进口账单 ÷ **GDP**」。但痛感发生在家庭账单上，而家庭并不按 GDP 花钱。
+#: 换成「进口账单 ÷ **居民最终消费**」只需要这一个数，且**不引入任何新系数**：
+#:
+#:     household_pct = tot_pct ÷ household_consumption_share
+#:
+#: 这是换刻度，不是换模型——机制一个字没变，所以它能被独立复核（分子分母都可查）。
+_HOUSEHOLD_SHARE = NodeField(
+    name="household_consumption_share",
+    type="float",
+    description="居民最终消费占 GDP 的比例（0-1）。世界银行口径 household final consumption "
+                "expenditure (% of GDP)：印度约 0.60、美国约 0.68、中国约 0.38。"
+                "用于把「账单占 GDP」换算成「账单占家庭消费」。不填则不给 household 口径。",
+    tooltip="居民消费占 GDP",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.01,
+    unit="ratio",
+    dimension="1",
+)
+
 _INDEXATION = NodeField(
     name="indexation",
     type="float",
@@ -557,6 +650,10 @@ _MACRO_FIELDS: tuple[NodeField, ...] = (
     _RESERVE_CURRENCY_ISSUER,
     _SELF_SUFFICIENCY,
     _COMMODITY_IMPORT_SHARE,
+    _COMMODITY_EXPORT_SHARE,
+    _PRODUCER_IMPAIRMENT,
+    _DEMAND_RESPONSE,
+    _HOUSEHOLD_SHARE,
     _DOMESTIC_PASS_THROUGH,
     _INDEXATION,
     _CONFLICT,
