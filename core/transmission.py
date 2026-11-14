@@ -304,10 +304,19 @@ class TransmissionModel:
             #: 一个字都不变。填了才生效——不能反过来默认给个 0.5 之类的「温和值」，
             #: 那会让每一次历史回测都静默改数，而找不到是哪次改动改的。
             #:
-            #: 注意它折减的是**国内的损失流量**，不是进口账单本身：美元还是要按
-            #: 世界价格付出去，差额由财政（补贴）或炼厂（限价）承担，只是转化成了
-            #: 财政成本而非价格水平——所以这是「损失形式变了、量级小了」的一阶近似，
-            #: 不是「损失消失了」。
+            #: ★★★ **它只折减「价格轴」，不折减「多付的钱」**（2026-11-14 修正）。
+            #: 上一版把它乘进 `price_damage` 并让 `power` 读那个数，等于说「中国压住
+            #: 零售价 ⇒ 国民损失变小 60%」。**这是错的**：美元按世界价格付出去的分文不少，
+            #: 压价只是把负担从居民转给财政（补贴）与炼厂（限价亏损）——
+            #: **损失换了承担者，没换大小**。所以现在拆成两个量：
+            #:
+            #:   terms_of_trade = share × (bill − 1)            ← 多付的钱，进 power
+            #:   price_damage   = terms_of_trade × pass_through ← 传导到国内价格的部分
+            #:
+            #: 后者只喂 CPI 轴（`inflation_pressure`、报告里的 `price_pct`），不进 `power`。
+            #: 旧口径下中国 1.21% 里那 0.4 的折减让「中国第 1」有一半来自「把自己的价格
+            #: 伤害按住了」，而按住它的财政成本模型根本没有通道——用缺失的通道换来一个
+            #: 更低的读数，是本项目反复吃过的「两个错误互相抵消」。
             #:
             #: ★ 这里**故意不用 `getattr(..., 1.0)` 兜底**（2026-11-13 改）。
             #: `NationAgent` 上这个属性永远存在（缺省值由 `profiles._DOMESTIC_PASS_THROUGH`
@@ -320,7 +329,9 @@ class TransmissionModel:
 
             #: 账单倍数含数量响应：量按 m^ε 收缩，账单按 m^(1+ε) 涨。
             #: `bill - 1` 才是「比冲击前多付了多少」，也就是贸易条件损失。
-            agent.price_damage = min(share * (bill_factor - 1.0) * pass_through, 0.6)
+            agent.terms_of_trade = min(share * (bill_factor - 1.0), 0.6)
+            #: 其中真正转到国内价格上的那一部分（CPI 轴的上游，不进 `power`）
+            agent.price_damage = min(agent.terms_of_trade * pass_through, 0.6)
             # 二轮螺旋（物价→工资）只影响通胀压力，不计入 GDP 损失
             agent.inflation_pressure = min(agent.price_damage * indexation, 0.6)
 
@@ -329,7 +340,9 @@ class TransmissionModel:
                 if float(getattr(agent, "fixed_cost_share", 0.0) or 0.0) > 0
                 else agent.damage_factor * (1.0 + agent.gain)
             )
-            agent.power = agent.initial_power * base * (1.0 - agent.price_damage)
+            #: ★ 用 `terms_of_trade` 而不是 `price_damage`：多付的钱是全额损失，
+            #: 压价只改变谁承担（财政/炼厂），不改变国民损失。
+            agent.power = agent.initial_power * base * (1.0 - agent.terms_of_trade)
 
     def settle_costs(self, model) -> None:
         """收入/成本分离：固定成本降不下来时，收入下滑会被利润率放大。

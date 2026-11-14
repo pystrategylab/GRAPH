@@ -121,6 +121,9 @@ actors:
   monthly_import_usd_bn: 217
   reserve_currency_issuer: 0
   # 发改委明示「对成品油价格实施调控，汽油价格远小于国际油价涨幅」；10 月 CPI +0.7%
+  # ★ 2026-11-14 起它**只折减物价轴**（CPI 上游），不再折减「多付的钱」——
+  #   原油按世界价格买，美元付出去分文不少，压价只把负担转给财政与炼厂。
+  #   所以它不改变本节点的损害幅度，只决定它在「物价轴」上排第几。
   domestic_pass_through: 0.4
   volatility: 0.4
   strategic_intent_group: 2

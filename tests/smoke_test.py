@@ -2896,6 +2896,59 @@ def test_domestic_pass_through_discounts_the_bill_channel() -> None:
     )
 
 
+def test_terms_of_trade_is_not_discounted_by_pass_through() -> None:
+    """多付的钱不随国内传导率变小：压价换的是承担者，不是损失大小。
+
+    这条守卫钉的是 2026-11-14 的一次口径修正。改之前 ``power`` 读的是
+    ``price_damage = share × (bill−1) × pt``，等于说「中国把成品油零售价按住 ⇒
+    国民损失降 60%」。**美元按世界价格付出去的分文不少**，压价只是把负担从居民
+    转给财政（补贴）与炼厂（限价亏损）。旧口径下中国 1.21% 里有一半来自
+    「把自己的价格伤害按住」，而财政那条通道模型压根没有 ⇒ 用缺失的通道换更低的读数。
+
+    现在拆成两个量，各喂一根轴：
+
+        terms_of_trade = share × (bill − 1)              ← 进 power（GDI 轴）
+        price_damage   = terms_of_trade × pt             ← 只喂 CPI 轴
+
+    **必须同时断言三件事**，少一件就抓不住方向相反的实现：
+    ① `pt` 变了 `terms_of_trade` 逐字不变 ② `power` 也逐字不变（这是真正的靶子）
+    ③ `price_damage` 跟着 `pt` 等比变（否则「拆开了」可能只是把 pt 丢掉了）
+    """
+    def settle(pass_through: float) -> tuple[float, float, float]:
+        node = {
+            "id": "T", "label": "进口国", "power": 80, "control": 10,
+            "asset_multiplier": 1.5, "buffer_days": 60, "volatility": 0.3,
+            "commodity_import_share": 0.04, "strategic_intent_group": 2,
+            "domestic_pass_through": pass_through,
+        }
+        data = {
+            "nodes": [node],
+            "edges": [],
+            "price_shock": {"multiple": 2.0, "caliber": "annual_avg"},
+        }
+        sim = StrategicSandboxModel(data, MACRO, shock_target="T", seed=1)
+        sim.transmission.settle_prices(sim)
+        agent = sim.agents["T"]
+        return agent.terms_of_trade, agent.price_damage, agent.power
+
+    tot_full, price_full, power_full = settle(1.0)
+    tot_half, price_half, power_half = settle(0.25)
+
+    assert tot_full > 0.0, "价格通道没有产生贸易条件损失，后续断言都没有意义"
+    assert abs(tot_full - tot_half) < 1e-12, (
+        f"国内传导率折减了「多付的钱」：pt=1.0 时 {tot_full}，pt=0.25 时 {tot_half} —— "
+        "压价只改承担者（财政/炼厂），不改变按世界价格付出去的美元"
+    )
+    assert abs(power_full - power_half) < 1e-12, (
+        f"国内传导率改动了 power：pt=1.0 时 {power_full}，pt=0.25 时 {power_half} —— "
+        "power 必须读 terms_of_trade，读 price_damage 就是让缺失的财政通道冒充减损"
+    )
+    assert abs(price_half - tot_full * 0.25) < 1e-12, (
+        f"传导率没有作用在价格轴上：pt=0.25 得到 {price_half}，应为 {tot_full * 0.25} —— "
+        "拆开之后 pt 不能变成不生效"
+    )
+
+
 def test_net_exporter() -> None:
     """净出口方跳过物理断供通道：只受价格影响，缓冲标记为 not_applicable。"""
     data = {
@@ -3527,6 +3580,7 @@ def main() -> None:
         test_cost_caliber_guards_the_direction_of_the_field,
         test_asset_multiplier_has_no_meaning_for_states,
         test_domestic_pass_through_discounts_the_bill_channel,
+        test_terms_of_trade_is_not_discounted_by_pass_through,
         test_binding_import_respects_reserve_currency,
         test_buffer_input_warning_only_flags_live_dimensions,
         test_time_horizon,

@@ -55,7 +55,8 @@ class NationAgent:
         self.benefited = False
         self.cost_penalty = 0.0  # 利润率被固定成本压缩的幅度（0-1）
         self.margin_factor = 1.0  # 收入→利润的折算系数（固定成本占比为 0 时恒等）
-        self.price_damage = 0.0  # 贸易条件损失（占体量的比例，由价格冲击算出）
+        self.terms_of_trade = 0.0  # 多付的钱（贸易条件损失，占体量的比例）：进 power
+        self.price_damage = 0.0  # 其中真正传导到国内价格的部分（CPI 轴上游）：不进 power
         self.inflation_pressure = 0.0  # 二轮螺旋压力（CPI 口径，不计入 GDP 损失）
         self.conflict_cost = 0.0  # 劳资对峙造成的额外产出损失（事件标注驱动）
         #: 监管强制成本造成的实力折损（占初始体量的比例）。
@@ -274,14 +275,19 @@ class StrategicSandboxModel:
                     # 收益单独记账：可以同时"受损 -20%、受益 +12%"
                     "gain_pct": round(agent.gain * 100, 1),
                     "cost_pct": round(agent.cost_penalty * 100, 1),
+                    #: 贸易条件损失 = 多付的钱（占体量的比例）。这是 GDI 轴，不随传导率折减。
+                    "tot_pct": round(agent.terms_of_trade * 100, 1),
+                    #: 其中传导到国内价格的部分 = CPI 轴的上游（随 ``domestic_pass_through`` 折减）
                     "price_pct": round(agent.price_damage * 100, 1),
                     "inflation_pct": round(agent.inflation_pressure * 100, 1),
                     "conflict_pct": round(agent.conflict_cost * 100, 1),
                     # 监管强制成本经成本刚性放大后的归因损失（与 cost_pct 不重叠）
                     "regulatory_pct": round(agent.regulatory_cost * 100, 1),
-                    # 有量纲的总量损失：贸易条件损失 + 对峙停产损失（两者都是占体量的百分比）
+                    # 有量纲的总量损失：贸易条件损失 + 对峙停产损失（两者都是占体量的百分比）。
+                    #: ★ 用 ``terms_of_trade`` 而不是 ``price_damage``：多付的钱是全额，
+                    #: 压价只改承担者、不改大小（见 ``transmission.settle_prices`` 的说明）。
                     "gdp_loss_pct": round(
-                        (1.0 - (1.0 - agent.price_damage) * (1.0 - agent.conflict_cost)) * 100, 1
+                        (1.0 - (1.0 - agent.terms_of_trade) * (1.0 - agent.conflict_cost)) * 100, 1
                     ),
                     "buffer": agent.buffer_used or None,
                     # 封顶标记：True 表示这个数字是「下限压出来的」，不是算出来的
