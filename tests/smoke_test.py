@@ -3257,6 +3257,67 @@ def test_verdict_suppresses_flat() -> None:
     assert len(classes) == 2, [len(group) for group in classes]
 
 
+def test_transit_share_denominator() -> None:
+    """``stock_days`` 的分母必须是「**经该通道**的进口」，不是「全部进口」。
+
+    为什么这条要单独钉：分母错的时候，读数**看起来完全正常**（谁也没报错），
+    只是把「对加拿大管道的依赖」当成了「对霍尔木兹的依赖」。它不改判据等级、
+    不改等价类，所以任何「结论没变 ⇒ 大概没坏」的检查都抓不到它。
+
+    四件事，缺一条这条守卫就等于没写：
+      ① 不填时逐字退化成旧行为（12 个史料案例的读数不许动）；
+      ② 填了 0.5 ⇒ 有效覆盖翻倍（机制真的在除）；
+      ③ 折减后的上界**不是** 365 天（沿用旧上限会把低依赖国压成假并列）；
+      ④ 端到端：同一张图里，低依赖国的物理缓冲必须真的更长 —— 这是
+         「它承重」而不是「它存在」的判据。
+    """
+    from core import derive
+
+    # ① 不填 = 全部进口走这条道 = 旧行为
+    base = derive.compute("physical", {"stock_days": 45})
+    assert base and base.value == 45.0, base
+    assert base.inputs["transit_share_assumed"] is True, base.inputs
+    assert "直接观测" in base.formula
+
+    # ② 除以占比
+    half = derive.compute("physical", {"stock_days": 45, "transit_import_share": 0.5})
+    assert half and half.value == 90.0, half
+    assert half.inputs["transit_share_assumed"] is False
+    assert "÷" in half.formula
+
+    # 下限钳制：填 0 不许让除法发散
+    zero = derive.compute("physical", {"stock_days": 45, "transit_import_share": 0})
+    assert zero and zero.value == derive.MAX_EFFECTIVE_DAYS, zero
+
+    # ③ 上界必须高于库存上限，否则 0.02 与 0.04 会撞成并列
+    low_a = derive.compute("physical", {"stock_days": 130, "transit_import_share": 0.02})
+    low_b = derive.compute("physical", {"stock_days": 125, "transit_import_share": 0.04})
+    assert low_a.value > derive.MAX_DAYS, low_a.value
+    assert low_a.value != low_b.value, (low_a.value, low_b.value)
+
+    # ④ 端到端：同一张图，只有 transit share 不同，低依赖国的缓冲必须更长
+    data = {
+        "nodes": [
+            {"id": "S", "label": "源", "power": 95, "asset_multiplier": 1.5, "buffer_days": 30,
+             "volatility": 0.2, "strategic_intent_group": 1},
+            {"id": "NEAR", "label": "高依赖", "power": 50, "asset_multiplier": 2.0, "buffer_days": 30,
+             "stock_days": 30, "transit_import_share": 1.0, "volatility": 0.3,
+             "strategic_intent_group": 2},
+            {"id": "FAR", "label": "低依赖", "power": 50, "asset_multiplier": 2.0, "buffer_days": 30,
+             "stock_days": 30, "transit_import_share": 0.05, "volatility": 0.3,
+             "strategic_intent_group": 2},
+        ],
+        "edges": [
+            {"source": "S", "target": "NEAR", "weight": 10, "type": "sanction", "buffer": "physical"},
+            {"source": "S", "target": "FAR", "weight": 10, "type": "sanction", "buffer": "physical"},
+        ],
+    }
+    model = StrategicSandboxModel(data, MACRO, shock_target="S", seed=3)
+    model.run(3)
+    near, far = model.agents["NEAR"], model.agents["FAR"]
+    assert near.damage_factor < far.damage_factor, (near.damage_factor, far.damage_factor)
+
+
 def test_channel_counterexamples() -> None:
     """每条「已实现但库内从没触发」的口径，必须有一个**承重**的反例。
 
@@ -3890,6 +3951,7 @@ def main() -> None:
         test_ledger_identity,
         test_verdict_suppresses_flat,
         test_channel_counterexamples,
+        test_transit_share_denominator,
         test_manual_chunks_and_recall,
         test_scene_fingerprint_matches_card_fingerprint,
         test_ai_analogue_declares_shock_source,

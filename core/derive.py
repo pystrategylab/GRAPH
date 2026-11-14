@@ -22,7 +22,20 @@ from typing import Any, Callable
 
 DAYS_PER_MONTH = 30.0
 MIN_DAYS = 0.0
+#: 库存天数本身的观测上限。超过一年基本是填错了（把「多年储备」当成了「库存天数」）。
 MAX_DAYS = 365.0
+#: **经通道折减后的有效覆盖**上限，独立于 ``MAX_DAYS``。
+#:
+#: 这两个量不是同一件事：``MAX_DAYS`` 限的是「你库里有多少货」，而折减后的数是
+#: 「这份货能顶住**这一条通道**断多久」。只有 5% 的进口走霍尔木兹的国家，
+#: 45 天库存对这条通道就等于 900 天覆盖——这是正确结论，不是填错。
+#:
+#: ★ 若沿用 ``MAX_DAYS``，低依赖国会全部撞在上限 365.0 上，**被压成假并列**，
+#: 而那正是本项目反复踩的「用上限制造等价类」。仍给 10 年上界，只为防止
+#: ``transit_import_share`` 被填成 0.005 时算出天文数字把浮点吃掉。
+MAX_EFFECTIVE_DAYS = 3650.0
+#: ``transit_import_share`` 的下限。填 0 会让除法发散；0.01 已是「这条通道无关紧要」。
+MIN_TRANSIT_SHARE = 0.01
 
 
 @dataclass(frozen=True)
@@ -58,8 +71,8 @@ def _number(attrs: dict[str, Any], key: str) -> float | None:
     return value
 
 
-def _clamp(value: float) -> float:
-    return min(max(value, MIN_DAYS), MAX_DAYS)
+def _clamp(value: float, hi: float = MAX_DAYS) -> float:
+    return min(max(value, MIN_DAYS), hi)
 
 
 def import_cover(attrs: dict[str, Any]) -> Derived | None:
@@ -231,17 +244,61 @@ def approved_pipeline(attrs: dict[str, Any]) -> Derived | None:
 
 
 def physical(attrs: dict[str, Any]) -> Derived | None:
-    """物理口径：库存/储备天数（直接观测）。没有观测值时返回 None，由调用方回落。"""
+    """物理口径：库存/储备天数（直接观测），按**经该通道的进口占比**折减。
+
+    没有观测值时返回 None，由调用方回落。
+
+    **为什么必须除**（2026-11-14 的机制修正）：
+    ``stock_days`` 的分母是「**全部**净进口」，而一次断供只打断其中一条通道。
+    日本约九成原油经霍尔木兹（0.90），美国不到 5%（0.04）：同样是 45 天库存，
+    对前者 50 天见底，对后者 1125 天——**这条通道对它几乎不存在**。
+    旧实现把两者当成同一个「45 天」去和冲击比，分母本身是错的。
+
+        effective_days = stock_days ÷ transit_import_share
+
+    ★★ **但别把这条修正读成「排名问题解决了」。** 实测（`_probe_transit3.py`）：
+    霍尔木兹卡填完六国占比后，``expectation`` 模型只有中国动（1.00 → 0.70），
+    美德日韩印一位不动；``economic`` 模型中国 −0.32、其余 ≤0.02。
+    修正生效了，只是**这张卡的物理通道本来就没通电**——见下面那条。
+
+    ★★ 折减**只用一次**，且只在 ``physical`` 里。``import_cover`` 的分母是
+    全部进口账单，通道断了账单照付，不做折减——在那里除以占比，等于说
+    「只买一半的油就只要付一半的钱」。
+
+    ★★★ 默认 ``transit_import_share`` 为 1.0（未填＝假设全部进口走这条道）。
+    这是**保守方向**的假设：它保留旧读数，也让「没填」不会静默地变得乐观。
+    哪些节点仍是 1.0，由 ``run_channel_audit.py`` 单列出来当待补清单。
+    """
     stock_days = _number(attrs, "stock_days")
-    if stock_days is not None and stock_days > 0:
-        return Derived(
-            value=_clamp(stock_days),
-            unit="天",
-            formula="库存/储备天数（直接观测）",
-            basis="observed",
-            inputs={"stock_days": stock_days},
-        )
-    return None
+    if stock_days is None or stock_days <= 0:
+        return None
+
+    raw_share = _number(attrs, "transit_import_share")
+    assumed = raw_share is None
+    share = 1.0 if assumed else min(max(raw_share, MIN_TRANSIT_SHARE), 1.0)
+    # 两道钳制分开做，顺序不能换：先按「库存量」限住观测（超过一年是填错），
+    # 再按「对这条通道的覆盖」限住折减后的结果（可以远超一年，那是正确结论）。
+    base = _clamp(stock_days)
+    effective = _clamp(base / share, hi=MAX_EFFECTIVE_DAYS)
+
+    return Derived(
+        value=effective,
+        unit="天",
+        formula=(
+            "库存/储备天数（直接观测）"
+            if share >= 1.0
+            else "库存/储备天数 ÷ 经该通道进口占比"
+        ),
+        basis="observed",
+        inputs={
+            "stock_days": stock_days,
+            "transit_import_share": round(share, 4),
+            # 「没填」与「填了 1.0」在数值上完全一样，但一个是缺数据、一个是
+            # 真认为全部进口走这条道。留一个机器可查的标记，免得审计时把两者
+            # 混成一类——这正是本项目「没有归因在表里长得和没有受损一样」的老坑。
+            "transit_share_assumed": assumed,
+        },
+    )
 
 
 def binding_import(attrs: dict[str, Any]) -> Derived | None:

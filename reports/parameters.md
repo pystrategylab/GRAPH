@@ -65,8 +65,13 @@
 | `cash_usd_bn` | 1/12 | 7 | 7 | 0/24 | 0.0pp | 惰性（改了完全不动） |
 | `daily_opex_usd_bn` | 1/12 | 7 | 7 | 0/24 | 0.0pp | 惰性（改了完全不动） |
 | `net_exporter` | 1/12 | 9 | 4 | 0/24 | 0.0pp | 惰性（改了完全不动） |
+| `commodity_export_share` | 0/12 | 0 | 0 | — | — | 未激活（没有案例填这个字段） |
+| `demand_response` | 0/12 | 0 | 0 | — | — | 未激活（没有案例填这个字段） |
 | `domestic_pass_through` | 0/12 | 0 | 0 | — | — | 未激活（没有案例填这个字段） |
+| `household_consumption_share` | 0/12 | 0 | 0 | — | — | 未激活（没有案例填这个字段） |
+| `producer_impairment` | 0/12 | 0 | 0 | — | — | 未激活（没有案例填这个字段） |
 | `reserve_currency_issuer` | 0/12 | 0 | 0 | — | — | 未激活（没有案例填这个字段） |
+| `transit_import_share` | 0/12 | 0 | 0 | — | — | 未激活（没有案例填这个字段） |
 
 **高优先——必须补外部数据（14 个）**：`approved_capacity_share`（13.4pp）、`asset_multiplier`（22.1pp）、`buffer_days`（9.4pp）、`control`（21.6pp）、`export_markets`（24.0pp）、`export_to_shock_share`（18.8pp）、`fixed_cost_share`（50.5pp）、`gdp_usd_tn`（2.9pp）、`monthly_import_usd_bn`（9.2pp）、`regulatory_burden`（29.8pp）、`reserves_usd_bn`（10.1pp）、`self_sufficiency`（8.6pp）、`stock_days`（9.4pp）、`volatility`（5.7pp）
 
@@ -86,7 +91,7 @@
 
 **拍了也没关系（惰性 3 个）**：`cash_usd_bn`、`daily_opex_usd_bn`、`net_exporter`
 
-**完全未使用（2 个）**：`domestic_pass_through`、`reserve_currency_issuer` —— 没有任何历史案例填它。
+**完全未使用（7 个）**：`commodity_export_share`、`demand_response`、`domestic_pass_through`、`household_consumption_share`、`producer_impairment`、`reserve_currency_issuer`、`transit_import_share` —— 没有任何历史案例填它。
 
 读法：**这张表才是「输入可信度」那一节的行动清单**。承重的字段去补外部数据；惰性的字段不必再纠结估值精度——写「判断值」三个字并不等于「结论悬空」。而「接线但从未通电」比前两者都值得注意：它意味着某个机制的回测证据是空的。
 

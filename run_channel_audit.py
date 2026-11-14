@@ -80,12 +80,24 @@ def main() -> int:
     else:
         failures.append(f"{unbalanced} 张卡记账不平")
 
+    print("\n=== 四、分母口径覆盖（stock_days 的除数）===")
+    coverage = channels.transit_share_coverage(all_cards)
+    print(channels.format_coverage(coverage))
+    # 这一条**不拦**：缺省 1.0 是保守方向（把全部进口都当成受这条通道影响），
+    # 会让读数偏悲观而不是偏乐观。只登记，让待补清单每次跑都能看见。
+    if coverage:
+        failures_note = f"{len(coverage)} 个节点的物理缓冲仍按全部进口计"
+    else:
+        failures_note = ""
+
     print("\n=== 结论 ===")
     if failures:
         for item in failures:
             print("❌ " + item)
         return 1
     print("✅ 全部通过")
+    if failures_note:
+        print(f"（不拦：{failures_note}，见第四节）")
     return 0
 
 

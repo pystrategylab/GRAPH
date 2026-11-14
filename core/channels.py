@@ -230,3 +230,87 @@ def format_report(total: Counter) -> str:
     if total.get("not_applicable"):
         lines.append(f"（按 net_exporter 短路跳过：{total['not_applicable']} 次）")
     return "\n".join(lines)
+
+
+def transit_share_coverage(cards: Iterable[Any]) -> list[dict[str, Any]]:
+    """列出「物理缓冲还挂在**全部进口**这个分母上」的节点 —— 分母待补清单。
+
+    为什么需要这张表：``transit_import_share`` 默认 1.0，缺省与「真的全部走这条道」
+    在数值上**完全一样**。只要没人把它列出来，分母错误就会一直安静地待在库里，
+    而且它既不改判据等级也不改等价类（2026-11-14 实测），任何看结论的检查都发现不了。
+
+    排除两类节点，避免清单被噪声灌满：
+      · 没有 ``stock_days`` 观测 ⇒ 分母与它无关；
+      · ``net_exporter=1`` ⇒ 物理通道被 ``assess()`` 首行短路，这个字段是死字段；
+      · 卡上根本没用 ``physical`` 口径 ⇒ 同理（用 ``buffer_policy`` 与边上的显式声明判断）。
+    """
+    from . import backtest as bt
+
+    rows: list[dict[str, Any]] = []
+    for card in cards:
+        try:
+            case = bt.card_to_case(card)
+        except Exception:
+            continue
+        live = _physical_is_live(case)
+        if not live:
+            continue
+        for node in case.graph.get("nodes", []):
+            if int(node.get("net_exporter") or 0) == 1:
+                continue
+            derived = derive.compute("physical", node)
+            if derived is None:
+                continue
+            share = float(derived.inputs.get("transit_import_share", 1.0))
+            if share >= 0.999:
+                rows.append(
+                    {
+                        "card": getattr(card, "key", ""),
+                        "label": getattr(card, "label", ""),
+                        "node": node.get("label") or node.get("id"),
+                        "stock_days": node.get("stock_days"),
+                        "share": share,
+                    }
+                )
+    return rows
+
+
+def _physical_is_live(case: Any) -> bool:
+    """这张卡的物理口径会不会进计算。
+
+    两条路径都要看：边上**显式声明**了 ``buffer: physical``，或者 ``buffer_policy``
+    把这条边的类型**映射**到物理口径（macro 档案里 ``trade`` 走物理、
+    ``sanction`` 走准入；micro 档案默认回落到物理）。只看显式声明会漏掉绝大多数
+    史料卡——它们根本不写 ``buffer``，靠的是档案策略。
+    """
+    profile = getattr(case, "profile", None)
+    for edge in case.graph.get("edges", []):
+        declared = edge.get("buffer")
+        if declared:
+            kind = declared
+        elif profile is not None:
+            kind = profile.buffer_kind(edge.get("type", ""))
+        else:
+            kind = "physical"
+        if kind in derive.PHYSICAL_KINDS:
+            return True
+    return False
+
+
+def format_coverage(rows: list[dict[str, Any]]) -> str:
+    if not rows:
+        return "✅ 所有用得上物理缓冲的节点都填了 transit_import_share。"
+    lines = [
+        f"⚠️ {len(rows)} 个节点仍是「库存 ÷ 全部进口」的分母（保守假设，不是事实）：",
+        f"{'卡片':<32}{'节点':<12}{'库存天':>8}",
+        "-" * 54,
+    ]
+    for row in rows:
+        lines.append(f"{row['card']:<32}{str(row['node']):<12}{str(row['stock_days']):>8}")
+    lines.append("")
+    lines.append(
+        "处置：有进口来源结构可查就填（分母改动是机制，不是调参）；"
+        "没有就留 1.0，但在卡片 notes 里写明「物理缓冲按全部进口计，偏高估」。"
+    )
+    return "\n".join(lines)
+
