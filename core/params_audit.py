@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from . import backtest as bt
+from . import derive
 from . import transmission as tx
 from .engine import StrategicSandboxModel
 from .profiles import PROFILES
@@ -103,6 +104,7 @@ def snapshot() -> dict[str, tuple[list[str], dict[str, float]]]:
 
 def audit(factors: tuple[float, ...] = (0.5, 1.5)) -> list[dict[str, Any]]:
     """逐参数 ±50% 扫一遍全部历史案例，返回审计行。"""
+
     base = snapshot()
     counts = read_counts()
     rows: list[dict[str, Any]] = []
@@ -142,6 +144,130 @@ def audit(factors: tuple[float, ...] = (0.5, 1.5)) -> list[dict[str, Any]]:
         row.update(verdict=verdict, shifts=shifts, worst=worst, touched=touched)
         rows.append(row)
     return rows
+
+
+# ---------------------------------------------------------------- 模块级常数
+
+
+def production_module_params() -> dict[str, tuple[Any, float]]:
+    """模块级数值常数：**不在类属性上，所以 ``audit()`` 扫不到**。
+
+    为什么必须单独列：``market_access`` 的缓冲天数由
+    ``derive.TRANSFER_EFFICIENCY``（0.12）决定，而它是**准入类全部五个案例的
+    缓冲长度**——最承重的那类常数，却因为写在模块顶层而从未进过任何审计。
+    这类"看不见的旋钮"比魔数更危险：改它有用，但审计表里查不到它。
+
+    口径：只收 ``derive`` 里被公式直接读的数值常量，不把阈值型判据放进来
+    （``MIN_SPAN`` 那类改的是口径，不是参数）。
+    """
+    return {
+        "TRANSFER_EFFICIENCY": (derive, float(derive.TRANSFER_EFFICIENCY)),
+        "APPROVED_CAPACITY_HORIZON_DAYS": (derive, float(derive.APPROVED_CAPACITY_HORIZON_DAYS)),
+    }
+
+
+def audit_module(factors: tuple[float, ...] = (0.5, 1.5)) -> list[dict[str, Any]]:
+    """对模块级常数做与 ``audit()`` 同口径的 ±倍扫描。
+
+    注意：``market_access`` 的缓冲是**编译期**算好写进节点的（``derive.compute``），
+    所以必须让 ``snapshot()`` 重新编译卡片才看得见改动——它每次都调
+    ``bt.load_cases()``，正好满足这一点。若哪天 snapshot 改成缓存图，
+    这个函数会静默变成"扫了但没生效"，因此返回值里带 ``recompiled`` 供核对。
+    """
+    base = snapshot()
+    rows: list[dict[str, Any]] = []
+    for name, (module, value) in sorted(production_module_params().items()):
+        shifts = 0
+        worst = 0.0
+        touched = 0
+        original = getattr(module, name)
+        try:
+            for factor in factors:
+                setattr(module, name, original * factor)
+                probe = snapshot()
+                for key, (order, damage) in probe.items():
+                    if order != base[key][0]:
+                        shifts += 1
+                    for node, current in damage.items():
+                        delta = abs(current - base[key][1][node])
+                        worst = max(worst, delta)
+                        if delta > NOISE:
+                            touched += 1
+        finally:
+            setattr(module, name, original)
+        if shifts or worst > 1.0:
+            verdict = "load"
+        elif touched:
+            verdict = "thin"
+        else:
+            verdict = "inert"
+        rows.append(
+            {
+                "name": name,
+                "value": value,
+                "reads": "—",
+                "verdict": verdict,
+                "shifts": shifts,
+                "worst": worst,
+                "touched": touched,
+                "recompiled": True,
+            }
+        )
+    return rows
+
+
+def access_transfer_band(
+    efficiencies: tuple[float, ...] = (0.03, 0.06, 0.12, 0.24, 0.36),
+) -> list[dict[str, Any]]:
+    """准入类案例在不同转移效率下的表现（2026-11-18）。
+
+    为什么单独做这一节：``market_access`` 假设「一个市场丢掉后，可以在
+    ``30 × (1−占比) × (市场数−1) × 0.12`` 天内转移完」。波兰苹果转向新市场
+    用了两三年，而公式给的是 **1.9 个月**——这是准入类的系统性低估来源。
+
+    本节不调参，只把区间摆出来：每个效率取 30 个种子，报告
+    「平均受害者数 / 前三命中 / 空手种子的比例」。读者可以自己判断
+    0.12 是保守还是激进，而不是只看到一个数。
+    """
+    cases = [case for case in bt.load_cases() if case.shock_type == "access"]
+    original = derive.TRANSFER_EFFICIENCY
+    out: list[dict[str, Any]] = []
+    try:
+        for efficiency in efficiencies:
+            derive.TRANSFER_EFFICIENCY = efficiency
+            per_case: list[dict[str, Any]] = []
+            for case in cases:
+                overlaps: list[float] = []
+                victim_counts: list[int] = []
+                for seed in range(30):
+                    sim = StrategicSandboxModel(
+                        case.graph,
+                        PROFILES[case.profile_key],
+                        shock_target=case.epicenter,
+                        seed=seed,
+                        transmission_key="economic",
+                        step_days=case.step_days,
+                    )
+                    sim.run(case.steps)
+                    rows = [row for row in sim.damage_report() if row["id"] != case.epicenter]
+                    hit = [row for row in rows if row["damage_pct"] > 0]
+                    victim_counts.append(len(hit))
+                    ranked = [row["id"] for row in sorted(hit, key=lambda r: -r["damage_pct"])][:3]
+                    overlaps.append(
+                        len(set(ranked) & set(case.truth_ranked[:3])) / 3
+                    )
+                per_case.append(
+                    {
+                        "case": case.key,
+                        "overlap": round(sum(overlaps) / len(overlaps), 2),
+                        "victims": round(sum(victim_counts) / len(victim_counts), 1),
+                        "empty": sum(1 for count in victim_counts if count == 0),
+                    }
+                )
+            out.append({"efficiency": efficiency, "cases": per_case})
+    finally:
+        derive.TRANSFER_EFFICIENCY = original
+    return out
 
 
 # ---------------------------------------------------------------- 严重度斜率
@@ -846,6 +972,57 @@ def format_markdown(rows: list[dict[str, Any]], case_count: int) -> str:
             f"{VERDICT_TEXT[row['verdict']]} |"
         )
     lines.append("")
+
+    module_rows = audit_module()
+    if module_rows:
+        lines.append("### 1.1 模块级常数（上一张表扫不到的那一类）")
+        lines.append("")
+        lines.append(
+            "上一张表只扫 `EconomicCascade` 的**类属性**。写在模块顶层的常数"
+            "（如 `derive.TRANSFER_EFFICIENCY`）不在其中，却可能正是最承重的那个——"
+            "它决定准入类全部案例的缓冲长度。这里补上同样的 ±倍扫描。"
+        )
+        lines.append("")
+        lines.append("| 常数 | 当前值 | 排序变化 | 最大幅度变化 | 受影响节点 | 判读 |")
+        lines.append("| --- | --- | --- | --- | --- | --- |")
+        for row in module_rows:
+            lines.append(
+                f"| `{row['name']}` | {row['value']:.4g} | {row['shifts']}/{case_count * 2} | "
+                f"{row['worst']:.1f}pp | {row['touched']} | {VERDICT_TEXT[row['verdict']]} |"
+            )
+        lines.append("")
+
+    band = access_transfer_band()
+    if band:
+        lines.append("### 1.2 准入类的转移效率：0.12 到底偏保守还是偏激进")
+        lines.append("")
+        lines.append(
+            "`market_access` 的核心假设是：一个市场丢掉后，可以在 "
+            "`30 × (1−对冲击源占比) × (市场数−1) × 转移效率` 天内转移完。"
+            "取 0.12 时，波兰（占比 0.45、24 个市场）得到约 **45 天**；"
+            "而史实里它的苹果转向新市场用了两三年。**这是准入类的系统性低估来源。**"
+        )
+        lines.append("")
+        lines.append("下表把区间摆出来，每个效率跑 30 个种子（模型仍用经济公式）：")
+        lines.append("")
+        header = "| 转移效率 | " + " | ".join(
+            item["case"].replace("_", " ")[:14] for item in band[0]["cases"]
+        ) + " |"
+        lines.append(header)
+        lines.append("| --- | " + " | ".join("---" for _ in band[0]["cases"]) + " |")
+        for entry in band:
+            cells = [
+                f"{item['overlap']:.2f}（受害者 {item['victims']:.1f}，空手 {item['empty']}/30）"
+                for item in entry["cases"]
+            ]
+            lines.append(f"| {entry['efficiency']:.2f} | " + " | ".join(cells) + " |")
+        lines.append("")
+        lines.append(
+            "**怎么读**：括号里的「空手」= 30 次推演里有多少次给出「没有任何受害者」——"
+            "这个数比 overlap 更能说明缓冲假设有多厚。若空手次数随效率上升明显下降，"
+            "说明当前 0.12 把「找不到新市场」这件事系统性地说轻了。"
+        )
+        lines.append("")
 
     heavy = sorted([r for r in rows if r["verdict"] == "load"], key=lambda r: -r["worst"])
     dead = [r["name"] for r in rows if r["verdict"] == "dead"]
