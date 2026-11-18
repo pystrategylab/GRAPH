@@ -58,6 +58,43 @@ _BUFFER_KIND = {
 }
 _BUFFER_BASIS = {"observed": "实测", "computed": "推算", "fallback": "声明值"}
 
+
+def _gain_sources(row: dict) -> str:
+    """把收益拆回三条来源，界面不再一律写成「承接转单」。
+
+    三者的语义不同，混成一句话就是给收益编了个假来源：
+      · 承接转单（量）—— 沿替代边接到别人让出的订单
+      · 稀缺租金（价）—— 替代边附带的溢价 + 震中作为价格制定者的延迟租金
+      · 涨价收益（价）—— ``commodity_export_share ×（账单倍数−1）``，出口国专用
+    1973 卡的沙特一条订单都没接，它拿的是租金；伊朗、苏联拿的是租金与涨价收益。
+    """
+    parts: list[str] = []
+    if row.get("gain_share_pct", 0) > 0.05:
+        parts.append(f"承接转单 {row['gain_share_pct']}%")
+    if row.get("gain_rent_pct", 0) > 0.05:
+        parts.append(f"稀缺租金 {row['gain_rent_pct']}%")
+    if row.get("gain_export_pct", 0) > 0.05:
+        parts.append(f"涨价收益 {row['gain_export_pct']}%")
+    return "、".join(parts) or "未拆分"
+
+
+def _gain_summary(row: dict) -> str:
+    """一行式收益摘要，供受益方列表使用。
+
+    **不印一个总的「+X%」**：``gain_pct`` 只含承接份额与稀缺租金，
+    而「涨价收益」（``gain_export_pct``）是在价格通道里另乘的系数，
+    两者量纲不同、不能相加。印一个合计数会再造一次「三根轴不可相加」的错误。
+    """
+    return _gain_sources(row)
+
+
+def _gained(row: dict) -> bool:
+    """该节点是否有任何一条收益通道在起作用（三条各自量纲不同，逐条判）。"""
+    return max(
+        row.get("gain_pct", 0.0),
+        row.get("gain_export_pct", 0.0),
+    ) > 0.05
+
 SOURCE_GEMINI = "联网检索"
 SOURCE_GDELT = "GDELT 事件库"
 SOURCE_HYBRID = "GDELT + LLM 赋权"
@@ -1231,11 +1268,22 @@ def _render_report(
                     if buffer
                     else ""
                 )
-                gain_text = f"，承接转单 +{row['gain_pct']}%" if row.get("gain_pct", 0) > 0 else ""
+                gain_text = (
+                    f"，同时受益（{_gain_sources(row)}）" if _gained(row) else ""
+                )
+                #: 震中的 −30% 是 ``shock_damage = 0.7`` 写死的结构性自伤，
+                #: 与史料无关（见 params_audit 的同一条说明）。不标注的话，
+                #: 读者会把「沙特 -40%」当成模型算出来的历史损失——
+                #: 这正是 1973 卡最容易误读的一行。
+                epicenter_text = (
+                    f"，含结构性自伤 {row['direct_pct']}%（约定常数，非史料）"
+                    if row["id"] == model.shock_target and row.get("direct_pct", 0) > 0
+                    else ""
+                )
                 st.write(
                     f"- **{row['entity']}**: {row['power_initial']} → {row['power_now']}"
                     f"（-{row['damage_pct']}%，{STATUS_LABELS.get(row['status'], row['status'])}）"
-                    f"{buffer_text}{gain_text}"
+                    f"{buffer_text}{epicenter_text}{gain_text}"
                 )
         else:
             st.write("- 暂无节点受到实质冲击。")
@@ -1267,14 +1315,21 @@ def _render_report(
                 "想分出高低，需要下调强制成本占比或固定成本占比，或换一个口径来读。"
             )
 
-        gainers = [row for row in rows if row.get("gain_pct", 0) > 0.05][:5]
+        gainers = [row for row in rows if _gained(row)][:5]
         if gainers:
-            st.markdown("##### 📈 结构性受益方（替代/转单）")
+            st.markdown("##### 📈 结构性受益方（承接转单 / 稀缺租金 / 涨价收益）")
             for row in gainers:
                 st.write(
                     f"- **{row['entity']}**: {row['power_initial']} → {row['power_now']}"
-                    f"（+{row['gain_pct']}%，承接受损方让出的份额）"
+                    f"（{_gain_summary(row)}）"
                 )
+            st.caption(
+                "三类收益不是一回事，**不合并成一个百分数**："
+                "**承接转单**是接到别人让出的订单（量）；"
+                "**稀缺租金**是替代边附带的溢价与震中的延迟租金（价）；"
+                "**涨价收益**是出口占比 × 账单涨幅（价，上限 60%）。"
+                "1973 卡的沙特一条订单都没接，它拿的是租金与涨价收益。"
+            )
 
     provenance = (st.session_state.get("original_data") or {}).get("provenance")
     if provenance:

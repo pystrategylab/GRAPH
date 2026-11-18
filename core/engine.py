@@ -53,6 +53,15 @@ class NationAgent:
         self.buffer_used: dict[str, Any] = {}  # 最近一次受创时实际采用的缓冲
         self.gain = 0.0  # 替代转单带来的相对收益（0-0.5）
         self.benefited = False
+        #: 收益的两条来源必须分开记（2026-11-15）：界面此前把**所有** gain 都写成
+        #: 「承接转单」，于是 1973 卡的沙特（震中，靠 ``epicenter_rent`` 拿涨价租金）
+        #: 也被标成「承接了受损方让出的份额」——它一分钱订单都没接。
+        #: 三条通道的语义完全不同，混成一个数就等于给收益编了个假来源：
+        #:   gain_share  = 沿替代边承接份额（量）
+        #:   gain_rent   = 替代边附带的租金 + 震中延迟租金（价）
+        #:   gain_export = 出口占比 × 涨价幅度（价，由 ``settle_prices`` 结算）
+        self.gain_share = 0.0
+        self.gain_rent = 0.0
         self.cost_penalty = 0.0  # 利润率被固定成本压缩的幅度（0-1）
         self.margin_factor = 1.0  # 收入→利润的折算系数（固定成本占比为 0 时恒等）
         self.terms_of_trade = 0.0  # 多付的钱（贸易条件损失，占体量的比例）：进 power
@@ -223,6 +232,16 @@ class StrategicSandboxModel:
         data = self.graph.get_edge_data(u, v) or {}
         return float(data.get("rent", 0) or 0)
 
+    def edge_semantics(self, u: str, v: str) -> str:
+        """替代边的语义：relief / reroute（承接供货）· relay（同阵营价格传导）· comp（竞争）。
+
+        空串按 relief 处理——与 ``analogue.fingerprint`` 里数「真正的承接边」的口径一致。
+        这个字段只影响**收益归哪一门**：relay 边不该产生「承接转单」，
+        因为它表达的是「同阵营一起享受涨价」，不是「接到别人让出的订单」。
+        """
+        data = self.graph.get_edge_data(u, v) or {}
+        return str(data.get("semantics") or "") or "relief"
+
     @property
     def model_label(self) -> str:
         return self.transmission.label
@@ -287,6 +306,21 @@ class StrategicSandboxModel:
                     "damage_pct": round(max(0.0, -delta), 1),
                     # 收益单独记账：可以同时"受损 -20%、受益 +12%"
                     "gain_pct": round(agent.gain * 100, 1),
+                    #: 收益的三条来源分开报（2026-11-15）：不让界面把「涨价租金」
+                    #: 写成「承接转单」。三者相加 = gain_pct（已在来源端按封顶同比缩放）。
+                    "gain_share_pct": round(agent.gain_share * 100, 1),
+                    "gain_rent_pct": round(agent.gain_rent * 100, 1),
+                    "gain_export_pct": round(getattr(agent, "terms_of_trade_gain", 0.0) * 100, 1),
+                    #: 三者的**合成**收益（1+g）（1+export）−1。
+                    #: 为什么要单列：只有出口侧的受益方（纯出口国）在 ``gain_pct`` 上恒为 0，
+                    #: 于是「受益方识别」会把它们全部漏掉——2010 小麦卡的美国、
+                    #: 澳大利亚、加拿大就是这样被漏掉的。两个系数在 power 上是相乘的，
+                    #: 合成后才是真正落到实力上的增益。
+                    "gain_total_pct": round(
+                        ((1.0 + agent.gain) * (1.0 + float(getattr(agent, "terms_of_trade_gain", 0.0))) - 1.0)
+                        * 100,
+                        1,
+                    ),
                     "cost_pct": round(agent.cost_penalty * 100, 1),
                     #: 贸易条件损失 = 多付的钱（占体量的比例）。这是 GDI 轴，不随传导率折减。
                     "tot_pct": round(agent.terms_of_trade * 100, 1),

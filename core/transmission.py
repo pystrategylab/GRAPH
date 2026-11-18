@@ -164,6 +164,8 @@ class TransmissionModel:
             if not agent.initial_power:
                 continue
             gain = 0.0
+            share_gain = 0.0
+            rent_gain = 0.0
             for neighbor_id in model.neighbors(agent.unique_id):
                 if model.edge_polarity(agent.unique_id, neighbor_id) >= 0:
                     continue  # 只沿替代边
@@ -174,11 +176,24 @@ class TransmissionModel:
                 if loss <= 0:
                     continue
                 weight = model.edge_weight(agent.unique_id, neighbor_id) / 10.0
-                gain += self.substitution_rate * loss * weight
-                gain += model.edge_rent(agent.unique_id, neighbor_id) * loss  # 价格租金
+                #: **只有 relay（同阵营涨价传导）不产生份额转移**。
+                #: relief / reroute / comp 都是「货或客户换了手」，属量；
+                #: relay 是「同一阵营一起卖得更贵」，属价——1973 卡的伊朗、苏联
+                #: 与沙特一起减产，它们接不到任何订单，只能记涨价收益。
+                if model.edge_semantics(agent.unique_id, neighbor_id) != "relay":
+                    share_gain += self.substitution_rate * loss * weight
+                rent_gain += model.edge_rent(agent.unique_id, neighbor_id) * loss  # 价格租金
 
             if agent.unique_id == model.shock_target:
-                gain += self._epicenter_rent(model, agent)
+                rent_gain += self._epicenter_rent(model, agent)
+
+            gain = share_gain + rent_gain
+            #: 分量按比例留存：``agent.gain`` 有 ``max_gain`` 封顶，而分量若原样记录，
+            #: 界面会出现「承接 30% + 租金 25% = 55%」但总量只有 50% 的自相矛盾。
+            #: 只在封顶时按同一比例缩，未封顶时两者相等，读数不受影响。
+            scale = min(gain, self.max_gain) / gain if gain > 0 else 0.0
+            agent.gain_share = share_gain * scale
+            agent.gain_rent = rent_gain * scale
 
             if gain <= 0:
                 continue

@@ -265,7 +265,7 @@ relations:
   target: YGE
   type: substitute
   weight: 4
-  semantics: relay
+  semantics: reroute
   evidence:
   - S2
   - S4

@@ -264,8 +264,8 @@ relations:
   weight: 5
   evidence:
   - S1
-  note: 绕行好望角带动南非港口与加油业务
-  semantics: relay
+  note: 绕行好望角带动南非港口与加油业务（承接绕行业务 = 份额转移，不是涨价收益）
+  semantics: reroute
 ground_truth:
   ranked:
   - EGY

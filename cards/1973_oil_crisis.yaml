@@ -21,6 +21,14 @@ notes: 荷兰同时是格罗宁根天然气出口国，禁运冲击与天然气�
   外储 ÷ 月度进口额」计算（1973 年末储备、当年进口额/12），输入值属年度口径估计，置信度中等；可对照 IMF IFS 修正后重算。 储备口径修正（史料核对）：1973
   年 IEA 尚未成立（1974 年才成立），各国没有战略储备义务，只有商业库存，故 stock_days 统一取 45 天（美国 60 天），不再用「外储 ÷
   进口」的金融口径——后者会算出日本 115 天，与「当时缺乏战略储备」的史实冲突。
+ **2026-11-15 出口收益侧补线（口径变更，会改读数）**：此前 SAU / IRN / SUN 只填了
+ `commodity_import_share`（=0），没有任何出口项，收益全部靠 `epicenter_rent` 与两条
+ relay 边的 `rent` 系数（0.35 / 0.30）近似——结果是 1973 沙特（石油收入当年翻数倍）
+ 在界面只剩 +2.8%，且被错误标注为「承接转单」。现在改为走已有机制
+ `commodity_export_share ×（账单倍数 − 1）×(1 − producer_impairment)`，
+ 并把两条 relay 边的 rent 降到 0.10 / 0.05（价格租金主体由出口占比承担，避免重复计数）。
+ 影响面：本卡的收益侧读数、`price_share` 坐标（进而同构距离）与回测名次都可能变，
+ 属于机制接线而非调参；历史读数不再可比。
 actors:
 - id: SAU
   label: 沙特阿拉伯
@@ -41,6 +49,14 @@ actors:
   self_sufficiency: 1.0
   fixed_cost_share: 0.3
   commodity_import_share: 0.0
+  #: 出口侧（2026-11-15 补）：1973 年沙特石油出口约占 GDP 三成以上
+  #: （出口约 57 亿美元 / GDP 约 150 亿美元 ≈ 38%，滑块上限 0.30）。
+  #: 补这一项之前，沙特的收益只有 `epicenter_rent` 那条近似，量级远低于史实。
+  commodity_export_share: 0.30
+  #: 阿拉伯国家 1973-10 起主动减产，累计约 10%（9 月 5% → 12 月约 10%）。
+  #: 模型没有「主动减产」通道，用 producer_impairment 承担同一含义：
+  #: 只按涨价计收益、不假设「减产了还能按高价卖完」。
+  producer_impairment: 0.10
   indexation: 0.0
   gdp_usd_tn: 0.015
 - id: IRN
@@ -62,6 +78,9 @@ actors:
   self_sufficiency: 1.0
   fixed_cost_share: 0.25
   commodity_import_share: 0.0
+  #: 出口侧（2026-11-15 补）：伊朗 1973 年石油出口约 40 亿美元 / GDP 约 200 亿 ≈ 0.20
+  commodity_export_share: 0.20
+  producer_impairment: 0.10
   indexation: 0.0
   gdp_usd_tn: 0.02
 - id: SUN
@@ -80,6 +99,10 @@ actors:
   self_sufficiency: 1.0
   fixed_cost_share: 0.0
   commodity_import_share: 0.0
+  #: 出口侧（2026-11-15 补）：苏联对硬通货区的石油出口规模相对其 GDP 很小
+  #: （大量原油在经互会内部以记账价结算），故只给 0.03；它的收益主要来自价格，
+  #: 不是来自承接订单。
+  commodity_export_share: 0.03
   indexation: 0.0
   gdp_usd_tn: 0.6
 - id: USA
@@ -326,19 +349,20 @@ relations:
   target: IRN
   type: substitute
   weight: 6
-  rent: 0.35
+  rent: 0.10
   evidence:
   - S1
-  note: 伊朗同为主要产油国，禁运推高油价使其受益
+  note: 同阵营产油国；价格租金主体已由 IRN 自己的 commodity_export_share 承担，
+    这条边只保留「同阵营协调带来的次要溢价」，避免与出口收益重复计数
   semantics: relay
 - source: SAU
   target: SUN
   type: substitute
   weight: 5
-  rent: 0.3
+  rent: 0.05
   evidence:
   - S1
-  note: 苏联为石油出口国，油价上涨直接改善其外汇收入
+  note: 苏联为石油出口国，涨价改善其外汇收入；与上面同理由 0.30 降到 0.05
   semantics: relay
 indicators:
 - entity: JPN
@@ -497,6 +521,8 @@ calibration:
   - indexation
   - self_sufficiency
   - volatility
+  - commodity_export_share
+  - producer_impairment
   note: sourced = 可由公式或公开口径复算；judgment = 领域判断值，无外部数据支撑。
 price_shock:
   multiple: 4.0
