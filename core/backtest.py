@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import median
@@ -26,7 +27,17 @@ from .engine import StrategicSandboxModel
 from .profiles import Profile
 
 DEFAULT_DIR = card_store.CARDS_DIR
-DEFAULT_SEEDS = (7, 42, 2024)
+#: 回测默认种子集。**2026-11-17 从 3 个扩到 30 个**。
+#:
+#: 为什么改：默认模型（``economic``）是逐边掷骰的随机级联，单步命中概率就是
+#: ``impact = hit/(buffer+hit)``。2014 俄食品禁令卡实测单步 p≈15%，六个步长里
+#: 「一次都没被打到」的概率高达 23%–43%（POL 77% 会中、DEU 只有 3% 会中）。
+#: 于是同一张卡在不同种子上给出 1.00 / 0.33 / 0.00 三种 overlap，3 个种子取均值
+#: 等于抽签——0.44 这个数里有一半是抽样噪声，不是机制表现。
+#:
+#: 30 个种子是 ``SCENARIO_SEEDS`` 早就在用的口径（理由相同：双峰分布下均值没意义）。
+#: 代价：20 例 × 5 模型 × 30 种子 ≈ 3000 次仿真，实测秒级，可接受。
+DEFAULT_SEEDS = tuple(range(30))
 #: 情景卡专用种子集。**为什么不能沿用 3 个种子**：情景卡的排序不参与打分，但它会被印进报告，
 #: 而默认模型是逐边掷骰的随机级联，单卡可能出现**双峰**（霍尔木兹卡的中国：22/30 个种子给 0.7%、
 #: 8/30 给 2.5%，中间值不存在）。3 个种子里只要有 1 个落在高支，**均值**就会被拉过去并把该国排到第 1
@@ -37,6 +48,36 @@ SCENARIO_SEEDS = tuple(range(30))
 TOP_K = 3
 PASS_THRESHOLD = 0.66  # 前三命中两个及以上
 PARTIAL_THRESHOLD = 0.33
+
+#: 时间切分线：事件年份 ≥ 此值的案例划入**留出集**，早于此值的进标定集。
+#:
+#: 为什么需要这条线：过去的口径是「12 个案例一起算均分」，于是同一批案例既被当作
+#: 调参的依据、又被用来证明参数对——这是隐性泄漏。切分**不能追溯修复已经发生的调参**
+#: （参数此前确实是看着全部案例定的），它只能回答一个更窄的问题：
+#: 机制在**晚近案例**上是否同样成立，还是只在早期案例上成立。
+#:
+#: 取 2018 而不是取中位数（2013/2018 之间）：2018 之后有 7 个案例（贸易战、集采、
+#: 日韩材料、芯片荒、欧洲能源、NEM3、红海），覆盖 price/physical/access/regulatory_cost
+#: 四类；若取 2013，留出集只剩 3 个案例，均值就退化成一次抽样。
+HOLDOUT_FROM = 2018
+
+#: 一个冲击类型至少要有几个案例，才配拿来下「类内结论」。
+#:
+#: 与 ``analogue.MIN_SPAN`` 同一个道理：样本撑不起的维度不该当判据。
+#: 5 是能跑通「逐案例配对胜负」的最小奇数样本（3 个案例里 2:1 的胜负，
+#: 双边符号检验 p=1.0，什么也证明不了）。
+MIN_CASES_PER_TYPE = 5
+
+#: 案例年份的抽取口径：先看 key 前缀（``1973_oil_crisis``），退而看 ``time_window``。
+#: 都不含年份时返回 None——这类案例一律留在标定集（不能因为「不知道年份」就丢进留出集，
+#: 那会让留出集变成垃圾桶）。
+_YEAR_PATTERN = re.compile(r"(?:19|20)\d{2}")
+
+
+def case_year(key: str, time_window: str = "") -> int | None:
+    """从卡片 key（其次 ``time_window``）抽事件年份；抽不到返回 None。"""
+    match = _YEAR_PATTERN.search(key) or _YEAR_PATTERN.search(time_window or "")
+    return int(match.group(0)) if match else None
 
 
 @dataclass(frozen=True)
@@ -78,6 +119,9 @@ class Case:
     shock_type: str = "physical"
     #: 一步代表多少天（由案例时间窗与步数推算），决定冲击的时间尺度
     step_days: int = 365
+    #: 事件年份（由 key / time_window 抽取）。只用于时间切分，不参与仿真。
+    #: None 表示抽不到年份——这类案例留在标定集，不进留出集。
+    year: int | None = None
 
     @property
     def profile(self) -> Profile:
@@ -139,9 +183,79 @@ class BacktestReport:
     cases: tuple[Case, ...]
     scores: tuple[ModelScore, ...]
     seeds: tuple[int, ...]
+    #: 时间切分线；None 表示未做切分（此时报告不出「时间切分」一节）。
+    holdout_from: int | None = None
 
     def rows(self) -> list[dict[str, Any]]:
         return [score.as_row() for score in self.scores]
+
+    def split(self) -> tuple[tuple[Case, ...], tuple[Case, ...]]:
+        """按年份切分：返回 (标定集, 留出集)。
+
+        年份取不到（``case.year is None``）的案例留在标定集：把它塞进留出集
+        等于让留出集变成一个「不知道是什么」的垃圾桶。
+        """
+        line = self.holdout_from if self.holdout_from is not None else HOLDOUT_FROM
+        calibration = tuple(case for case in self.cases if case.year is None or case.year < line)
+        holdout = tuple(case for case in self.cases if case.year is not None and case.year >= line)
+        return calibration, holdout
+
+    def holdout_rows(self) -> list[dict[str, Any]]:
+        """每个模型在标定集 / 留出集上的均值对比。
+
+        这张表是**事后诊断**，不是无泄漏验证：参数此前确实是看着全部案例定的，
+        切分不能倒回去改这件事。它只能回答「晚近案例上是否同样成立」。
+        """
+        calibration, holdout = self.split()
+        cal_keys = {case.key for case in calibration}
+        hold_keys = {case.key for case in holdout}
+        buckets: dict[str, list[ModelScore]] = {}
+        for score in self.scores:
+            buckets.setdefault(score.model_key, []).append(score)
+        rows: list[dict[str, Any]] = []
+        for items in buckets.values():
+            cal = [item.overlap for item in items if item.case_key in cal_keys]
+            hold = [item.overlap for item in items if item.case_key in hold_keys]
+            cal_mean = round(sum(cal) / len(cal), 2) if cal else None
+            hold_mean = round(sum(hold) / len(hold), 2) if hold else None
+            rows.append(
+                {
+                    "传导模型": items[0].model_label,
+                    "标定集均值": cal_mean,
+                    "留出集均值": hold_mean,
+                    "标定集案例数": len(cal),
+                    "留出集案例数": len(hold),
+                    "差（留出 − 标定）": (
+                        round(hold_mean - cal_mean, 2)
+                        if cal_mean is not None and hold_mean is not None
+                        else None
+                    ),
+                }
+            )
+        rows.sort(key=lambda row: -(row["标定集均值"] or 0.0))
+        return rows
+
+    def coverage(self) -> list[dict[str, Any]]:
+        """冲击类型的样本覆盖度：低于 ``MIN_CASES_PER_TYPE`` 的类型不配下类内结论。"""
+        from . import analogue as analogue_mod  # 延迟导入，避免循环依赖
+
+        counts: dict[str, int] = {}
+        for case in self.cases:
+            counts[case.shock_type] = counts.get(case.shock_type, 0) + 1
+        rows: list[dict[str, Any]] = []
+        for kind, label in analogue_mod.TYPE_TEXT.items():
+            if kind not in counts:
+                continue
+            rows.append(
+                {
+                    "冲击类型": label,
+                    "案例数": counts[kind],
+                    "门槛": MIN_CASES_PER_TYPE,
+                    "状态": "够" if counts[kind] >= MIN_CASES_PER_TYPE else "不足",
+                    "缺口": max(0, MIN_CASES_PER_TYPE - counts[kind]),
+                }
+            )
+        return rows
 
     def by_shock_type(self) -> list[dict[str, Any]]:
         """按冲击类型 × 传导模型拆分方向命中。
@@ -167,9 +281,12 @@ class BacktestReport:
             ]
             if not kind_scores:
                 continue
+            case_count = len({item.case_key for item in kind_scores})
             row: dict[str, Any] = {
                 "冲击类型": label,
-                "案例数": len({item.case_key for item in kind_scores}),
+                "案例数": case_count,
+                # 覆盖状态直接并进这张表：读者看到 0.89 时，必须同时看到它是几例给出的。
+                "覆盖": "够" if case_count >= MIN_CASES_PER_TYPE else f"不足（门槛 {MIN_CASES_PER_TYPE}）",
                 "报幅度": "是" if kind == "price" else "否",
             }
             for key in order:
@@ -246,13 +363,19 @@ class BacktestReport:
         if benefits:
             hits = sum(1 for row in benefits if row["命中率"] >= 0.5)
             benefit_note = f"；受益方识别 {hits}/{len(benefits)} 个案例命中（替代边 + 稀缺租金）"
-        price_cases = [case for case in self.cases if case.shock_type == "price"]
-        # 措辞必须收窄：这 3 个案例对得上的是**价格通道**（settle_prices 的贸易条件损失），
+        # 只数**真有幅度锚点**的价格案例：价格型里也有只判方向的
+        # （2008 油价冲顶就是——窗口后段被金融危机污染，无法给出可归因的幅度锚点）。
+        # 用 `shock_type == "price"` 直接计数会把「4 个价格案例」写成「4 个幅度可对账」，
+        # 多出来那一个恰好是没有锚点的，是最容易被读成过度声称的一句。
+        price_cases = [
+            case for case in self.cases if case.shock_type == "price" and case.truth_magnitude
+        ]
+        # 措辞必须收窄：这几个案例对得上的是**价格通道**（settle_prices 的贸易条件损失），
         # 它们根本不经过 assess 里的 severity_scale。写成「可对账幅度」会被读成
         # 「整条传导链的幅度都标定过了」——而第三节已证明那个斜率没有任何锚点。
         #
-        # 公式写符号不写数：三张价格卡的 multiple 分别是 4.0 / 2.5 / 3.0，写死其中任何一个
-        # 都会让另外两张读起来像反例；ε 也直接抽自模型，改了它这句话自动跟着变。
+        # 公式写符号不写数：各价格卡的 multiple 不同，写死其中任何一个
+        # 都会让另外几张读起来像反例；ε 也直接抽自模型，改了它这句话自动跟着变。
         elasticity = float(getattr(tx.build(tx.DEFAULT_KEY), "import_demand_elasticity", 0.0) or 0.0)
         magnitude_note = (
             f"其中 {len(price_cases)} 个价格型案例的**价格通道**幅度可与史料对账，"
@@ -312,10 +435,28 @@ class BacktestReport:
             leader = top[0] if top else None
             leader_note = ""
             if leader and leader["传导模型"] != best["传导模型"]:
-                # 不写死胜负数字（会随案例集漂移），只指路到配对表
+                # 不写死胜负数字（会随案例集漂移），但**必须按档位实况说话**：
+                # 原来这里写死「与参考模型同属第一档、彼此未达显著」——
+                # 2026-11-17 把默认种子扩到 30 个之后，期望值传导单独占据第一档
+                # 且显著优于参考模型，那句写死的判决就变成了假话。
+                tier_text = "它与参考模型的档位关系见 12.1 的配对表"
+                try:
+                    from . import test_power as _power
+
+                    summary = _power.summarise(self)
+                    lead_labels = [row["label"] for row in summary["lead"]]
+                    if leader["传导模型"] in lead_labels and best["传导模型"] not in lead_labels:
+                        tier_text = "它在配对比较中**显著优于参考模型**（见 12.1）"
+                    elif (
+                        leader["传导模型"] in lead_labels
+                        and best["传导模型"] in lead_labels
+                    ):
+                        tier_text = "它与参考模型同属第一档、彼此未达显著（见 12.1）"
+                except Exception:  # 判定失败不能把整段结论吞掉，退回中性措辞
+                    pass
                 leader_note = (
                     f"（均值最高的是{leader['传导模型']} {leader['平均 overlap@3']}，"
-                    f"但它与参考模型同属第一档、彼此未达显著，见 12.1 的配对表）"
+                    f"{tier_text}）"
                 )
             return (
                 f"定位：价格冲击沙盘。默认位的参考模型（{best['传导模型']}）在 {best['案例数']} 个历史案例上平均 "
@@ -363,6 +504,7 @@ def card_to_case(card: card_store.Card) -> Case:
         magnitude_gap=truth.magnitude_gap if truth else "",
         shock_type=card.impact_kind,
         step_days=card.step_days,
+        year=case_year(card.key, card.time_window),
     )
 
 
@@ -449,7 +591,9 @@ def evaluate_case(case: Case, model_key: str, seeds: Iterable[int] = DEFAULT_SEE
         model.run(case.steps)
         rows = model.damage_report()
         damage = {row["id"]: row["damage_pct"] for row in rows}
-        gains = {row["id"]: row.get("gain_pct", 0.0) for row in rows}
+        #: 用**合成收益**而不是 ``gain_pct``：后者只含承接份额与稀缺租金，
+        #: 纯出口国的「涨价收益」在它上面恒为 0，会被受益方识别整体漏掉。
+        gains = {row["id"]: row.get("gain_total_pct", row.get("gain_pct", 0.0)) for row in rows}
         losses = {row["id"]: row.get("gdp_loss_pct", 0.0) for row in rows}
         for node_id, value in damage.items():
             per_node.setdefault(node_id, []).append(value)
@@ -460,7 +604,17 @@ def evaluate_case(case: Case, model_key: str, seeds: Iterable[int] = DEFAULT_SEE
         for row in rows:
             if row.get("saturated"):
                 saturated.add(row["id"])
-        victims = [node_id for node_id in damage if node_id != case.epicenter]
+        #: 只把**真的被打到**（damage > 0）的节点算进受害者名次。
+        #: 为什么：原来的写法把 0 损害节点也算进来，并列时按 node_id 字母序排，
+        #: 于是「一次都没被打到」的节点会顶进前三。2014 俄禁令卡实测：seed 42/2024
+        #: 里只有 1 个节点受损，剩下两位分别是 BLR（**受益方**）与 DEU，
+        #: overlap 因此从 1.00 掉到 0.33 / 0.00——那不是模型排错，是在一排 0 里点了名。
+        #: 有效位口径：不足 ``TOP_K`` 个受害者时，缺的位按「未命中」计，
+        #: 所以只有 1 个受害者时 overlap 上限是 1/3，而不是自动满分。
+        victims = [
+            node_id for node_id in damage
+            if node_id != case.epicenter and damage[node_id] > 0
+        ]
         ranked = tuple(sorted(victims, key=lambda node_id: (-damage[node_id], node_id)))
         if not first_rank:
             first_rank = ranked
@@ -526,7 +680,13 @@ def run(
     cases: Sequence[Case] | None = None,
     seeds: Iterable[int] = DEFAULT_SEEDS,
     model_keys: Sequence[str] | None = None,
+    holdout_from: int | None = HOLDOUT_FROM,
 ) -> BacktestReport:
+    """跑回测。
+
+    ``holdout_from`` 只影响**报告里的时间切分一节**，不影响任何案例的评分：
+    分数照旧全部算出来，切分是对同一批分数的事后切片。
+    """
     cases = list(cases if cases is not None else load_cases())
     seed_tuple = tuple(seeds)
     scores: list[ModelScore] = []
@@ -536,7 +696,9 @@ def run(
         ]
         for key in keys:
             scores.append(evaluate_case(case, key, seed_tuple))
-    return BacktestReport(cases=tuple(cases), scores=tuple(scores), seeds=seed_tuple)
+    return BacktestReport(
+        cases=tuple(cases), scores=tuple(scores), seeds=seed_tuple, holdout_from=holdout_from
+    )
 
 
 # ==========================================
@@ -721,10 +883,76 @@ def input_product_note(
     )
 
 
+#: 留出集与标定集的均值差达到多少才算「实质差别」。
+#:
+#: 0.15 的口径来源：overlap@3 只有 0 / 0.33 / 0.67 / 1.0 四个取值，
+#: 一个案例的位移就是 0.33 个案例；留出集 7 例时，单案例位移带来的均值变化
+#: 约 0.05–0.33。取 0.15 意味着「至少三分之一以上的案例换了答案」才配叫差别——
+#: 低于这个数的起落就是换案例、换种子的正常抖动。
+HOLDOUT_FLAT_GAP = 0.15
+
+
+def _years_text(cases: Sequence[Case]) -> str:
+    """把一组案例的年份压成「1973、1979、2011」这种短串；抽不到年份时明说。"""
+    years = sorted({case.year for case in cases if case.year is not None})
+    unknown = sum(1 for case in cases if case.year is None)
+    text = "、".join(str(year) for year in years) or "年份未知"
+    if unknown:
+        text += f" + {unknown} 例年份未知"
+    return text
+
+
+def holdout_note(report: BacktestReport) -> str | None:
+    """时间切分的判定句：留出集是不是明显低于标定集。
+
+    返回 None 表示这份报告没做切分（``holdout_from is None``），不该渲染这一节。
+    判定只锚定**参考模型**（``tx.DEFAULT_KEY``），不锚定排行榜第一：
+    跟着榜首走会把「换了个读法」说成「泛化更好」。
+    """
+    if report.holdout_from is None:
+        return None
+    calibration, holdout = report.split()
+    if len(holdout) < 3:
+        return (
+            f"留出集只有 {len(holdout)} 个案例，均值在这么小的样本上没有分辨力，"
+            f"因此**不做比较**（门槛 3 例）。这一节目前只能当分组清单读。"
+        )
+    label = tx.build(tx.DEFAULT_KEY).label
+    row = next((item for item in report.holdout_rows() if item["传导模型"] == label), None)
+    if row is None or row["标定集均值"] is None or row["留出集均值"] is None:
+        return "参考模型在某一侧没有案例，无法比较。"
+    delta = row["留出集均值"] - row["标定集均值"]
+    pair = (
+        f"参考模型「{label}」标定集 {row['标定集均值']:.2f}（{row['标定集案例数']} 例）"
+        f"→ 留出集 {row['留出集均值']:.2f}（{row['留出集案例数']} 例），差 {delta:+.2f}"
+    )
+    if delta <= -HOLDOUT_FLAT_GAP:
+        return (
+            f"{pair}，**留出集明显更低**。两种解释无法用这份数据分开："
+            f"①机制在晚近案例上确实弱化（替代渠道、金融对冲、政策干预变多）；"
+            f"②参数过拟合了早期案例。无论哪一种，都不该把总分读成「对未来的准确度」。"
+        )
+    if delta >= HOLDOUT_FLAT_GAP:
+        return (
+            f"{pair}，留出集更高。**这不构成「泛化良好」的证据**："
+            f"切分是事后做的，参数此前已用全部案例调过，晚近案例的优势可能只是"
+            f"「案例更规整、史料更全」——这是选择效应，不是模型变强。"
+        )
+    return (
+        f"{pair}，差在 ±{HOLDOUT_FLAT_GAP:.2f} 以内，**两段不可区分**。"
+        f"这是支持「机制在两段时间上一致」的最强表述，也仅此而已。"
+    )
+
+
 def format_markdown(report: BacktestReport) -> str:
     # 延迟导入以避免模块级循环依赖；必须放在函数最前面——§二 的档位列与 12.1 都要用它，
     # 曾把导入留在函数后半段，结果 §二 一执行就 NameError（位置错了比没导入更难查）。
     from . import test_power
+
+    # 覆盖不足的类型：§二 的分类表与 §十三 的切分都要引用，先算一次，
+    # 免得两处各判一遍（判据分家是这类报告最常见的漂移源）。
+    thin_rows = [row for row in report.coverage() if row["状态"] != "够"]
+    thin_types = [row["冲击类型"] for row in thin_rows]
 
     lines: list[str] = ["# GRAPH 传导机制历史回测报告", ""]
     lines.append(
@@ -814,14 +1042,29 @@ def format_markdown(report: BacktestReport) -> str:
     lines.append("")
     type_rows = report.by_shock_type()
     if type_rows:
-        models = [key for key in type_rows[0] if key not in ("冲击类型", "案例数", "报幅度")]
-        lines.append("| 冲击类型 | 案例数 | " + " | ".join(models) + " | 报幅度 |")
-        lines.append("| --- | --- | " + " | ".join("---" for _ in models) + " | --- |")
+        models = [key for key in type_rows[0] if key not in ("冲击类型", "案例数", "覆盖", "报幅度")]
+        lines.append("| 冲击类型 | 案例数 | " + " | ".join(models) + " | 覆盖 | 报幅度 |")
+        lines.append("| --- | --- | " + " | ".join("---" for _ in models) + " | --- | --- |")
         for row in type_rows:
             cells = ["—" if row[key] is None else f"{row[key]:.2f}" for key in models]
             lines.append(
-                f"| {row['冲击类型']} | {row['案例数']} | " + " | ".join(cells) + f" | {row['报幅度']} |"
+                f"| {row['冲击类型']} | {row['案例数']} | " + " | ".join(cells)
+                + f" | {row['覆盖']} | {row['报幅度']} |"
             )
+    lines.append("")
+    if thin_rows:
+        lines.append(
+            "**覆盖不足的类型不构成类内结论**："
+            + "、".join(f"{row['冲击类型']}（{row['案例数']}/{row['门槛']}）" for row in thin_rows)
+            + "。这些行里的分数是「少数几个案例的均值」，换个案例就会变；"
+            "正确读法是「机制在此类上跑得通」，不是「此类冲击平均能命中多少」。"
+            "要下类内结论，先把该类型的案例补到门槛之上（缺口见下表）。"
+        )
+        lines.append("")
+        lines.append("| 类型 | 现有 | 门槛 | 还需补 |")
+        lines.append("| --- | --- | --- | --- |")
+        for row in thin_rows:
+            lines.append(f"| {row['冲击类型']} | {row['案例数']} | {row['门槛']} | {row['缺口']} |")
     lines.append("")
 
     lines.append("## 三、输入可信度")
@@ -1420,10 +1663,81 @@ def format_markdown(report: BacktestReport) -> str:
         lines.append("情景卡的口径说明直接取自卡片 `notes`，改卡片即改报告，不存在两处不同步。")
         lines.append("")
     lines.append(test_power.format_markdown(report))
-    lines.append("## 十三、复现方式")
+    note = holdout_note(report)
+    if note is not None:
+        calibration, holdout = report.split()
+        lines.append("## 十三、时间切分（留出集）")
+        lines.append("")
+        lines.append(
+            "**为什么要有这一节**：把 12 个案例一起算均分，等于让同一批案例既当「调参依据」"
+            "又当「证明参数对」的证据——这是隐性泄漏。切分把案例按事件年份分开，"
+            "只看**晚近案例**上机制是否还成立。"
+        )
+        lines.append("")
+        lines.append(
+            "**必须同时说清它治不了什么**：参数此前确实是看着全部案例定的，"
+            "切分是**事后切片**，不能倒回去改成「只用早期案例标定」。"
+            "所以这一节回答的是「晚近案例上是否同样成立」，不是「无泄漏的泛化精度」。"
+            "真正的无泄漏验证只能靠**前向登记**：把今天的结论冻结存盘，等事件发生后再回来打分。"
+        )
+        lines.append("")
+        lines.append(
+            f"切分线 **{report.holdout_from} 年**：标定集 {len(calibration)} 例"
+            f"（{_years_text(calibration)}），留出集 {len(holdout)} 例（{_years_text(holdout)}）。"
+        )
+        lines.append("")
+        lines.append("| 传导模型 | 标定集均值 | 留出集均值 | 差（留出 − 标定） | 案例数 |")
+        lines.append("| --- | --- | --- | --- | --- |")
+        for row in report.holdout_rows():
+            cal = "—" if row["标定集均值"] is None else f"{row['标定集均值']:.2f}"
+            hold = "—" if row["留出集均值"] is None else f"{row['留出集均值']:.2f}"
+            delta = "—" if row["差（留出 − 标定）"] is None else f"{row['差（留出 − 标定）']:+.2f}"
+            lines.append(
+                f"| {row['传导模型']} | {cal} | {hold} | {delta} | "
+                f"{row['标定集案例数']} + {row['留出集案例数']} |"
+            )
+        lines.append("")
+        lines.append(note)
+        lines.append("")
+        # 上面那句只判参考模型；其它模型如果自己越过门槛，必须单独点名。
+        # 不点名的话，读者会以为「参考模型稳」=「全库都稳」——§二 已经说过它们只是同档，不是同一个东西。
+        movers = [
+            row
+            for row in report.holdout_rows()
+            if row["差（留出 − 标定）"] is not None
+            and abs(row["差（留出 − 标定）"]) >= HOLDOUT_FLAT_GAP
+        ]
+        if movers:
+            lines.append(
+                "**越过门槛的模型（不与参考模型同命运）**："
+                + "；".join(
+                    f"{row['传导模型']} {row['差（留出 − 标定）']:+.2f}"
+                    f"（{row['标定集均值']:.2f} → {row['留出集均值']:.2f}）"
+                    for row in movers
+                )
+                + "。它们的档位（§二）与这里的位移要一起看：**档位由配对胜负定，位移由时间片定**，"
+                "两者都可能对，但说的不是一件事。"
+            )
+            lines.append("")
+        lines.append(
+            f"判定门槛 ±{HOLDOUT_FLAT_GAP:.2f} 的来源：overlap@3 只有 0 / 0.33 / 0.67 / 1.0 四个取值，"
+            "留出集 7 例时一个案例换答案就移动均值约 0.05–0.33；取 0.15 意味着"
+            "「至少三分之一的案例换了答案」才配叫差别。"
+        )
+        if thin_types:
+            lines.append("")
+            lines.append(
+                "**留出集与「覆盖不足」的叠加效应**："
+                + "、".join(thin_types)
+                + " 在留出集里也可能只有 1–2 例，这一节的均值对它同样没有分辨力。"
+                "两处判断要一起读：样本够、切分稳，才轮得到「机制成立」这四个字。"
+            )
+        lines.append("")
+    lines.append("## 十四、复现方式")
     lines.append("")
     lines.append("```bash")
     lines.append("python run_backtest.py")
+    lines.append("python run_backtest.py --holdout-from 2021   # 换切分线后重跑")
     lines.append("```")
     lines.append("")
     lines.append("基准集位于 `cards/*.yaml`，节点、边权、震中、史实排序与幅度均可逐条核对与修改。")
@@ -1447,5 +1761,20 @@ def format_text(report: BacktestReport) -> str:
         lines.append(f"    {row['传导模型']:<22} 平均 overlap={row['平均 overlap@3']:.2f}  "
                      f"通过 {row['通过案例']}/{row['案例数']}")
     lines.append("")
+    coverage = report.coverage()
+    thin = [row for row in coverage if row["状态"] != "够"]
+    lines.append("冲击类型覆盖：" + ("、".join(
+        f"{row['冲击类型']} {row['案例数']} 例" for row in coverage
+    ) or "—"))
+    for row in thin:
+        lines.append(
+            f"    ⚠ {row['冲击类型']} 仅 {row['案例数']} 例（门槛 {row['门槛']}），"
+            f"还差 {row['缺口']} 例：该类型的分数不构成类内结论"
+        )
+    lines.append("")
+    note = holdout_note(report)
+    if note is not None:
+        lines.append("时间切分：" + note)
+        lines.append("")
     lines.append("结论：" + report.verdict())
     return "\n".join(lines)
