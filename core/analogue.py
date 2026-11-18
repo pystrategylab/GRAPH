@@ -86,15 +86,40 @@ def _dim_diff(left: float, right: float, span: float) -> tuple[float, bool]:
 PHENOMENON = {
     "1973_oil_crisis": "能源价格",
     "1979_second_oil_crisis": "能源价格",
+    "2008_oil_price_spike": "能源价格",
     "2022_europe_energy": "能源价格",
+    # 2026-11-17 新增：粮食价格冲击。单独一类而不是并进「能源价格」——
+    # 两者共用价格通道，但冲击源不同（产油国限供 vs 出口国因灾停供），
+    # 且需求侧弹性差一个量级（粮食是必需品，短期几乎无替代）。
+    # 单例类在留一法里会标「同类仅此一例」，这是覆盖缺口，不是配错。
+    "2010_russia_wheat_ban": "粮食价格",
     "2011_thai_flood": "供应链断点",
     "2011_tohoku_earthquake": "供应链断点",
     "2021_chip_shortage": "供应链断点",
     "2019_japan_korea_materials": "供应链断点",
     "2018_trade_war": "贸易准入",
+    # 2026-11-17 补入两张准入型史料卡：与贸易战同属「市场准入被限制」，
+    # 但手段不同——贸易战是加税，洗衣机是配额+累进关税，俄禁令是直接关门。
+    # 三者共享 market_access 缓冲口径，正好构成一组可比的「准入门价格」样本。
+    "2018_us_washer_safeguard": "贸易准入",
+    "2014_russia_food_ban": "贸易准入",
+    # 2026-11-17 补登记：这两张一直是 access 型 verified 卡，却从未进入同构库，
+    # 于是「准入类有多少历史案例」在两处给出了两个数（回测 5 例、同构 3 例）。
+    # 口径不一致本身就是缺陷——登记进来，让两个数来自同一个来源。
+    "2013_eu_china_solar_undertaking": "贸易准入",
+    "2019_china_volume_procurement": "贸易准入",
     "2023_red_sea_shipping": "航运通道",
     # 2026-11-13 新增：监管重新定价参与权（不是禁令，是把参与价值削薄）
     "2023_nem3_california_solar": "监管定价",
+    # 2026-11-14 补入四张合规成本型史料卡：与 NEM3 同属 regulatory_cost，
+    # 但机制不同——NEM3 是「参与价值被削薄」（收入端按比例缩水），
+    # 这四张是「与收入无关的强制支出」（按物质/按主体/按账户/按合规程序收费）。
+    # 二者必须同组可比：它们共享同一通道，却会给出不同的受损次序，
+    # 这正是同构检索要区分的东西。
+    "2004_sox_404": "合规成本",
+    "2010_reach_registration": "合规成本",
+    "2011_durbin_interchange": "合规成本",
+    "2018_gdpr_consent": "合规成本",
 }
 
 
@@ -370,13 +395,20 @@ def leave_one_out(seed: int = 7) -> list[dict[str, object]]:
     for target in pool:
         others = [fp for fp in pool if fp.key != target.key]
         same_type = [fp for fp in others if fp.shock_type == target.shock_type]
-        if not same_type:
-            # 硬门槛下没有候选：这不是"配错"，而是"库里没有同类"——必须单独报告
+        same_class = [fp for fp in others if PHENOMENON.get(fp.key) == PHENOMENON.get(target.key)]
+        if not same_type or not same_class:
+            # 没有候选有两种来源，必须分开报，否则会把「库没覆盖」记成「向量找不回」：
+            #   · 同冲击类型的都没有 → 类型唯一；
+            #   · 类型还有别例，但本现象类别只有它自己（2026-11-14 的 NEM3：
+            #     regulatory_cost 下已有 5 例，但「监管定价」这个子类别只有它一例）
+            #     → 同类仅此一例。此时「命中」在定义上不可能成立，
+            #     计入分母只会让向量质量背上一笔覆盖率欠账。
+            reason = "类型唯一" if not same_type else "同类仅此一例"
             rows.append(
                 {
                     "案例": target.label,
                     "现象类别": PHENOMENON.get(target.key, "—"),
-                    "最近同构": "—（类型唯一，无候选）",
+                    "最近同构": f"—（{reason}，无候选）",
                     "同构类别": "—",
                     "距离": None,
                     "命中": None,

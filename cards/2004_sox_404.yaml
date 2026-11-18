@@ -1,0 +1,353 @@
+key: 2004_sox_404
+label: 2004 萨班斯 404 内控合规首年（合规固定成本按营收摊）
+profile: micro
+profiles:
+- micro
+epicenter: SEC
+steps: 6
+step_days: 60
+time_window: 2004-11-15 — 2005-12（大型加速申报人首个 404 财年及次年）
+narrative: |
+  2002 年《萨班斯-奥克斯利法案》第 404 条要求管理层评估并披露财务报告内部控制，
+  并由审计师出具鉴证意见；2004-11-15 之后结束的财年起对大型加速申报人生效，
+  小市值公司被 SEC 多次推迟至 2007 年。
+  这不是罚款、也不是禁令，而是一笔**与收入无关、签了就得付**的固定合规支出：
+  内控文档、测试、外部审计鉴证、咨询与 GRC 软件。
+  同一笔钱对大公司是营收的千分之二，对小公司是营收的百分之一到三——
+  于是伤害几乎完全由「成本/营收比」决定，而不是由业务好坏决定。
+  可观测的结果有两类：审计费跳升（S&P 小盘公司 2003→2004 增加约 47.5 万美元），
+  以及一批小公司选择「going dark」（注销注册、退市）而不是继续付这笔钱。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-14 联网补核）
+updated_at: '2026-11-14'
+sources:
+- 'FEI（Financial Executives International）2004 年 7 月 404 成本调查（BizTech Magazine、The Free Library
+  转述）：404 首年平均总合规成本 436 万美元，较企业此前预期 314 万美元高 39%，成本主体是外部咨询与软件'
+- '2005-12-09 纽约时报报道的四大会计师事务所委托研究：404 第二年成本大公司均值 430 万美元（−42%）、
+  小公司均值 90 万美元（−39%）；第二年的下降来自流程固化，不是规则放松'
+- 'Foley & Lardner《2005 Cost of Being Public》（经 OCC/OTS TR-383 转述）：S&P 小盘公司审计费
+  2003→2004 增加约 47.5 万美元；同一份 TR-383 引用 FEI：非加速申报人 2005 年审计鉴证费为 393,333 美元'
+- 'Boston University《Developments in Banking and Financial Law 2005》：小市值上市公司约占全部上市公司的 80%，
+  但只占全部市值约 6%，因此 404 合规成本占其营收的比例显著更高'
+- 'Richmond Fed《Region Focus》2005 年夏季号：合规成本推动小公司「going dark」——注销注册需满足
+  记名股东少于 300（部分情形 500）名；SEC 将小公司 404 执行多次推迟（最终至 2007 年）'
+- 'PCAOB 公开讲话：404 内控审计「并非 one-size-fits-all」，小公司在人员、资源与审计成本上压力更大'
+regulatory_cost:
+  burden: 0.008
+  duration_years: 3
+  exempt_actors:
+  - SEC
+  - BIG4
+  - CONSULT
+  - PE
+  basis: |
+    口径：``burden`` = 年度合规支出 ÷ 该组营收。**这是年化值，不是一次性支出**——
+    404 是每年都要重做的鉴证，第二年的降幅（−40% 左右）说明它更像「一次性投入 + 每年维护」，
+    取三年摊平比把首年支出全额压进一年更接近会计形状。
+
+    分组折算（全部为**估算**，企业不披露 404 支出与营收的对应关系）：
+      · 小市值公司：90 万美元 ÷ 约 5,000 万美元营收 ≈ 0.018（区间 0.010–0.030）
+      · 中型公司：约 90 万美元 ÷ 约 1.1 亿美元营收 ≈ 0.008
+      · 大型公司：436 万美元 ÷ 约 20 亿美元营收 ≈ 0.0022
+    卡片级 0.008 取「中型公司」为默认值；各节点按暴露逐项覆盖。
+
+    两个必须写明的近似：
+      ① 分母是「该组代表企业的营收」，不是全组加权平均——真实分布是长尾的，
+         小公司内部差异（营收 1,000 万 vs 7,000 万）会让 burden 相差数倍；
+      ② 审计鉴证费只占 404 成本的一部分（咨询、软件、内部人力另计），
+         用鉴证费当分子会低估；用 FEI 的「总成本」当分子又只对大公司有数据。
+    所以这里的数值是**量级正确、口径可复算**的估算，不是观测值。
+  exempt_basis: |
+    不收钱的一方不算缴费方：四大审计与内控咨询做的是这笔合规支出的承接方，
+    私募/并购基金承接的是「退市与私有化」这条退出路径（小公司付不起合规成本时的买方）。
+    SEC 是规则制定方，不承担合规成本。
+actors:
+- id: SEC
+  label: 美国证监会（404 规则制定方）
+  role: 震中
+  power: 85
+  control: 25
+  asset_multiplier: 1.0
+  volatility: 0.05
+  strategic_intent_group: 1
+  evidence:
+  - S5
+  confidence: high
+- id: SMALL
+  label: 小市值上市公司（营收 < 7,500 万美元，非加速申报人）
+  role: 受害方
+  power: 40
+  asset_multiplier: 2.2
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.88
+  approved_capacity_share: 0.50
+  regulatory_burden: 0.02
+  evidence:
+  - S1
+  - S2
+  - S3
+  - S4
+  confidence: medium
+- id: MID
+  label: 中型上市公司（7,500 万–7 亿美元，加速申报人）
+  role: 受害方
+  power: 60
+  asset_multiplier: 2.0
+  volatility: 0.40
+  strategic_intent_group: 2
+  fixed_cost_share: 0.86
+  approved_capacity_share: 0.65
+  regulatory_burden: 0.01
+  evidence:
+  - S2
+  - S4
+  confidence: medium
+- id: LARGE
+  label: 大型上市公司（≥ 7 亿美元，大型加速申报人）
+  role: 受害方
+  power: 85
+  asset_multiplier: 1.7
+  volatility: 0.30
+  strategic_intent_group: 3
+  fixed_cost_share: 0.82
+  approved_capacity_share: 0.85
+  regulatory_burden: 0.01
+  evidence:
+  - S1
+  - S2
+  confidence: high
+- id: BIG4
+  label: 四大会计师事务所（404 鉴证承接方）
+  role: 受益方
+  power: 80
+  asset_multiplier: 1.2
+  volatility: 0.20
+  strategic_intent_group: 4
+  fixed_cost_share: 0.75
+  approved_capacity_share: 0.90
+  regulatory_burden: 0.0
+  evidence:
+  - S2
+  - S3
+  confidence: high
+- id: CONSULT
+  label: 内控咨询与 GRC 软件商
+  role: 受益方
+  power: 55
+  asset_multiplier: 1.3
+  volatility: 0.35
+  strategic_intent_group: 4
+  fixed_cost_share: 0.70
+  approved_capacity_share: 0.80
+  regulatory_burden: 0.0
+  evidence:
+  - S1
+  confidence: medium
+- id: PE
+  label: 私有化与退市承接方（PE / 并购基金）
+  role: 受益方
+  power: 70
+  asset_multiplier: 1.5
+  volatility: 0.30
+  strategic_intent_group: 4
+  fixed_cost_share: 0.60
+  approved_capacity_share: 0.85
+  regulatory_burden: 0.0
+  evidence:
+  - S5
+  confidence: medium
+- id: EXCH
+  label: 证券交易所（NYSE / Nasdaq）
+  role: 受害方
+  power: 80
+  asset_multiplier: 1.2
+  volatility: 0.25
+  strategic_intent_group: 3
+  fixed_cost_share: 0.80
+  approved_capacity_share: 0.75
+  regulatory_burden: 0.0
+  evidence:
+  - S5
+  confidence: low
+relations:
+- source: SEC
+  target: SMALL
+  type: regulation
+  weight: 5
+  buffer: approved_capacity
+  evidence:
+  - S2
+  - S4
+  note: 成本/营收比最高、几乎没有合规团队，伤害最直接
+- source: SEC
+  target: MID
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S2
+  note: 有财务与法务团队，但固定成本比例仍高
+- source: SEC
+  target: LARGE
+  type: regulation
+  weight: 3
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 绝对支出最大，占营收比最小
+- source: SEC
+  target: EXCH
+  type: regulation
+  weight: 2
+  buffer: approved_capacity
+  evidence:
+  - S5
+  note: 上市与维持上市成本上升，新上市与留存的发行人减少
+- source: SMALL
+  target: BIG4
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S2
+  - S3
+  note: 合规支出转为审计鉴证费，钱从发行人流向审计方
+- source: MID
+  target: CONSULT
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S1
+  note: 内控文档、测试与 GRC 软件采购是首年支出的主体
+- source: SMALL
+  target: PE
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S5
+  note: 付不起合规成本的公司选择退市/私有化，承接方获得折价资产
+indicators:
+- entity: SEC
+  name: 404 首年平均合规成本（大公司）
+  value: 4.36
+  unit: 百万美元
+  evidence:
+  - S1
+  confidence: high
+- entity: SEC
+  name: 企业事前预期成本（大公司）
+  value: 3.14
+  unit: 百万美元
+  evidence:
+  - S1
+  confidence: high
+- entity: LARGE
+  name: 404 第二年合规成本（大公司）
+  value: 4.3
+  unit: 百万美元
+  evidence:
+  - S2
+  confidence: high
+- entity: SMALL
+  name: 404 第二年合规成本（小公司）
+  value: 0.9
+  unit: 百万美元
+  evidence:
+  - S2
+  confidence: high
+- entity: SMALL
+  name: 审计费增量（S&P 小盘，2003→2004）
+  value: 0.475
+  unit: 百万美元
+  evidence:
+  - S3
+  confidence: high
+- entity: SMALL
+  name: 小市值公司占上市公司数量
+  value: 80.0
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+- entity: SMALL
+  name: 小市值公司占全部市值
+  value: 6.0
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+- entity: EXCH
+  name: 注销注册的记名股东门槛
+  value: 300.0
+  unit: 人（部分情形 500）
+  evidence:
+  - S5
+  confidence: medium
+ground_truth:
+  ranked:
+  - SMALL
+  - MID
+  - LARGE
+  - EXCH
+  beneficiaries:
+  - BIG4
+  - CONSULT
+  - PE
+  basis: |
+    排序依据是**可观测的成本与退出行为**，不是模型输出：
+    小市值公司合规成本占营收约 0.9–3%，且首年后仍有约 90 万美元/年的经常性支出；
+    S&P 小盘公司审计费在一年内跳升约 47.5 万美元；一批小公司选择 going dark
+    （注销注册需记名股东少于 300/500 名）而不是继续付——**退出是伤害强度的最强信号**。
+    中型公司有合规团队分摊，占比约 0.8%；大型公司绝对支出大但占营收约 0.2%；
+    交易所的伤害是间接的（发行人减少），量级最小。
+  evidence:
+  - S1
+  - S2
+  - S3
+  - S4
+  - S5
+  magnitude_gap: |
+    企业不披露 404 支出与其营收的对应关系，公开数据只有分组均值；
+    拿分组均值反推个体占比会带后见之明，因此本卡只给排序、不给幅度。
+calibration:
+  sourced: []
+  judgment:
+  - power
+  - control
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - approved_capacity_share
+  - regulatory_burden
+  note: |
+    sourced 为空是**如实声明**：这张卡的全部节点参数都是从公开的分组均值折算的，
+    没有任何一个字段能逐节点复核。可比的是**量级与分组次序**（小公司 ≈ 大公司的 8–10 倍），
+    不是任何一个具体数字。
+    fixed_cost_share 取 1 − 调整后 EBITDA margin 的口径：上市公司整体 0.82–0.88、
+    小盘公司更高（轻资产但销售与管理费用占比大）。
+notes: |
+  这张卡回答「与收入无关的固定合规成本，会按什么方式在上市公司之间分摊」，
+  不回答「萨班斯法案值不值」。
+
+  通道局限（与 NEM3 卡同一口径）：regulatory_cost 的实现是 ``billed = revenue × (1 − burden)``，
+  再由固定成本刚性放大。它适合表达「营收的 1%–3% 被强制扣走」这种量级；
+  一旦把「首年 436 万美元」直接当 burden，小公司会被顶到 min_margin 饱和，排序信息全部丢失。
+  所以各节点填的是**年化后的营收占比**，不是支出绝对额。
+
+  已知偏差一：模型没有「退出」这条机制——小公司可以选择退市（史料里确实发生了），
+  而模型只能让它带着损害继续存在。因此本卡对小公司的伤害**偏低估**，
+  方向仍正确（它的损害仍是最大的一档）。
+  已知偏差二：审计费是这笔支出里唯一可观测的部分，用它当分子会低估总成本；
+  但用 FEI 的大公司总成本当分子、再套到小公司头上，又会高估。两害相权取中：用鉴定费口径，
+  并在 burden 的 basis 里写明「这是下限方向」。
+
+  **两条读表须知（本卡与另外三张 regulatory_cost 卡共通）**：
+  ① `regulatory_burden` 字段的存储精度是 0.01（见 `cards.py` 的 `slider_step` 舍入），
+     所以「营收的 0.2%」这类真实比例只能被记成 0 或 1%。本卡对大公司的 burden 因此是**高估**，
+     对小公司（2%）才是量级正确的。这是通道的分辨率下限，不是标定失误。
+  ② 损害绝对值整体乘在 `severity_scale = 0.5` 上，与史料无锚点对账——
+     正确读法是**相对次序**（小公司 ≈ 大公司的十倍），不是「小公司掉 64% 的营收」。

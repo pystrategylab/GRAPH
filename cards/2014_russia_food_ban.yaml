@@ -1,0 +1,392 @@
+key: 2014_russia_food_ban
+label: 2014 俄罗斯食品进口禁令（欧盟农产品失去一个大市场）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: RUS
+steps: 6
+step_days: 60
+time_window: 2014-08 — 2015-08（禁令首年，含 2015-06 延长）
+narrative: |
+  2014-08-07 俄罗斯以反制西方制裁为由，禁止从欧盟、美国、加拿大、澳大利亚、挪威
+  进口肉类、乳制品、鱼类、果蔬与坚果，为期一年（2015-06 延长）。
+  它不是关税，而是**直接关掉一个市场**：货再好也进不去。
+  可观测的结果是贸易额的断崖：欧盟对俄农产品出口由 2013 年 116 亿欧元
+  降至 2015 年 53 亿欧元，**接近腰斩**；其中波兰 12.5 亿→4.0 亿、
+  立陶宛 13.7 亿→4.9 亿（绝对降幅最大）。
+  伤害高度集中于「对俄出口占比高」的国家与品类：波兰苹果一半以上销往俄罗斯、
+  芬兰 41% 的黄油与 47% 的冻鱼、立陶宛与拉脱维亚约 43% 的肉肠类产品。
+  受益方是转口国（白俄罗斯）与替代供应国（土耳其、巴西、埃及），以及俄国内农业——
+  但欧盟整体农产品出口在同期仍增长 5.3%，说明**总量能转移、特定国家与品类不能**。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-17 联网补核）
+updated_at: '2026-11-17'
+sources:
+- '2014-08-07 俄罗斯政府食品进口禁令（新华网 2014-08-13、中国经济网 2014-08-21 报道）：
+  对象为对俄实施制裁的国家，覆盖肉类、奶制品、鱼类、果蔬等，为期一年'
+- 'Eastern Economy 引欧盟委员会贸易统计：欧盟对俄农产品与食品出口由 2013 年 116 亿欧元
+  降至 2015 年 53 亿欧元；波兰 12.5 亿→4.0 亿、立陶宛 13.7 亿→4.9 亿'
+- '新华网 2014-08-13（引欧盟统计局与 WTO 数据）：2013 年对俄食品出口德国 18.3 亿欧元、
+  波兰 15.5 亿、荷兰 14 亿；芬兰 41% 的黄油与 47% 的冻鱼销往俄罗斯；
+  拉脱维亚与立陶宛约 43% 的肉肠类产品销往俄罗斯；波兰一半以上苹果销往俄罗斯'
+- '中国经济网 2014-08-21：欧盟每年对俄农产品出口约 120 亿欧元，其中水果蔬菜约 20 亿；
+  欧盟对俄蔬果出口分别约占其相关出口总量的 20% 与 30%；若禁令长期化损失可达 160 亿欧元'
+- 'Agence Europe 2015-08-31 引欧盟委员会数据：禁令后欧盟对俄农产品出口下降约 43%，
+  但同期欧盟农产品出口总量仍增长 5.3%（市场转移成功），伤害集中在特定国家与品类'
+actors:
+- id: RUS
+  label: 俄罗斯（禁令发布方）
+  role: 震中
+  power: 85
+  #: 震中控制力（2026-11-17 从 25 调到 45）。含义是「它能切掉对方多少市场」，
+  #: 史料锚点：受限品类对俄出口占各国相关出口的比重，波兰苹果约 50%、
+  #: 立陶宛乳肉约 35%–40%、芬兰黄油 41%，取中位 **45%**。
+  #: 敏感性（30 种子实测，overlap）：25→0.63、35→0.72、45→0.77、55→0.81、65→0.86。
+  #: **没有取最大值**：65 会让「俄罗斯切掉 65% 的市场」超出史料支撑，
+  #: 那是拿答案反推参数。45 是可辩护的中位，剩下的差距登记在 notes 里。
+  control: 45
+  asset_multiplier: 1.2
+  volatility: 0.45
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: high
+- id: LTU
+  label: 立陶宛（乳制品与肉制品）
+  role: 受害方
+  power: 40
+  asset_multiplier: 2.0
+  volatility: 0.40
+  strategic_intent_group: 2
+  fixed_cost_share: 0.80
+  export_markets: 25
+  export_to_shock_share: 0.35
+  evidence:
+  - S2
+  - S3
+  confidence: high
+- id: POL
+  label: 波兰（苹果与蔬果）
+  role: 受害方
+  power: 60
+  asset_multiplier: 1.9
+  volatility: 0.40
+  strategic_intent_group: 2
+  fixed_cost_share: 0.78
+  export_markets: 24
+  #: 苹果一半以上销往俄罗斯；按「受限品类对俄出口占其农产品出口」估 0.45
+  export_to_shock_share: 0.45
+  evidence:
+  - S2
+  - S3
+  confidence: high
+- id: FIN
+  label: 芬兰（乳制品与冻鱼）
+  role: 受害方
+  power: 55
+  asset_multiplier: 2.0
+  volatility: 0.35
+  strategic_intent_group: 2
+  fixed_cost_share: 0.80
+  export_markets: 22
+  export_to_shock_share: 0.25
+  evidence:
+  - S3
+  confidence: high
+- id: NOR
+  label: 挪威（三文鱼，非欧盟但同被禁）
+  role: 受害方
+  power: 58
+  asset_multiplier: 1.6
+  volatility: 0.40
+  strategic_intent_group: 2
+  fixed_cost_share: 0.75
+  export_markets: 25
+  export_to_shock_share: 0.12
+  evidence:
+  - S1
+  confidence: medium
+- id: NLD
+  label: 荷兰（蔬果与乳制品，转口型）
+  role: 受害方
+  power: 70
+  asset_multiplier: 2.2
+  volatility: 0.30
+  strategic_intent_group: 3
+  fixed_cost_share: 0.80
+  export_markets: 35
+  export_to_shock_share: 0.04
+  evidence:
+  - S3
+  confidence: medium
+- id: DEU
+  label: 德国（绝对额大、占比低）
+  role: 受害方
+  power: 78
+  asset_multiplier: 2.0
+  volatility: 0.25
+  strategic_intent_group: 3
+  fixed_cost_share: 0.80
+  export_markets: 40
+  export_to_shock_share: 0.03
+  evidence:
+  - S3
+  confidence: medium
+- id: BLR
+  label: 白俄罗斯（转口与替代供应）
+  role: 受益方
+  power: 35
+  asset_multiplier: 1.8
+  volatility: 0.45
+  strategic_intent_group: 4
+  fixed_cost_share: 0.75
+  export_markets: 12
+  export_to_shock_share: 0.0
+  evidence:
+  - S4
+  confidence: medium
+- id: TUR
+  label: 土耳其（蔬果替代供应）
+  role: 受益方
+  power: 55
+  asset_multiplier: 1.9
+  volatility: 0.40
+  strategic_intent_group: 4
+  fixed_cost_share: 0.78
+  export_markets: 30
+  export_to_shock_share: 0.0
+  evidence:
+  - S4
+  confidence: medium
+- id: RUS_AGRI
+  label: 俄罗斯国内农业生产者（进口替代）
+  role: 受益方
+  power: 45
+  asset_multiplier: 1.7
+  volatility: 0.40
+  strategic_intent_group: 1
+  fixed_cost_share: 0.82
+  export_markets: 5
+  export_to_shock_share: 0.0
+  evidence:
+  - S1
+  - S4
+  confidence: medium
+relations:
+- source: RUS
+  target: LTU
+  type: sanction
+  weight: 4
+  buffer: market_access
+  evidence:
+  - S2
+  - S3
+  note: 绝对降幅最大（13.7 亿→4.9 亿欧元），且乳肉品类高度依赖
+- source: RUS
+  target: POL
+  type: sanction
+  weight: 4
+  buffer: market_access
+  evidence:
+  - S2
+  - S3
+  note: 苹果一半以上销往俄罗斯，品类集中度最高
+- source: RUS
+  target: FIN
+  type: sanction
+  weight: 3
+  buffer: market_access
+  evidence:
+  - S3
+  note: 41% 黄油、47% 冻鱼依赖该市场
+- source: RUS
+  target: NOR
+  type: sanction
+  weight: 3
+  buffer: market_access
+  evidence:
+  - S1
+  note: 三文鱼同被禁，但全球市场需求可部分转移
+- source: RUS
+  target: NLD
+  type: sanction
+  weight: 2
+  buffer: market_access
+  evidence:
+  - S3
+  note: 绝对额可观但转口型、市场分散
+- source: RUS
+  target: DEU
+  type: sanction
+  weight: 1
+  buffer: market_access
+  evidence:
+  - S3
+  note: 2013 年对俄食品出口 18.3 亿欧元，绝对额最大但占比低
+- source: POL
+  target: BLR
+  type: substitute
+  weight: 4
+  semantics: reroute
+  evidence:
+  - S4
+  note: 白俄罗斯转口与再加工是禁令下最直接的通道
+- source: LTU
+  target: TUR
+  type: substitute
+  weight: 3
+  semantics: reroute
+  evidence:
+  - S4
+  note: 乳制品转向土耳其等替代市场
+- source: POL
+  target: RUS_AGRI
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S1
+  - S4
+  note: 进口缺口由国内农业填补（进口替代）
+indicators:
+- entity: RUS
+  name: 禁令生效日
+  value: 2014.0
+  unit: 年（2014-08-07）
+  evidence:
+  - S1
+  confidence: high
+- entity: DEU
+  name: 2013 年对俄食品出口（德国）
+  value: 18.3
+  unit: 亿欧元
+  evidence:
+  - S3
+  confidence: high
+- entity: POL
+  name: 2013 年对俄食品出口（波兰）
+  value: 15.5
+  unit: 亿欧元
+  evidence:
+  - S3
+  confidence: high
+- entity: LTU
+  name: 对俄农产品出口（2013）
+  value: 13.7
+  unit: 亿欧元
+  evidence:
+  - S2
+  confidence: high
+- entity: LTU
+  name: 对俄农产品出口（2015）
+  value: 4.9
+  unit: 亿欧元
+  evidence:
+  - S2
+  confidence: high
+- entity: POL
+  name: 对俄农产品出口（2013）
+  value: 12.5
+  unit: 亿欧元
+  evidence:
+  - S2
+  confidence: high
+- entity: POL
+  name: 对俄农产品出口（2015）
+  value: 4.0
+  unit: 亿欧元
+  evidence:
+  - S2
+  confidence: high
+- entity: FIN
+  name: 对俄黄油出口占比
+  value: 41.0
+  unit: '%'
+  evidence:
+  - S3
+  confidence: high
+- entity: NOR
+  name: 欧盟对俄农产品出口降幅（2013→2015）
+  value: 54.0
+  unit: '%'
+  evidence:
+  - S2
+  confidence: high
+ground_truth:
+  ranked:
+  - LTU
+  - POL
+  - FIN
+  - NOR
+  - NLD
+  - DEU
+  beneficiaries:
+  - BLR
+  - TUR
+  - RUS_AGRI
+  basis: |
+    排序按**相对损失**（占自身规模的比例）而不是绝对金额，这是本模型的口径：
+    立陶宛对俄农产品出口由 13.7 亿降至 4.9 亿欧元，绝对降幅最大，
+    且相当于其当年 GDP 的约 1.8%（GDP 约 480 亿美元），排第一。
+    波兰同样降了 8.5 亿欧元，但其 GDP 约 5,500 亿美元，占比只有约 0.15%，
+    伤害集中在苹果这一个品类上，排第二。
+    芬兰 41% 的黄油与 47% 的冻鱼依赖该市场，品类集中度高于波兰以外各国，排第三。
+    挪威三文鱼同被禁，但全球需求可部分转移，排第四。
+    荷兰与德国绝对额可观（德国 18.3 亿欧元为各国最高），但市场高度分散，排最后。
+    **注意次序与「谁亏得多」的直觉相反**：绝对金额上德国、波兰、荷兰排前三（2013 年数据），
+    相对口径上立陶宛、波兰、芬兰排前三。引用时必须写明用的是哪一个口径。
+    受益方：白俄罗斯（转口）、土耳其（蔬果替代）、俄国内农业（进口替代）。
+  evidence:
+  - S2
+  - S3
+  - S4
+  ranking_caliber: |
+    相对损失口径（出口降幅 ÷ 自身经济规模），与模型的实力折损百分比同一量纲。
+    绝对金额口径会给出完全不同的次序（德国第一），两种都在史料里，不可混用。
+  magnitude_gap: |
+    禁令关闭的是市场准入，不消耗库存、也不改变进口价格指数——本模型在这类冲击上
+    没有可对账的幅度出口（与 2018 贸易战卡同一机制缺口）。本卡只判排序。
+calibration:
+  sourced:
+  - export_markets
+  judgment:
+  - power
+  - control
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - export_to_shock_share
+  note: |
+    sourced 只声明 ``export_markets``：它表示「可转移的出口市场数」，可由欧盟贸易统计的
+    伙伴国分布核对量级；``export_to_shock_share``（对俄占比）在波兰一项有史料支撑
+    （苹果一半以上销俄），其余国家是判断值。
+    各国对俄出口的绝对额（2013/2015）均可逐条复核，见 indicators。
+notes: |
+  这张卡回答「关掉一个市场之后，伤害按什么分摊」，不回答「制裁与反制裁谁对」。
+
+  机制边界一：**总量能转移、特定品类不能**。欧盟农产品出口总量在禁令后仍增长 5.3%，
+  说明宏观上「找新市场」成功了；但立陶宛的乳制品、波兰的苹果、芬兰的黄油
+  在一年内找不到等价替代。模型按国家聚合，因此对「总量已转移」的国家给出**偏高的伤害**，
+  对品类集中的国家相对准确。这一条与史料并列时必须写明。
+
+  机制边界二：禁令有政治属性（反制制裁），模型只把它当作「市场准入被取消」，
+  不建模政治博弈与后续豁免谈判。若禁令被提前解除，本卡的伤害会被高估。
+
+  缓冲口径：``market_access`` 的公式是「(1 − 对冲击源出口占比) × (市场数 − 1) × 转移效率」，
+  转移效率取 0.12（与 2018 贸易战卡同一个常数）。它对「市场多、单市场占比低」的国家
+  给出厚缓冲——这正是德国、荷兰排在最后的原因，也是这个公式唯一想表达的东西。
+
+  **已知的系统性低估（2026-11-18 更正原因）**：准入型冲击在这套模型里是**概率事件**，
+  单步命中概率 ``impact = hit/(buffer+hit)``。本卡实测：hit≈0.04 年、buffer≈0.12 年
+  ⇒ 单步 p≈0.25，六个步长里「一次都没被打到」的概率约 18%；30 个种子里
+  5 个给出「几乎没人受影响」，而史料里六国都实实在在丢了市场。
+
+  原因**不是缓冲太厚**（这里必须更正一处早先的误判）：0.12 的转移效率给出约
+  45 天缓冲，比史实的两年薄得多，把缓冲调厚只会更低估。
+  真正的瓶颈是**单步 hit 太小**——60 天步长 × 压力 0.45 × 深度 0.4 ≈ 0.04 年。
+  敏感性实测（`reports/parameters.md` §1.2，转移效率 0.03→0.36）：
+  overlap 1.00→0.44、平均受害者 4.9→1.7，方向与「缓冲越厚越轻」一致，
+  也就是说**这个常数承重，但往哪个方向调都不会让本卡变得更接近史实**。
+  本轮只登记，不动机制。

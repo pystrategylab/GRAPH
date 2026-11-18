@@ -1,0 +1,314 @@
+key: 2018_gdpr_consent
+label: 2018 GDPR 生效（同意与数据合规重塑在线广告）
+profile: micro
+profiles:
+- micro
+epicenter: EUCOM
+steps: 6
+step_days: 60
+time_window: 2018-05-25 — 2019-05（GDPR 生效后 12 个月）
+narrative: |
+  2018-05-25《通用数据保护条例》（GDPR）生效：处理个人数据需要合法基础，
+  同意必须「具体、知情、自由给出」，罚款上限 2,000 万欧元或全球年营收的 4%。
+  它不禁止收集数据，而是**给「收集与使用」加了一道必须逐项履行的合规程序**：
+  同意管理、数据映射、合同条款、被遗忘权响应、数据处理记录。
+  成本形状与罚款相反：它是「按业务链条铺开」的固定投入，与营收规模不成比例——
+  合规预算对大公司是营收的千分之几，对中小企业是几个百分点。
+  可观测的结果很极端：一批美国新闻机构干脆对欧盟读者关站（据估计 1,000 家以上），
+  广告交易平台在生效后数日需求下降 25%–40%，部分品牌称 43% 的用户数据不可用。
+  获益方是两类：大型平台（第一方登录关系与法务资源使其相对占优）、
+  以及同意管理与合规服务商（订阅需求直接上升）。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-14 联网补核）
+updated_at: '2026-11-14'
+sources:
+- 'Regulation (EU) 2016/679（GDPR）2018-05-25 生效；罚款上限 2,000 万欧元或全球年营收 4%（取高者）；
+  合法基础、同意要件、数据主体权利与处理记录义务见第 6、7、15–20、30 条'
+- '纽约时报 2018-05-25 报道（经 WRAL TechWire、MediaPost 转述）：Chicago Tribune、Los Angeles Times、
+  Arizona Daily Star 等美国新闻机构在生效当日对欧盟读者关闭站点'
+- 'Federalist Society 评论《The GDPR: What It Really Does》：GDPR 生效后超过 1,000 家新闻网站
+  对欧盟「关灯」（含 Tronc 旗下报纸）'
+- 'Columbia Journalism Review 2018-05：生效四天内，新闻网站使用的广告交易平台需求下降 25%–40%'
+- 'MediaPost 2018-05：部分品牌称 43% 的用户数据在 GDPR 后不可用'
+- 'PwC 2018 调研：许多美国及其他跨国公司为 GDPR 合规支出 100 万美元以上；
+  McDermott/Ponemon 调研：已准备合规的公司平均预算超过 1,300 万美元'
+regulatory_cost:
+  burden: 0.02
+  duration_years: 3
+  exempt_actors:
+  - EUCOM
+  - VENDOR
+  basis: |
+    口径：``burden`` = 年度合规支出 ÷ 该主体营收（首年投入按三年摊平，与 SOX/REACH 两卡同一处理）。
+
+    分组折算（估算，企业不披露 GDPR 合规预算与其营收的对应关系）：
+      · 中小内容网站与地方媒体：数万至数十万美元的合规与法务支出 ÷ 数百万美元营收
+        ⇒ 0.020（区间 0.010–0.040）；**关站是这条成本的上界——它选择了成本为零的退出**
+      · 广告技术/数据经纪：同意率下降直接压缩可售库存，叠加合规工程 ⇒ 0.035
+        （广告交易需求瞬时下降 25%–40% 是这条通道在史料里的直接证据）
+      · 欧盟本地出版商：依赖第三方广告收入，需重建同意流程 ⇒ 0.015
+      · 大型平台：第一方关系与法务资源使其合规成本占营收比最低 ⇒ 0.004
+    卡片级 0.02 取「中小网站」默认值；各节点按暴露逐项覆盖。
+
+    三个必须写明的近似：
+      ① 「关站」不是成本，而是退出——模型没有退出机制，只能把它记成 0 收入损失，
+         所以本卡对中小网站的伤害**偏低估**（与 SOX 卡同一偏差方向）；
+      ② 广告库存价值下降（25%–40%）是行业观测值，不是单个企业的营收降幅；
+      ③ 罚款（最高 4% 营收）在本卡窗口内几乎没有落地，因此**不进入 burden**——
+         把「可能被罚」当成本会重复计数，也会让结果依赖于执法强度这一外生变量。
+  exempt_basis: |
+    EUCOM（欧盟委员会/EDPB）是规则制定与执行方，不承担合规成本；
+    同意管理与合规服务商是这笔支出的承接方（订阅收入），属受益方而非缴费方。
+    大型平台不豁免，但其 burden 明显更低：第一方数据与登录关系让它在同意率下降时损失最小。
+actors:
+- id: EUCOM
+  label: 欧盟委员会与 EDPB（GDPR 制定与执行方）
+  role: 震中
+  power: 88
+  control: 85
+  asset_multiplier: 1.0
+  volatility: 0.05
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: high
+- id: SMALLPUB
+  label: 中小内容网站与地方媒体（含美国区域报业）
+  role: 受害方
+  power: 35
+  asset_multiplier: 2.0
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.80
+  approved_capacity_share: 0.55
+  regulatory_burden: 0.02
+  evidence:
+  - S2
+  - S3
+  confidence: medium
+- id: ADTECH
+  label: 广告技术平台与数据经纪
+  role: 受害方
+  power: 55
+  asset_multiplier: 1.8
+  volatility: 0.50
+  strategic_intent_group: 2
+  fixed_cost_share: 0.70
+  approved_capacity_share: 0.50
+  regulatory_burden: 0.04
+  evidence:
+  - S4
+  - S5
+  confidence: medium
+- id: PUBLISHER
+  label: 欧盟本地出版商与媒体集团
+  role: 受害方
+  power: 55
+  asset_multiplier: 1.7
+  volatility: 0.35
+  strategic_intent_group: 3
+  fixed_cost_share: 0.80
+  approved_capacity_share: 0.65
+  regulatory_burden: 0.01
+  evidence:
+  - S4
+  confidence: low
+- id: BIGPLAT
+  label: 大型平台（Google / Meta 等）
+  role: 受益方
+  power: 95
+  asset_multiplier: 1.5
+  volatility: 0.30
+  strategic_intent_group: 3
+  fixed_cost_share: 0.62
+  approved_capacity_share: 0.90
+  regulatory_burden: 0.004
+  evidence:
+  - S5
+  - S6
+  confidence: medium
+- id: VENDOR
+  label: 同意管理与合规服务商（CMP / 隐私科技）
+  role: 受益方
+  power: 45
+  asset_multiplier: 1.3
+  volatility: 0.40
+  strategic_intent_group: 4
+  fixed_cost_share: 0.60
+  approved_capacity_share: 0.70
+  regulatory_burden: 0.0
+  evidence:
+  - S6
+  confidence: medium
+relations:
+- source: EUCOM
+  target: SMALLPUB
+  type: regulation
+  weight: 5
+  buffer: approved_capacity
+  evidence:
+  - S2
+  - S3
+  note: 无驻欧法务、无第一方数据，合规成本摊不开，退出选项最便宜
+- source: EUCOM
+  target: ADTECH
+  type: regulation
+  weight: 5
+  buffer: approved_capacity
+  evidence:
+  - S4
+  - S5
+  note: 业务模型本身就是跨站追踪，同意率下降直接压缩可售库存
+- source: EUCOM
+  target: PUBLISHER
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S4
+  note: 依赖第三方广告收入，需重建同意流程与合同链
+- source: EUCOM
+  target: BIGPLAT
+  type: regulation
+  weight: 2
+  buffer: approved_capacity
+  evidence:
+  - S6
+  note: 第一方登录关系与法务资源使其合规成本占比最低
+- source: SMALLPUB
+  target: BIGPLAT
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S3
+  note: 小站点关站/失去广告能力，预算与流量向大平台集中
+- source: SMALLPUB
+  target: VENDOR
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S6
+  note: 自建同意管理不经济，转为采购第三方 CMP
+- source: ADTECH
+  target: BIGPLAT
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S5
+  note: 第三方数据受损，第一方数据与登录生态相对升值
+indicators:
+- entity: EUCOM
+  name: 罚款上限（全球年营收）
+  value: 4.0
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+- entity: EUCOM
+  name: 罚款上限（固定金额）
+  value: 2000.0
+  unit: 万欧元
+  evidence:
+  - S1
+  confidence: high
+- entity: SMALLPUB
+  name: 对欧盟关站的新闻网站数（估计）
+  value: 1000.0
+  unit: 家以上
+  evidence:
+  - S3
+  confidence: medium
+- entity: ADTECH
+  name: 生效后广告交易需求降幅（四日内）
+  value: 35.0
+  unit: '%（区间 25–40）'
+  evidence:
+  - S4
+  confidence: medium
+- entity: ADTECH
+  name: 品牌称不可用的用户数据比例
+  value: 43.0
+  unit: '%'
+  evidence:
+  - S5
+  confidence: low
+- entity: BIGPLAT
+  name: 跨国公司合规支出（已完成准备者）
+  value: 100.0
+  unit: 万美元以上
+  evidence:
+  - S6
+  confidence: medium
+- entity: BIGPLAT
+  name: 已准备合规公司的平均预算
+  value: 1300.0
+  unit: 万美元
+  evidence:
+  - S6
+  confidence: low
+ground_truth:
+  ranked:
+  - SMALLPUB
+  - ADTECH
+  - PUBLISHER
+  - BIGPLAT
+  beneficiaries:
+  - VENDOR
+  - BIGPLAT
+  basis: |
+    排序依据是**可观测的退出与需求变化**，不是模型输出：
+    中小内容网站的选择最极端——直接对欧盟读者关站（1,000 家以上），
+    这是成本高于收益时的退出信号，伤害最强。
+    广告技术平台的可售库存随同意率下降而收缩（生效四天内交易需求 −25%～−40%，
+    部分品牌称 43% 数据不可用），伤害直接且可计量，排第二。
+    欧盟本地出版商依赖第三方广告收入，需重建同意与合同链，伤害第三。
+    大型平台合规成本占营收比最低、且第一方数据相对升值，排在最后（甚至净受益）。
+    必须说明：大平台「相对受益」是分析与监管机构的普遍判断，
+    没有单一指标可计量，因此本卡把它同时写进 ranked（末位）与 beneficiaries。
+  evidence:
+  - S2
+  - S3
+  - S4
+  - S5
+  magnitude_gap: |
+    企业不披露 GDPR 合规预算与欧盟区营收的拆分；「关站」是退出而不是收入损失，
+    无法折算成百分比。因此只给排序、不给幅度。
+calibration:
+  sourced: []
+  judgment:
+  - power
+  - control
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - approved_capacity_share
+  - regulatory_burden
+  note: |
+    sourced 为空：法规条款、关站家数、交易需求降幅可从公开报道复核，
+    但它们不对应到节点营收。这张卡的次序基于「退出行为的极端程度」，
+    不是基于任何一家公司的财报。
+notes: |
+  这张卡回答「合规程序成本铺开之后，谁先退出、谁相对受益」，不回答「隐私保护的收益是否更大」。
+
+  通道局限：``regulatory_cost`` 表达「营收被扣走一块」，而 GDPR 的真实形状是
+  「一次性建设 + 经常性维护 + 广告库存价值下降」的混合体。
+  本卡把三者都折进 burden，因此**无法区分「花钱合规」与「少赚钱」**——
+  对广告技术平台而言，后者的比重更大。这一条与杜宾卡的口径边界同类：
+  模型只承接后果，不推演机制。
+
+  已知偏差一：退出机制缺失。1,000 家关站站点在模型里只能表现为「零损害」，
+  而现实中它们承受的是全部收入损失——所以对小网站是**系统性低估**。
+  已知偏差二：罚款未计入。窗口内几乎没有大额罚单落地，把它计进去会变成
+  「按执法强度定价」，那是另一个模型该做的事。
+  已知偏差三：消费者福利未建模。免费服务的对价从「数据」变成「同意弹窗」，
+  既不记在企业账上，也不记在消费者账上，属本卡的记账缺口。
+
+  **两条读表须知（本卡与另外三张 regulatory_cost 卡共通）**：
+  ① `regulatory_burden` 的存储精度是 0.01，所以 0.4%（大型平台）会被记成 0，
+     这对大平台是**低估**；对中小网站（2%）与广告技术（4%）才是量级正确的。
+  ② 损害绝对值整体乘在 `severity_scale = 0.5` 上，与史料无锚点对账——
+     正确读法是**相对次序**，不是绝对百分比。

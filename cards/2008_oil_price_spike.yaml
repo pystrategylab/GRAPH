@@ -1,0 +1,394 @@
+key: 2008_oil_price_spike
+label: 2008 油价冲顶（布伦特 72.7 → 112.7 美元，峰值 147）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: SAU
+steps: 6
+step_days: 30
+time_window: 2008-01 — 2008-07（油价冲顶的前七个月，雷曼之前）
+narrative: |
+  2008 年上半年布伦特从 2007 年均价 72.7 美元一路冲到 7 月 14 日的 147.3 美元
+  （NYMEX WTI 盘中 historic high），窗口内月均价均值约 112.7 美元，是 2007 年的 1.55 倍。
+  这一轮涨价的特殊之处：**供给没有中断**——欧佩克闲置产能尚存、沙特在年中还增产，
+  冲击以纯价格形式出现，因此它是检验「贸易条件通道」最干净的一次自然实验
+  （1973/1979 都夹着禁运与革命，2022 夹着管道断供）。
+  后果按「石油进口占 GDP 的比重 × 涨价幅度」分摊：
+  巴基斯坦被推到 IMF 备用安排（76 亿美元，2008-11-24），
+  南非 CPIX 冲到 13.0%、菲律宾通胀 12.5%（近 17 年高点）、印度 WPI 12.9%（2008-08-02）；
+  而出口国（沙特、俄罗斯、挪威）的石油收入在同期创下纪录。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-14 联网补核）
+updated_at: '2026-11-14'
+sources:
+- 'BP/EIA 年均价序列（经中国经济网《1970 年以来国际原油价格走势》整理表转述）：布伦特 2007 年均 72.7、
+  2008 年均 97.6 美元/桶；2008-07-14 NYMEX 盘中最高 147.27 美元/桶'
+- 'IMF Country Report 08/364《Pakistan: Request for Stand-By Arrangement》（2008-11-20）：
+  2007/08 与 2008/09 前四个月宏观显著恶化，明确归因于「large exogenous price shocks (oil and food)」；
+  执董会 2008-11-24 批准 76 亿美元备用安排（SDR 51.69 亿）'
+- '菲律宾统计局与 GMA News（2008-09）：8 月通胀 12.5%，为近 17 年高点，主因燃油与住房；
+  9 月回落至 11.9%'
+- 'IMF《Statement by the IMF Staff Representative》South Africa（2008-09-08）：7 月 CPIX 通胀 13.0%，
+  较 6 月 11.6% 跳升，反映汽油与电价上涨'
+- '印度储备银行《Monetary Policy Statement 2009-10》：2008-09 年 WPI 通胀在 2008-08-02 达到年内峰值 12.9%
+  （3 月末为 7.7%），归因于国际原油价格向国内的传导'
+- '俄罗斯/沙特/挪威的出口收入增益为机制推断（油价 × 净出口量），非单一可核对公告'
+price_shock:
+  multiple: 1.55
+  caliber: annual_avg
+  share_caliber: oil_import_bill
+  basis: |
+    取冲击窗口（2008-01—07）的**月均价均值 ÷ 2007 年均价**：
+    112.7 ÷ 72.7 ≈ 1.55。三个候选口径的对比必须写明，因为它们相差 30% 以上：
+      · 峰价口径：147.27 ÷ 72.7 = 2.03（上界；只用一天的价格乘七个月账单，会系统性高估）
+      · 全年均价口径：97.64 ÷ 72.7 = 1.34（下界；把 7 月后的暴跌也摊进了窗口）
+      · 窗口均价口径：1.55（本卡采用）
+    ``commodity_import_share`` 的分子是**石油及成品油进口账单**，
+    取 2007 年（基年）账单 ÷ 2007 年 GDP —— 用 2008 年账单当分母会把「已经涨完的价格」
+    再乘一次涨价幅度，等于双重计数。
+actors:
+- id: SAU
+  label: 沙特阿拉伯（欧佩克闲置产能持有方）
+  role: 震中
+  power: 64
+  asset_multiplier: 1.3
+  volatility: 0.5
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 440.0
+  monthly_import_usd_bn: 12.0
+  stock_days: 0
+  geographic_risk: 0.2
+  gdp_usd_tn: 0.52
+  control: 35
+  self_sufficiency: 1.0
+  indexation: 0.2
+  fixed_cost_share: 0.55
+  commodity_import_share: 0.0
+  commodity_export_share: 0.30
+  net_exporter: 1
+- id: RUS
+  label: 俄罗斯
+  role: 受益方
+  power: 80
+  asset_multiplier: 1.1
+  volatility: 0.55
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 430.0
+  monthly_import_usd_bn: 25.0
+  stock_days: 0
+  geographic_risk: 0.3
+  gdp_usd_tn: 1.66
+  self_sufficiency: 1.0
+  indexation: 0.4
+  fixed_cost_share: 0.6
+  commodity_import_share: 0.0
+  commodity_export_share: 0.135
+  net_exporter: 1
+- id: NOR
+  label: 挪威
+  role: 受益方
+  power: 45
+  asset_multiplier: 1.5
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 50.0
+  monthly_import_usd_bn: 8.0
+  stock_days: 0
+  geographic_risk: 0.05
+  gdp_usd_tn: 0.46
+  self_sufficiency: 1.0
+  indexation: 0.3
+  fixed_cost_share: 0.6
+  commodity_import_share: 0.0
+  commodity_export_share: 0.15
+  net_exporter: 1
+- id: PAK
+  label: 巴基斯坦
+  role: 受害方
+  power: 42
+  asset_multiplier: 2.2
+  volatility: 0.55
+  strategic_intent_group: 3
+  evidence:
+  - S2
+  confidence: high
+  reserves_usd_bn: 3.5
+  monthly_import_usd_bn: 3.4
+  stock_days: 0
+  geographic_risk: 0.5
+  gdp_usd_tn: 0.17
+  self_sufficiency: 0.15
+  indexation: 0.6
+  fixed_cost_share: 0.85
+  commodity_import_share: 0.052
+- id: ZAF
+  label: 南非
+  role: 受害方
+  power: 58
+  asset_multiplier: 2.0
+  volatility: 0.45
+  strategic_intent_group: 3
+  evidence:
+  - S4
+  confidence: high
+  reserves_usd_bn: 34.0
+  monthly_import_usd_bn: 9.0
+  stock_days: 0
+  geographic_risk: 0.2
+  gdp_usd_tn: 0.287
+  self_sufficiency: 0.35
+  indexation: 0.55
+  fixed_cost_share: 0.82
+  commodity_import_share: 0.042
+- id: PHL
+  label: 菲律宾
+  role: 受害方
+  power: 45
+  asset_multiplier: 2.0
+  volatility: 0.45
+  strategic_intent_group: 3
+  evidence:
+  - S3
+  confidence: high
+  reserves_usd_bn: 37.0
+  monthly_import_usd_bn: 5.5
+  stock_days: 0
+  geographic_risk: 0.3
+  gdp_usd_tn: 0.174
+  self_sufficiency: 0.05
+  indexation: 0.5
+  fixed_cost_share: 0.84
+  commodity_import_share: 0.047
+- id: IND
+  label: 印度
+  role: 受害方
+  power: 78
+  asset_multiplier: 1.8
+  volatility: 0.4
+  strategic_intent_group: 3
+  evidence:
+  - S5
+  confidence: high
+  reserves_usd_bn: 250.0
+  monthly_import_usd_bn: 25.0
+  stock_days: 0
+  geographic_risk: 0.2
+  gdp_usd_tn: 1.2
+  self_sufficiency: 0.25
+  indexation: 0.4
+  fixed_cost_share: 0.8
+  commodity_import_share: 0.057
+- id: DEU
+  label: 德国
+  role: 受害方
+  power: 86
+  asset_multiplier: 2.6
+  volatility: 0.45
+  strategic_intent_group: 4
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 295.0
+  monthly_import_usd_bn: 133.0
+  stock_days: 0
+  geographic_risk: 0.05
+  gdp_usd_tn: 3.75
+  self_sufficiency: 0.03
+  indexation: 0.4
+  fixed_cost_share: 0.78
+  commodity_import_share: 0.024
+- id: JPN
+  label: 日本
+  role: 受害方
+  power: 84
+  asset_multiplier: 2.4
+  volatility: 0.4
+  strategic_intent_group: 4
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 1000.0
+  monthly_import_usd_bn: 70.0
+  stock_days: 90
+  geographic_risk: 0.1
+  gdp_usd_tn: 5.04
+  self_sufficiency: 0.01
+  indexation: 0.2
+  fixed_cost_share: 0.78
+  commodity_import_share: 0.039
+- id: USA
+  label: 美国
+  role: 相关方
+  power: 96
+  asset_multiplier: 1.6
+  volatility: 0.35
+  strategic_intent_group: 5
+  evidence:
+  - S1
+  confidence: medium
+  reserves_usd_bn: 250.0
+  monthly_import_usd_bn: 230.0
+  stock_days: 0
+  geographic_risk: 0.0
+  gdp_usd_tn: 14.7
+  self_sufficiency: 0.45
+  indexation: 0.2
+  fixed_cost_share: 0.75
+  commodity_import_share: 0.010
+relations:
+- source: SAU
+  target: PAK
+  type: trade
+  weight: 5
+  buffer: import_cover
+  evidence:
+  - S2
+  note: 进口账单翻倍而外储已接近枯竭，最先被打穿
+- source: SAU
+  target: ZAF
+  type: trade
+  weight: 5
+  buffer: import_cover
+  evidence:
+  - S4
+  note: 油价直接进 CPI（汽油、电价），通胀目标制被迫加息
+- source: SAU
+  target: PHL
+  type: trade
+  weight: 3
+  buffer: import_cover
+  evidence:
+  - S3
+  note: 燃油价格主导通胀，8 月近 17 年高点
+- source: SAU
+  target: IND
+  type: trade
+  weight: 3
+  buffer: import_cover
+  evidence:
+  - S5
+  note: WPI 12.9%，但储备与增长缓冲厚
+- source: SAU
+  target: DEU
+  type: trade
+  weight: 2
+  buffer: import_cover
+  evidence:
+  - S1
+  note: 进口占比低，伤害主要经化工与运输成本
+- source: SAU
+  target: JPN
+  type: trade
+  weight: 2
+  buffer: import_cover
+  evidence:
+  - S1
+  note: 高度依赖进口，但有 90 天国家储备
+- source: SAU
+  target: USA
+  type: trade
+  weight: 1
+  buffer: import_cover
+  evidence:
+  - S1
+  note: 净进口占比低，伤害集中在居民汽油支出
+- source: RUS
+  target: SAU
+  type: alliance
+  weight: 4
+  evidence:
+  - S1
+  note: 同期产量协调，共同享受涨价收益（正式 OPEC+ 机制要到 2016 年）
+ground_truth:
+  ranked:
+  - PAK
+  - ZAF
+  - PHL
+  - IND
+  - DEU
+  - JPN
+  - USA
+  beneficiaries:
+  - SAU
+  - RUS
+  - NOR
+  basis: |
+    排序依据是**可观测的外部压力与通胀结果**，不是模型输出：
+    巴基斯坦被推到 IMF 备用安排（76 亿美元，2008-11-24），IMF 明确把油价与粮价列为外生冲击——
+    外储耗竭是最强的伤害信号，排第一。
+    南非 CPIX 在 2008-07 冲到 13.0%（6 月 11.6%），货币政策被迫持续加息，排第二。
+    菲律宾 8 月通胀 12.5%（近 17 年高点），排第三。
+    印度 WPI 12.9%（2008-08-02）为四国中最高，但储备厚、增长维持 6% 以上、未触发外部危机，排第四。
+    德国、日本、美国同受冲击但未形成可比的宏观事件，列在 ranked 之外（`inferred` 只用于补充说明，
+    不参与前三比较）。
+    受益方是净出口国：沙特、俄罗斯、挪威的石油收入在同期创纪录（机制推断：油价 × 净出口量）。
+  evidence:
+  - S2
+  - S3
+  - S4
+  - S5
+  inferred:
+  - DEU
+  - JPN
+  - USA
+  ranking_caliber: |
+    真值按「外部融资压力 + 通胀结果」排序（IMF 纾困、CPIX、CPI、WPI），
+    模型算的是**贸易条件损失**（进口账单增量 ÷ GDP）。
+    两者相关但不同口径：储备厚薄与政策反应会把相同的账单冲击放大成不同的宏观事件。
+    这正是本卡要暴露的断层，因此 `ranking_comparable` 置为 false——
+    让它进同构库与分类型覆盖表，但不投配对胜负的票
+    （否则模型必输的那一票会把「口径不同」记成「机制不好」）。
+  ranking_comparable: false
+  magnitude_gap: |
+    不设幅度：2008 下半年起全球金融危机与油价冲击同时发作，
+    各国产出损失无法在「油价」与「金融条件」之间归因；任何单一口径的幅度锚点都会是混合量。
+    本卡只判方向与排序。
+calibration:
+  sourced:
+  - gdp_usd_tn
+  judgment:
+  - power
+  - control
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - geographic_risk
+  - indexation
+  - self_sufficiency
+  - reserves_usd_bn
+  - monthly_import_usd_bn
+  - commodity_import_share
+  - commodity_export_share
+  note: |
+    sourced 只有 gdp_usd_tn（2008 年名义 GDP，世界银行口径）；
+    其余全部是判断值：石油进口账单占 GDP 由「净进口量 × 均价 ÷ GDP」推算，
+    净进口量取 IEA/EIA 的年度估计，属二手推算而非公告数；
+    reserves 与 monthly 进口取 2008 年年中量级，巴基斯坦取的是 11 月低谷（3.5 亿美元级，
+    即危机最深时），这是有意的选择并在 actors 里写明。
+notes: |
+  这张卡要回答的问题是：**当供给没有中断、只有价格翻倍时，损失怎么分摊**。
+  它是本库唯一一张「纯价格冲击、不含断供」的案例，因此也是检验贸易条件通道的对照组。
+
+  为什么它可能打得不好（预注册，不做事后解释）：
+    模型按「进口账单 ÷ GDP」分摊，而史料里的伤害排名由**外部融资能力**决定：
+    巴基斯坦的进口占比（5.2%）低于印度（5.7%），但它只有 31 天进口覆盖，
+    于是同样的账单增量把它推到 IMF，而印度只是一次通胀。
+    模型的缓冲口径（外储覆盖）能否补上这段差距，正是这张卡要测的东西；
+    如果测不出来，说明「缓冲」在本模型里只影响级联速度，不影响价格通道的排序——
+    那是一个需要登记的框架缺陷，不是调参能解决的问题。
+
+  口径边界：
+    ① `price_shock.multiple = 1.55` 是窗口月均价口径，不是峰值（2.03）也不是全年均价（1.34）；
+    ② `commodity_import_share` 的分母是 2007 年账单，避免与涨价幅度重复计数；
+    ③ 窗口刻意停在 7 月：9 月雷曼之后，产出损失无法再归因给油价。

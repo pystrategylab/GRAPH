@@ -1,0 +1,322 @@
+key: 2010_reach_registration
+label: 2010 REACH 首个注册截止期（无数据即无市场）
+profile: micro
+profiles:
+- micro
+epicenter: ECHA
+steps: 6
+step_days: 60
+time_window: 2010-06 — 2011-06（2010-11-30 首个注册截止期前后 12 个月）
+narrative: |
+  REACH 第 5 条规定：在欧盟制造或进口 ≥1 吨/年的物质必须注册，"no data, no market"——
+  没有注册号，物质就不能继续在欧盟市场流通。2010-11-30 是第一个截止期，
+  覆盖高吨位与最危险的物质（致癌、致突变、生殖毒性等）。
+  合规成本的形状与罚款不同：它不是按违法程度开单，而是**按物质开单**，
+  且与企业的营收规模无关——数据缺口要买数据、做测试、写化学品安全报告，
+  再由全部注册人分摊（SIEF/联合体）或单独提交。
+  于是同一笔钱对大企业是营收的千分之几，对只做几个品种的中小企业是几个百分点。
+  可观测的结果是注册卷宗的数量与结构：截止期前 ECHA 收到约 2.47 万份卷宗、
+  覆盖约 4,300 种物质；而行业预估需要注册的物质在 9,000 种量级，
+  差额里有一部分就是「放弃注册、退出欧盟市场」。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-14 联网补核）
+updated_at: '2026-11-14'
+sources:
+- '欧盟委员会新闻室 2010-12-01《First REACH registration closes》：截至 2010-11-30 截止期，
+  ECHA 共收到 24,675 份注册卷宗'
+- '欧盟 2010 年年度总报告（Publications Office）：首个截止期 ECHA 收到 25,000 份完整卷宗，
+  覆盖约 4,300 种物质'
+- 'ECHA 费用规则（REACH 附件）：物质注册行政费 1,600–32,500 欧元（按吨位档），
+  严格可控中间体 1,200（联合）/1,600（单独）欧元；行政费只占合规成本的一小部分，主体是数据与测试'
+- 'RPA《Monitoring the Impacts of REACH on Innovation, Competitiveness and SMEs》：
+  SIEF/联合体机制运行基本正常，但**授权书（LoA）成本对微型与小型企业仍是突出问题**，
+  成本分摊争议在第三与第二个截止期之间持续'
+- 'SOCMA（美国特种化学品制造商与附属企业协会）公开表态（Manufacturing Chemist 报道）：
+  REACH 对出口欧盟的中小企业造成「不成比例的经济影响」'
+- '行业报道（瑞欧科技/中国五矿化工商会/新浪财经 2010）：数据费是注册成本主体；
+  数据拥有方集中于少数欧洲巨头，且数据使用权逐期涨价（氧化铝 <1,000 吨档注册费 2,000 美元，
+  2010-12-01 后上调 50%，2013-05-30 之后再翻倍）'
+regulatory_cost:
+  burden: 0.02
+  duration_years: 3
+  exempt_actors:
+  - ECHA
+  - CRO
+  - OR
+  basis: |
+    口径：``burden`` = 注册合规支出年化后 ÷ 该组营收。REACH 的支出是「按物质一次性投入 +
+    每吨位档更新」，所以按三年摊平（与 SOX 卡同一处理，理由也相同：首年投入高、后续维护低）。
+
+    分组折算（**估算**，企业不披露 REACH 注册支出）：
+      · 非欧盟中小出口商 / 委托唯一代表：5 万美元–15 万美元/物质 ÷ 欧盟区营收
+        约 100 万–300 万美元 ≈ 0.05（区间 0.03–0.08）——缺口最大、可选择「不注册、退出」
+      · 欧盟特种化学品中小企业：约 10 万欧元/物质（含 LoA 与测试）÷ 约 300 万欧元营收 ≈ 0.03
+      · 下游配方与制品企业：多数物质由上游注册，自身只承担用途沟通与替代评估 ≈ 0.012
+      · 欧盟大型化工：物质多、但单物质成本摊到千亿美元级营收 ≈ 0.004
+    卡片级 0.02 取「中型企业」默认值；各节点按暴露逐项覆盖。
+
+    为什么不用「数据费 ÷ 营收」直接算：数据费按物质计、按吨位档分档，
+    而营收按企业计——两者不同量纲。这里的做法是**先折算到单物质、再除以该组企业的欧盟营收**，
+    折算过程本身是判断，必须与结果一起读。
+  exempt_basis: |
+    ECHA 是收规费的一方（行政费），检测机构与唯一代表是这笔支出的承接方，
+    三者都不是缴费方。下游用户在多数情形下不重复注册（上游已注册），
+    但它们承担用途沟通与替代成本，所以**不列入豁免**，只给较低的 burden。
+actors:
+- id: ECHA
+  label: 欧洲化学品管理局（REACH 注册执行方）
+  role: 震中
+  power: 80
+  control: 85
+  asset_multiplier: 1.0
+  volatility: 0.10
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  - S3
+  confidence: high
+- id: LARGE_CHEM
+  label: 欧盟大型化工企业（巴斯夫/陶氏/赢创等欧洲业务）
+  role: 受害方
+  power: 90
+  asset_multiplier: 1.6
+  volatility: 0.25
+  strategic_intent_group: 2
+  fixed_cost_share: 0.78
+  approved_capacity_share: 0.90
+  regulatory_burden: 0.004
+  evidence:
+  - S3
+  - S6
+  confidence: medium
+- id: SPEC_SME
+  label: 欧盟特种化学品中小企业
+  role: 受害方
+  power: 40
+  asset_multiplier: 2.1
+  volatility: 0.45
+  strategic_intent_group: 2
+  fixed_cost_share: 0.80
+  approved_capacity_share: 0.75
+  regulatory_burden: 0.03
+  evidence:
+  - S4
+  - S6
+  confidence: medium
+- id: IMPORTER
+  label: 非欧盟中小出口商（委托唯一代表注册）
+  role: 受害方
+  power: 35
+  asset_multiplier: 2.2
+  volatility: 0.50
+  strategic_intent_group: 2
+  fixed_cost_share: 0.70
+  approved_capacity_share: 0.35
+  regulatory_burden: 0.05
+  evidence:
+  - S5
+  - S6
+  confidence: medium
+- id: DOWNSTREAM
+  label: 下游配方与制品企业（涂料/纺织/电子）
+  role: 受害方
+  power: 60
+  asset_multiplier: 1.9
+  volatility: 0.35
+  strategic_intent_group: 3
+  fixed_cost_share: 0.75
+  approved_capacity_share: 0.70
+  regulatory_burden: 0.01
+  evidence:
+  - S4
+  confidence: low
+- id: CRO
+  label: 检测与合同研究机构（SGS/Eurofins/Intertek）
+  role: 受益方
+  power: 65
+  asset_multiplier: 1.3
+  volatility: 0.25
+  strategic_intent_group: 4
+  fixed_cost_share: 0.70
+  approved_capacity_share: 0.85
+  regulatory_burden: 0.0
+  evidence:
+  - S3
+  - S4
+  confidence: high
+- id: OR
+  label: 唯一代表与 SIEF/联合体服务商
+  role: 受益方
+  power: 40
+  asset_multiplier: 1.4
+  volatility: 0.35
+  strategic_intent_group: 4
+  fixed_cost_share: 0.60
+  approved_capacity_share: 0.75
+  regulatory_burden: 0.0
+  evidence:
+  - S5
+  confidence: medium
+relations:
+- source: ECHA
+  target: IMPORTER
+  type: regulation
+  weight: 5
+  buffer: approved_capacity
+  evidence:
+  - S5
+  note: 没有欧盟实体可依托，缺数据就只能放弃市场
+- source: ECHA
+  target: SPEC_SME
+  type: regulation
+  weight: 5
+  buffer: approved_capacity
+  evidence:
+  - S4
+  note: 品种少、吨位低，单物质成本摊不开
+- source: ECHA
+  target: DOWNSTREAM
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S4
+  note: 上游注册后仍需用途沟通与替代评估
+- source: ECHA
+  target: LARGE_CHEM
+  type: regulation
+  weight: 3
+  buffer: approved_capacity
+  evidence:
+  - S3
+  note: 物质多但营收基数大，且本身就是数据拥有方
+- source: SPEC_SME
+  target: CRO
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S3
+  note: 测试与报告外包，数据需求转为检测订单
+- source: IMPORTER
+  target: OR
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S5
+  note: 委托唯一代表是绕开欧盟实体要求的唯一通道
+- source: DOWNSTREAM
+  target: LARGE_CHEM
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S6
+  note: 为降低自身注册负担，转向已注册的大供应商采购
+indicators:
+- entity: ECHA
+  name: 首个截止期收到的注册卷宗
+  value: 24675.0
+  unit: 份
+  evidence:
+  - S1
+  confidence: high
+- entity: ECHA
+  name: 首个截止期覆盖的物质
+  value: 4300.0
+  unit: 种
+  evidence:
+  - S2
+  confidence: high
+- entity: ECHA
+  name: 物质注册行政费（最低档）
+  value: 1600.0
+  unit: 欧元/物质
+  evidence:
+  - S3
+  confidence: high
+- entity: ECHA
+  name: 物质注册行政费（最高档）
+  value: 32500.0
+  unit: 欧元/物质
+  evidence:
+  - S3
+  confidence: high
+- entity: IMPORTER
+  name: 预期需注册物质（行业预估）
+  value: 9000.0
+  unit: 种
+  evidence:
+  - S6
+  confidence: low
+- entity: SPEC_SME
+  name: 授权书（LoA）成本负担评价
+  value: 1.0
+  unit: 布尔（RPA 认定小/微企业为突出问题）
+  evidence:
+  - S4
+  confidence: medium
+ground_truth:
+  ranked:
+  - IMPORTER
+  - SPEC_SME
+  - DOWNSTREAM
+  - LARGE_CHEM
+  beneficiaries:
+  - CRO
+  - OR
+  basis: |
+    排序依据是**成本与营收的比例**和**退出选项的有无**：
+    非欧盟中小出口商没有欧盟实体、也没有数据，只能买授权书或委托唯一代表，
+    单物质 5 万–15 万美元对年欧盟营收百万美元级的公司是致命比例，退出成本最低——
+    所以它排第一。欧盟特种化学品中小企业品种少、吨位低，
+    单物质成本摊不开，但至少有本地数据与联合体渠道，排第二。
+    下游配方企业多数物质已由上游注册，只承担用途沟通与替代成本，排第三。
+    大型化工物质最多但营收基数大，且本身是数据拥有方（可以在联合体里定价），排第四。
+    「退出」的可观测代理是卷宗结构：截止期前 2.47 万份卷宗覆盖约 4,300 种物质，
+    而行业预估需注册物质在 9,000 种量级——差额里包含放弃注册的部分。
+  evidence:
+  - S1
+  - S2
+  - S4
+  - S5
+  - S6
+  magnitude_gap: |
+    企业不披露注册支出与欧盟营收的拆分；卷宗数只能证明「有多少物质注册了」，
+    不能证明「某个企业损失了多少收入」。因此只给排序，不给幅度。
+calibration:
+  sourced: []
+  judgment:
+  - power
+  - control
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - approved_capacity_share
+  - regulatory_burden
+  note: |
+    sourced 为空：卷宗与物质数可从 ECHA/欧盟公开数据复核，但它们**不对应到节点营收**，
+    所以没有一个节点字段能被称为「有出处」。这张卡的价值在分组次序与机制，
+    不在任何一个具体比例。
+notes: |
+  这张卡回答「按物质开单的合规成本，会先打死谁」，不回答「REACH 的环境收益值不值」。
+
+  通道局限：regulatory_cost 的算式是 ``billed = revenue × (1 − burden)``，
+  它假设强制成本**与营收同比例**。REACH 的真实形状是「按物质固定收费」——
+  对只做一种物质的小企业，这笔钱与其营收无关，占比随营收缩小而爆炸。
+  本卡用「该组企业的平均物质数 × 单物质成本 ÷ 该组营收」把固定费折成比例，
+  在组内是近似，在组间比较时保留了「小企业占比更高」这个关键差异。
+
+  已知偏差：模型没有「退出欧盟市场」这条机制，而史料里它是最重要的反应之一
+  （不注册就没有市场，于是干脆不做）。所以本卡对最脆弱节点的伤害**偏低估**，
+  方向仍正确。这也是为什么 ground_truth 的第一名给的是退出成本最低的出口商，
+  而不是绝对支出最大的下游企业。
+
+  **两条读表须知（本卡与另外三张 regulatory_cost 卡共通）**：
+  ① `regulatory_burden` 的存储精度是 0.01（`cards.py` 的 `slider_step` 舍入），
+     所以 0.4% 这类比例会被记成 0。本卡对大型化工的 burden 因此是**高估**（记成 1%），
+     对小企业（3%–5%）才是量级正确的。
+  ② 损害绝对值整体乘在 `severity_scale = 0.5` 上，与史料无锚点对账——
+     正确读法是**相对次序**，不是绝对百分比。

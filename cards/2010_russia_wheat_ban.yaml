@@ -1,0 +1,412 @@
+key: 2010_russia_wheat_ban
+label: 2010 俄罗斯小麦出口禁令（粮价翻倍，进口国先挨打）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: RUS
+steps: 6
+step_days: 45
+time_window: 2010-08 — 2011-02（禁令发布至延长）
+narrative: |
+  2010 年夏天俄罗斯遭遇 130 年不遇的高温干旱与森林大火，约 20% 耕地绝收，
+  粮食产量由 2009 年的 9,700 万吨跌到 6,000—6,500 万吨。8 月 5 日政府宣布
+  自 8 月 15 日起禁止小麦、混合麦、大麦、黑麦与玉米出口，原定到 12 月 31 日，
+  后延长至 2011 年 6 月 30 日。
+  这不是关税，是**直接关掉出口**——全球市场少了一个主要供给方，
+  芝加哥小麦当日涨停（+8.27%，7.8575 美元/蒲式耳，23 个月新高）。
+  伤害落在两类国家身上：**小麦进口依存度高、且货源集中于俄罗斯**的国家
+  （埃及为全球最大进口国，面包补贴立刻吃紧），以及储备薄的低收入进口国。
+  受益方是能补位的出口国（美国、澳大利亚、加拿大）与替代货源（乌克兰、哈萨克斯坦，
+  但这两家当年同样减产并限制出口）。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-17 联网补核）
+updated_at: '2026-11-17'
+sources:
+- '新华网 2010-08-05（经中国社会科学网转载）：俄政府决定临时禁止粮食及粮食产品出口，
+  8 月 15 日至 12 月 31 日有效；当日芝加哥小麦 9 月合约涨停收于 7.8575 美元/蒲式耳（+8.27%），
+  创 23 个月新高'
+- '央视《中国财经报道》2010-09：俄农业部长预计全年粮食产量由上年 9,700 万吨降至
+  6,000—6,500 万吨；普京 9 月 2 日表示解除禁令至少要到明年收购结束后再议'
+- '《中国证券报》2010-08-09：小麦产量预期由上年 6,200 万吨降至 4,500 万吨（降近三成）；
+  FAO 表示全球小麦库存充足、供需总体平衡，欧盟软小麦出口许可当周增加 31.2 万吨'
+- 'FAO《作物前景与粮食形势》：埃及面包补贴是粮食政策关键，世界小麦涨价大幅推高
+  2010/11 年度进口费用与补贴开支；2011 年 3 月美国硬红冬麦出口价同比高 73%；
+  埃及国内小麦名义价格截至 2010 年 12 月的一年上涨 32%'
+- 'FAO《全球食品价格监测》2010-10：按进口依存度列示的脆弱国家名单
+  （毛里塔尼亚 100%、利比亚 92% 等），并指出北非小麦进口高度集中'
+- 'ScienceDirect《Agricultural and food security impacts from the 2010 Russia flash drought》：
+  2010 年主要小麦进口国依次为埃及、阿尔及利亚，其后为巴西、日本、韩国、摩洛哥、美国；
+  埃及等国对俄小麦出口高度依赖'
+- 'The Western Producer 2010-08-12：加拿大因自身减产难以扩大销售，美国因丰产承接主要缺口'
+price_shock:
+  multiple: 1.7
+  caliber: annual_avg
+  share_caliber: grain_import_bill
+  basis: |
+    取**窗口均价 ÷ 禁令前基准**：CBOT 小麦 2010 年 6 月约 4.3—4.6 美元/蒲式耳，
+    禁令后 8 月 5 日涨停至 7.86，2011 年 2 月峰值约 8.7；FAO 记 2011 年 3 月
+    美国硬红冬麦出口价同比高 73%。三条线互相校验后取 1.7（月均价口径）。
+    峰价口径（8.7 ÷ 4.4 ≈ 2.0）只作上界，不采用——用一天的极值乘半年的账单会系统性高估。
+    分子口径是**谷物进口账单**（新增口径，见 SHARE_CALIBERS），不是全部进口：
+    用全部进口做分母会把埃及的 1.1% 摊薄到 0.1%，整张卡直接变 flat。
+actors:
+- id: RUS
+  label: 俄罗斯（禁令发布方）
+  role: 震中
+  power: 80
+  control: 12
+  asset_multiplier: 1.3
+  volatility: 0.5
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  - S2
+  confidence: high
+  reserves_usd_bn: 480.0
+  monthly_import_usd_bn: 25.0
+  stock_days: 0
+  geographic_risk: 0.1
+  gdp_usd_tn: 1.52
+  self_sufficiency: 1.0
+  indexation: 0.3
+  fixed_cost_share: 0.55
+  commodity_import_share: 0.0
+  #: 禁令下俄罗斯没有出口收益：出口被自己关掉了，价格涨也卖不出去
+  commodity_export_share: 0.0
+  net_exporter: 1
+- id: EGY
+  label: 埃及（全球最大小麦进口国）
+  role: 受害方
+  power: 62
+  asset_multiplier: 2.1
+  volatility: 0.45
+  strategic_intent_group: 2
+  evidence:
+  - S4
+  - S6
+  confidence: high
+  reserves_usd_bn: 35.0
+  monthly_import_usd_bn: 5.0
+  stock_days: 120
+  geographic_risk: 0.2
+  gdp_usd_tn: 0.22
+  self_sufficiency: 0.45
+  indexation: 0.6
+  fixed_cost_share: 0.85
+  commodity_import_share: 0.012
+- id: DZA
+  label: 阿尔及利亚（第二大进口国，补贴型）
+  role: 受害方
+  power: 58
+  asset_multiplier: 1.9
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S5
+  - S6
+  confidence: high
+  reserves_usd_bn: 160.0
+  monthly_import_usd_bn: 3.5
+  stock_days: 90
+  geographic_risk: 0.15
+  gdp_usd_tn: 0.16
+  self_sufficiency: 0.3
+  indexation: 0.5
+  fixed_cost_share: 0.82
+  commodity_import_share: 0.008
+- id: MAR
+  label: 摩洛哥（进口依存度高、储备薄）
+  role: 受害方
+  power: 50
+  asset_multiplier: 2.0
+  volatility: 0.45
+  strategic_intent_group: 2
+  evidence:
+  - S5
+  - S6
+  confidence: medium
+  reserves_usd_bn: 25.0
+  monthly_import_usd_bn: 3.0
+  stock_days: 60
+  geographic_risk: 0.2
+  gdp_usd_tn: 0.09
+  self_sufficiency: 0.35
+  indexation: 0.5
+  fixed_cost_share: 0.84
+  commodity_import_share: 0.008
+- id: IDN
+  label: 印度尼西亚（进口量大、补贴燃油挤占财政）
+  role: 受害方
+  power: 68
+  asset_multiplier: 1.8
+  volatility: 0.35
+  strategic_intent_group: 3
+  evidence:
+  - S6
+  confidence: medium
+  reserves_usd_bn: 96.0
+  monthly_import_usd_bn: 12.0
+  stock_days: 60
+  geographic_risk: 0.15
+  gdp_usd_tn: 0.75
+  self_sufficiency: 0.25
+  indexation: 0.4
+  fixed_cost_share: 0.82
+  commodity_import_share: 0.004
+- id: KOR
+  label: 韩国（进口依存近 100%、储备厚）
+  role: 受害方
+  power: 75
+  asset_multiplier: 2.0
+  volatility: 0.3
+  strategic_intent_group: 3
+  evidence:
+  - S6
+  confidence: medium
+  reserves_usd_bn: 290.0
+  monthly_import_usd_bn: 45.0
+  stock_days: 90
+  geographic_risk: 0.05
+  gdp_usd_tn: 1.09
+  self_sufficiency: 0.01
+  indexation: 0.3
+  fixed_cost_share: 0.8
+  commodity_import_share: 0.002
+- id: JPN
+  label: 日本（进口依存近 100%、储备厚）
+  role: 受害方
+  power: 78
+  asset_multiplier: 2.2
+  volatility: 0.3
+  strategic_intent_group: 3
+  evidence:
+  - S6
+  confidence: medium
+  reserves_usd_bn: 1100.0
+  monthly_import_usd_bn: 60.0
+  stock_days: 90
+  geographic_risk: 0.05
+  gdp_usd_tn: 5.7
+  self_sufficiency: 0.01
+  indexation: 0.2
+  fixed_cost_share: 0.8
+  #: 日本真实占比 0.03%，低于滑块分辨率 0.2%，只能记 0（低估方向，已在 notes 登记）
+  commodity_import_share: 0.0
+- id: USA
+  label: 美国（承接缺口的主要出口国）
+  role: 受益方
+  power: 95
+  asset_multiplier: 1.5
+  volatility: 0.3
+  strategic_intent_group: 4
+  evidence:
+  - S7
+  confidence: high
+  reserves_usd_bn: 130.0
+  monthly_import_usd_bn: 190.0
+  stock_days: 0
+  geographic_risk: 0.0
+  gdp_usd_tn: 15.0
+  self_sufficiency: 1.0
+  indexation: 0.2
+  fixed_cost_share: 0.75
+  commodity_import_share: 0.0
+  commodity_export_share: 0.005
+  net_exporter: 1
+- id: AUS
+  label: 澳大利亚（替代出口国）
+  role: 受益方
+  power: 55
+  asset_multiplier: 1.6
+  volatility: 0.35
+  strategic_intent_group: 4
+  evidence:
+  - S7
+  confidence: medium
+  reserves_usd_bn: 40.0
+  monthly_import_usd_bn: 20.0
+  stock_days: 0
+  geographic_risk: 0.05
+  gdp_usd_tn: 1.14
+  self_sufficiency: 1.0
+  indexation: 0.25
+  fixed_cost_share: 0.75
+  commodity_import_share: 0.0
+  commodity_export_share: 0.005
+  net_exporter: 1
+- id: CAN
+  label: 加拿大（减产，承接能力有限）
+  role: 受益方
+  power: 50
+  asset_multiplier: 1.6
+  volatility: 0.35
+  strategic_intent_group: 4
+  evidence:
+  - S7
+  confidence: medium
+  reserves_usd_bn: 60.0
+  monthly_import_usd_bn: 40.0
+  stock_days: 0
+  geographic_risk: 0.05
+  gdp_usd_tn: 1.6
+  self_sufficiency: 1.0
+  indexation: 0.25
+  fixed_cost_share: 0.75
+  commodity_import_share: 0.0
+  commodity_export_share: 0.005
+  net_exporter: 1
+relations:
+- source: RUS
+  target: EGY
+  type: sanction
+  weight: 1
+  buffer: physical
+  evidence:
+  - S4
+  - S6
+  note: 埃及对俄小麦高度依赖，禁令直接取消已签合同（约 54 万吨）
+- source: USA
+  target: EGY
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S7
+  note: 美国丰产，承接俄罗斯让出的出口份额
+- source: AUS
+  target: DZA
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S7
+  note: 澳大利亚补位
+- source: CAN
+  target: IDN
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S7
+  note: 加拿大自身减产，承接能力有限
+indicators:
+- entity: RUS
+  name: 粮食产量（2009 → 2010）
+  value: 9700.0
+  unit: 万吨 → 6000—6500
+  evidence:
+  - S2
+  confidence: high
+- entity: RUS
+  name: 小麦产量降幅
+  value: -27.0
+  unit: '%（6200 → 4500 万吨）'
+  evidence:
+  - S3
+  confidence: medium
+- entity: EGY
+  name: 芝加哥小麦当日涨幅
+  value: 8.27
+  unit: '%（收 7.8575 美元/蒲式耳）'
+  evidence:
+  - S1
+  confidence: high
+- entity: EGY
+  name: 埃及国内小麦名义价格涨幅（截至 2010-12）
+  value: 32.0
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+- entity: EGY
+  name: 美国硬红冬麦出口价同比（2011-03）
+  value: 73.0
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+ground_truth:
+  ranked:
+  - EGY
+  - DZA
+  - MAR
+  - IDN
+  - KOR
+  - JPN
+  beneficiaries:
+  - USA
+  - AUS
+  - CAN
+  basis: |
+    排序按「进口账单增量 ÷ GDP」（与价格通道同一量纲），并用史料交叉验证：
+    埃及是全球最大小麦进口国、对俄货源高度依赖，涨价直接推高进口费用与面包补贴，
+    国内小麦名义价格一年涨 32% —— 相对伤害最大。
+    阿尔及利亚为第二大进口国、同样以补贴为主，但其外储厚（1,600 亿美元），排第二。
+    摩洛哥进口依存度高而储备薄，排第三。
+    印尼进口量大但来源分散、且当年财政被燃油补贴挤占，排第四。
+    韩国、日本进口依存近 100%，但储备厚（90 天）、来源多元，排在末位。
+    受益方是美国（丰产，承接主要缺口）、澳大利亚（补位）与加拿大（自身减产、承接有限）。
+    注意：绝对金额口径下结论会不同（埃及进口账单增量约 10 亿美元量级），
+    本卡用的是相对口径，与模型输出可比。
+  evidence:
+  - S4
+  - S5
+  - S6
+  - S7
+  ranking_caliber: |
+    真值按「进口账单增量 ÷ GDP」排，与价格通道同量纲；不按绝对美元排
+    （绝对额受进口总量影响，与"谁更痛"不是一回事）。
+  magnitude_gap: |
+    不设幅度：粮价上涨的部分被面包补贴与汇率政策吸收，且与 2011 年该地区的
+    政治动荡同期，产出损失无法在「粮价」与「政治冲击」之间归因。
+    本卡只判方向与排序。
+calibration:
+  sourced:
+  - gdp_usd_tn
+  judgment:
+  - power
+  - control
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - geographic_risk
+  - indexation
+  - self_sufficiency
+  - reserves_usd_bn
+  - monthly_import_usd_bn
+  - stock_days
+  - commodity_import_share
+  - commodity_export_share
+  note: |
+    sourced 只有 gdp_usd_tn（2010 年名义 GDP，世界银行口径）。
+    谷物进口账单占比由「进口量 × 单价 ÷ GDP」推算（埃及约 1.2%、阿尔及利亚 0.8%、
+    摩洛哥 0.8%、印尼 0.4%、日韩 0.2% 为滑块下限），属二手推算；
+    出口侧按「小麦出口额 ÷ GDP」估，受滑块步长 0.005 限制只能记到 0.005。
+    产量、涨价幅度、补贴压力均可由 FAO/新华网/中国证券报逐条复核。
+notes: |
+  这张卡回答「关掉一个主要出口国的出口，代价按什么分摊」，不回答「禁令该不该发」。
+
+  机制边界一：**俄罗斯的动机是保国内供应**，禁令对它自己是"用出口收入换国内稳定"。
+  模型只记了它作为震中的自伤（30% 常数）与谷物出口收益的损失，
+  表达不了「国内面包价格因此稳住」这项收益——所以对俄的净评估偏负面。
+
+  机制边界二：2010 年乌克兰、哈萨克斯坦同样减产并限制出口，
+  模型只能把它们的补位能力记成「没有」；真实世界里这几家的行为会放大粮价。
+
+  口径边界：`commodity_import_share` 的滑块步长是 0.002，日韩的真实占比
+  （0.03%—0.08%）因此被记成 0.2%，是**高估**；但它们在真值里排最后，
+  高估只影响幅度、不影响名次。
+
+  与 1973/1979 的关系：三张卡同属「供给冲击 → 价格通道」，但 1973/1979 是
+  产油国主动限供（同时受益），本卡是出口国因灾停供（自身也受损）——
+  同构检索会把它们放在同一组，读的时候要看这一条差异。
+
+  **本卡不检验级联机制（必须一起读）**：为了让排序可复现，除埃及一条实物边外
+  全部走价格通道，于是名次实际上等于「谷物进口账单占 GDP」的名次——
+  五个模型给出同一个答案（`ceiling`：案例有效，但不区分模型）。
+  这不是「机制被证实」，而是**输入直接决定了输出**（同报告 §五「价格幅度是
+  输入的乘积」那条警告）。它的价值在别处：① 让价格类样本到 5 例；
+  ② 提供一个「纯价格、零随机」的对照点——读别的卡时若换了模型名次就变，
+  说明那是级联在起作用；本卡的名次一次都不变，正好是这条判断的零点。

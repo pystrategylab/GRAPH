@@ -111,6 +111,11 @@ SHARE_CALIBERS = {
     "gas_import_bill": "天然气进口账单",
     "energy_import_bill": "全部能源进口账单（煤+油+气+电）",
     "energy_net_import": "净能源进口（扣出口）",
+    #: 2026-11-17 新增：粮食（小麦等）进口账单。
+    #: 之前这一族口径只覆盖能源，于是 2010 俄罗斯小麦禁令这类案例无处可放——
+    #: 硬塞进 ``total_import_bill`` 会让分母变成全部进口（相差 20 倍），
+    #: 塞进 ``unstated_estimate`` 则等于提前放弃越界时的判读能力。
+    "grain_import_bill": "谷物（小麦等）进口账单",
     "total_import_bill": "货物与服务进口总额",
     "unstated_estimate": "未声明口径的估计值（越界时不可判读）",
 }

@@ -1,0 +1,358 @@
+key: 2011_durbin_interchange
+label: 2011 美国杜宾修正案（借记卡交换费上限）
+profile: micro
+profiles:
+- micro
+epicenter: FED
+steps: 6
+step_days: 60
+time_window: 2011-10-01 — 2012-09（Regulation II 生效后首年）
+narrative: |
+  2010 年《多德-弗兰克法案》里的杜宾修正案要求美联储限制借记卡交换费，
+  2011-06-29 落地的 Regulation II 把上限压到 **每笔 21 美分 + 交易额 5 个基点**
+  （另可加至多 1 美分欺诈调整），2011-10-01 生效；适用于合并资产 ≥100 亿美元的发卡行，
+  更小的机构豁免。
+  这不是罚款，也不是禁令，而是**监管直接给一条收入线定价**：
+  受监管发卡行的平均每笔交换费从 44–50 美分掉到约 24 美分，降幅接近一半；
+  豁免机构反而维持在约 43 美分，并因此获得了相对价格优势。
+  同一刀切下去，伤害与「借记业务占营收多少」成正比：区域发卡行借记业务更集中、
+  缺少信用卡与财富管理对冲，资产却刚过 100 亿美元门槛——它们是受损最重的一档；
+  巨型银行绝对损失大，但占营收比例小。受益方是零售商（成本直接下降）、
+  豁免的小机构（价格优势）与新兴的 PIN 借记网络（双网络路由要求带来的入口）。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-14 联网补核）
+updated_at: '2026-11-14'
+sources:
+- '美联储 Reg II 最终规则（2011-06-29 新闻稿）：交换费上限为每笔 21 美分 + 交易额 5 个基点，
+  另加至多 1 美分欺诈调整；适用于合并资产 ≥100 亿美元的发卡行，2011-10-01 生效'
+- '美联储《2011 Interchange Fee Revenue, Covered Issuer Costs, and Covered Issuer and Merchant
+  Fraud Losses Related to Debit Card Transactions》：受监管发卡行平均每笔交换费约 0.24 美元，
+  豁免发卡行约 0.43 美元；受监管交易约占全部借记交易的 58%–59%'
+- 'George Mason 大学法学院《Price Controls on Payment Card Interchange Fees: The U.S. Experience》：
+  上限把受监管银行的平均交换费从约 0.50 美元降到 0.24 美元'
+- 'UNC Banking Institute（2014）综述：规则前美联储估算大行借记交换费收入将下降 70%–80%、
+  行业每年损失逾 60 亿美元；生效首年，20 家交换费收入最高的银行中有 16 家合计减少约 15 亿美元'
+- 'ABC News（2011-11）与 GAO《Community Banks and Credit Unions》：豁免门槛为 100 亿美元资产；
+  零售组织在规则生效后起诉美联储要求进一步降费——证明零售商是受益方'
+- 'Washington Examiner（2013-10）复盘：规则生效三年后「没有一方满意」——银行减收、零售商仍在起诉；
+  银行最初尝试的借记账户月费在舆论压力下撤回，借记卡奖励与免费账户条件收紧，
+  部分成本由持卡人承担（未形成可直接计量的单一口径）'
+regulatory_cost:
+  burden: 0.015
+  duration_years: 5
+  exempt_actors:
+  - FED
+  - EXEMPT
+  - MERCHANT
+  - PINNET
+  basis: |
+    口径：``burden`` = 被削掉的交换费收入 ÷ 该行总营收。**注意分子是「收入损失」而不是「支出」**——
+    杜宾修正案不向银行收费，它直接削掉一条收入线；在 ``settle_costs`` 里，
+    收入端减少与强制成本扣除是同一个会计形状（``billed = revenue × (1 − burden)``），
+    因此用同一个字段承载，并在 notes 里写明这一近似。
+
+    分组折算（估算，银行不单独披露借记交换费）：
+      · 区域发卡行（资产 100–500 亿美元）：借记交换费约占营收 3%–4%，且有相当部分无法转嫁
+        ⇒ 0.030
+      · 巨型发卡行（资产 >5,000 亿美元）：借记交换费约占营收 1%–2%，信用卡与财富管理可对冲
+        ⇒ 0.015
+      · 卡组织：交换费不是其收入（它收网络服务费），受影响的是路由与处理量 ⇒ 0.002
+      · 豁免机构、零售商、新兴 PIN 网络：不受约束或直接受益 ⇒ 0
+    卡片级 0.015 取「巨型发卡行」默认值；各节点按暴露逐项覆盖。
+
+    为什么不用「行业每年损失 60 亿美元 ÷ 银行业营收」：那会把一刀切的分母抹平，
+    恰好抹掉这张卡要说明的差异——**同一政策对大行与小行的相对伤害不同**。
+  exempt_basis: |
+    豁免的是「资产 <100 亿美元」的机构：它们不受上限约束，交换费维持在原水平，
+    并因为大行提价空间消失而获得价格优势，属于受益方。
+    零售商是这笔钱的原支付方，费率下降直接变成成本节省。
+    PIN 借记网络因「每笔交易至少两个不关联网络」的路由要求获得入口，同属受益方。
+    FED 是定价方，不承担成本。
+actors:
+- id: FED
+  label: 美联储（Regulation II 制定方）
+  role: 震中
+  power: 90
+  control: 85
+  asset_multiplier: 1.0
+  volatility: 0.05
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: high
+- id: REGIONAL
+  label: 区域发卡行（资产 100–500 亿美元）
+  role: 受害方
+  power: 60
+  asset_multiplier: 2.0
+  volatility: 0.35
+  strategic_intent_group: 2
+  fixed_cost_share: 0.65
+  approved_capacity_share: 0.80
+  regulatory_burden: 0.03
+  evidence:
+  - S2
+  - S4
+  confidence: medium
+- id: BIGBANK
+  label: 巨型发卡行（资产 >5,000 亿美元）
+  role: 受害方
+  power: 92
+  asset_multiplier: 2.5
+  volatility: 0.30
+  strategic_intent_group: 3
+  fixed_cost_share: 0.62
+  approved_capacity_share: 0.88
+  regulatory_burden: 0.015
+  evidence:
+  - S3
+  - S4
+  confidence: high
+- id: NETWORK
+  label: 卡组织（Visa / Mastercard）
+  role: 中介
+  power: 85
+  asset_multiplier: 1.4
+  volatility: 0.25
+  strategic_intent_group: 3
+  fixed_cost_share: 0.70
+  approved_capacity_share: 0.90
+  regulatory_burden: 0.002
+  evidence:
+  - S1
+  confidence: low
+- id: EXEMPT
+  label: 豁免机构（社区银行与信用社，资产 <100 亿美元）
+  role: 受益方
+  power: 55
+  asset_multiplier: 1.9
+  volatility: 0.30
+  strategic_intent_group: 4
+  fixed_cost_share: 0.60
+  approved_capacity_share: 0.85
+  regulatory_burden: 0.0
+  evidence:
+  - S2
+  - S5
+  confidence: high
+- id: MERCHANT
+  label: 大型零售商（Walmart / Target / Home Depot / Kroger）
+  role: 受益方
+  power: 85
+  asset_multiplier: 1.8
+  volatility: 0.25
+  strategic_intent_group: 4
+  fixed_cost_share: 0.78
+  approved_capacity_share: 0.90
+  regulatory_burden: 0.0
+  evidence:
+  - S4
+  - S5
+  confidence: high
+- id: PINNET
+  label: 新兴 PIN 借记网络与收单机构
+  role: 受益方
+  power: 45
+  asset_multiplier: 1.5
+  volatility: 0.40
+  strategic_intent_group: 4
+  fixed_cost_share: 0.65
+  approved_capacity_share: 0.60
+  regulatory_burden: 0.0
+  evidence:
+  - S1
+  confidence: medium
+- id: CONSUMER
+  label: 借记卡持卡人（聚合）
+  role: 受害方
+  power: 70
+  asset_multiplier: 2.0
+  volatility: 0.25
+  strategic_intent_group: 5
+  fixed_cost_share: 0.85
+  approved_capacity_share: 0.70
+  regulatory_burden: 0.01
+  evidence:
+  - S6
+  confidence: low
+relations:
+- source: FED
+  target: REGIONAL
+  type: regulation
+  weight: 5
+  buffer: approved_capacity
+  evidence:
+  - S2
+  note: 刚过门槛、借记业务集中，且缺少信用卡与财富管理对冲
+- source: FED
+  target: BIGBANK
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S3
+  note: 绝对损失最大，但占营收比例小、可用其他业务对冲
+- source: FED
+  target: NETWORK
+  type: regulation
+  weight: 2
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 交换费不是其收入，受影响的是路由与处理量
+- source: REGIONAL
+  target: EXEMPT
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S2
+  note: 大行让出的价格空间与借记量流向豁免机构
+- source: BIGBANK
+  target: MERCHANT
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S4
+  - S5
+  note: 交换费下降直接转为零售商的成本节省
+- source: BIGBANK
+  target: PINNET
+  type: substitute
+  weight: 2
+  semantics: relief
+  evidence:
+  - S1
+  note: 双网络路由要求给新兴网络开出入口
+- source: FED
+  target: CONSUMER
+  type: regulation
+  weight: 1
+  buffer: approved_capacity
+  evidence:
+  - S6
+  note: 银行减收后收紧免费账户条件与借记奖励，成本部分落到持卡人
+indicators:
+- entity: FED
+  name: 交换费上限（固定部分）
+  value: 21.0
+  unit: 美分/笔
+  evidence:
+  - S1
+  confidence: high
+- entity: FED
+  name: 交换费上限（比例部分）
+  value: 5.0
+  unit: 基点（交易额）
+  evidence:
+  - S1
+  confidence: high
+- entity: FED
+  name: 豁免门槛
+  value: 100.0
+  unit: 亿美元（合并资产）
+  evidence:
+  - S1
+  - S5
+  confidence: high
+- entity: BIGBANK
+  name: 生效前平均交换费
+  value: 0.50
+  unit: 美元/笔
+  evidence:
+  - S3
+  confidence: medium
+- entity: BIGBANK
+  name: 生效后平均交换费（受监管）
+  value: 0.24
+  unit: 美元/笔
+  evidence:
+  - S2
+  - S3
+  confidence: high
+- entity: EXEMPT
+  name: 豁免机构平均交换费
+  value: 0.43
+  unit: 美元/笔
+  evidence:
+  - S2
+  confidence: high
+- entity: BIGBANK
+  name: 行业年收入损失（规则前估算）
+  value: 60.0
+  unit: 亿美元/年（下限）
+  evidence:
+  - S4
+  confidence: medium
+- entity: BIGBANK
+  name: 首年最大 20 家发卡行合计减收
+  value: 15.0
+  unit: 亿美元
+  evidence:
+  - S4
+  confidence: medium
+ground_truth:
+  ranked:
+  - REGIONAL
+  - BIGBANK
+  - CONSUMER
+  beneficiaries:
+  - MERCHANT
+  - EXEMPT
+  - PINNET
+  basis: |
+    排序依据是「被定价的那条收入线占营收多少」，不是绝对金额：
+    区域发卡行资产刚过 100 亿美元门槛（无法合规地豁免），借记业务更集中，
+    交换费约占营收 3%–4%，且缺少信用卡与财富管理对冲 ⇒ 相对伤害最重。
+    巨型发卡行绝对减收最大（20 家最大发卡行首年合计约 15 亿美元），
+    但占营收比例小、可转嫁给其他业务 ⇒ 相对伤害次之。
+    持卡人排第三：银行减收后收紧免费账户条件与借记奖励、并尝试收取账户月费
+    （该月费在舆论压力下撤回），这部分成本没有单一计量口径，只能按「确实发生了」计入。
+    卡组织（Visa/Mastercard）不算受害者：交换费不是它的收入，它只损失路由与处理量，
+    因此在本卡里标为**中介**而不是受害方。
+    受益方三选三：零售商（费率下降即成本节省）、豁免机构（维持约 43 美分且获得份额）、
+    新兴 PIN 网络（双网络路由要求带来的结构性入口）。
+  evidence:
+  - S1
+  - S2
+  - S3
+  - S4
+  - S5
+  magnitude_gap: |
+    银行不单独披露借记交换费收入，只有美联储的行业汇总与分组均值；
+    用汇总反推个体占比会带后见之明，因此只给排序、不给幅度。
+calibration:
+  sourced: []
+  judgment:
+  - power
+  - control
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - approved_capacity_share
+  - regulatory_burden
+  note: |
+    sourced 为空：单笔费率与豁免门槛可从美联储规则逐条复核，
+    但「某家银行的交换费占其营收多少」没有公开拆分，因此节点级比例全部是判断值。
+    可复核的是**量级与方向**：受监管机构平均 0.24 美元 vs 豁免 0.43 美元，
+    以及行业每年 60 亿美元量级的收入转移。
+notes: |
+  这张卡回答「监管把一条收入线直接定价之后，伤害按什么分摊」，不回答「消费者最终有没有受益」。
+
+  通道局限（与 NEM3、SOX 两卡同一口径）：``regulatory_cost`` 表达的是「营收被扣走一块」，
+  而杜宾修正案是「营收里的一条线被削价」——两者在会计上形状相同（都让收入端变小），
+  但机制不同：本卡各节点的 burden 是从「该行交换费占营收的比例」估出来的，
+  **不是模型对费率上限的推演**。模型算不出「0.50 → 0.24」这一刀，
+  它只承接这一刀的后果，这是本卡最重要的口径边界。
+
+  已知偏差一：模型没有「转嫁到其他费用」这条机制。现实中大行曾尝试对借记卡账户收月费，
+  在舆论压力下撤回；若转嫁成功，实际伤害会比模型小。
+  已知偏差二：消费者虽已作为节点建模，但其 burden（1%）是从「奖励削减与账户条件收紧」
+  倒推的量级，没有可直接计量的口径。
+
+  **两条读表须知（本卡与另外三张 regulatory_cost 卡共通）**：
+  ① `regulatory_burden` 的存储精度是 0.01，所以 1.5% 会被记成 1%、0.2% 会被记成 0。
+  ② 损害绝对值整体乘在 `severity_scale = 0.5` 上，与史料无锚点对账——
+     正确读法是**相对次序**，不是绝对百分比。

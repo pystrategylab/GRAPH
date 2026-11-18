@@ -1,0 +1,297 @@
+key: 2018_us_washer_safeguard
+label: 2018 美国洗衣机保障措施（配额 + 累进关税）
+profile: micro
+profiles:
+- micro
+epicenter: USTR
+steps: 6
+step_days: 60
+time_window: 2018-02 — 2019-01（保障措施生效首年）
+narrative: |
+  2018-01-22 美国总统批准贸易代表办公室（USTR）的建议，对进口大型家用洗衣机征收
+  保障措施关税：**首年 120 万台以内的部分 20%，超出部分 50%**，此后逐年下调
+  （18%/45%、16%/40%），为期三年。申诉方是惠而浦（Whirlpool），
+  被直接打击的是三星与 LG 的韩国整机出口。
+  这不是罚款、也不是禁运，而是**给一个市场的进入权定价**：
+  货仍然可以卖，只是超过配额的部分要多付一半的关税。
+  可观测的结果：韩国对美洗衣机出口 2018 年 1.87 亿美元、同比 −44.2%；
+  LG 在关税生效两天后通知零售商上调大部分机型价格；
+  美国洗衣机价格中位数上涨约 86 美元（+12%），连带未被征税的烘干机也涨了约 92 美元。
+  两家韩企的应对是**把产能搬进美国**（三星南卡州、LG 田纳西州工厂），
+  于是伤害从「出口损失」转成「资本开支」——这一条本模型表达不了，写在 notes 里。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（2026-11-17 联网补核）
+updated_at: '2026-11-17'
+sources:
+- 'USTR 事实清单《Section 201 Cases: Imported Large Residential Washing Machines and Imported Solar
+  Cells and Modules》（2018-01-22）：总统批准保障措施，对进口洗衣机与光伏电池组件征收保障措施关税'
+- '美国国会研究服务处（CRS）IN10856《Section 201 Safeguards on Solar Products and Washing Machines》：
+  两项保障措施的法律依据、税率结构与生效时间'
+- 'Flaaen, Hortaçsu, Tintelnot（美联储/芝加哥大学）研究，经 The Hill 与 21 世纪经济报道转述：
+  2018 年关税使美国洗衣机价格中位数上涨约 86 美元、烘干机约 92 美元（涨幅约 12%），
+  消费者每年多支出逾 15 亿美元；创造约 1,800 个岗位，每个岗位成本约 81.5 万美元；
+  关税收入约 8,200 万美元/年'
+- '韩联社（Yonhap）2019-01-22 引韩国国际贸易协会（KITA）数据：2018 年韩国对美洗衣机出口
+  1.87 亿美元，同比 −44.2%，但仍维持美国市场份额第一'
+- '路透社 2018-01-24（经参考消息/新浪转载）：关税生效两天后，LG 致信零售商上调大部分
+  前揭式与顶揭式洗衣机价格，未披露幅度'
+- '环球网 2018：ITC 建议对超过 120 万台配额的进口洗衣机征 50% 累进关税、三年内降至 40%；
+  三星与 LG 均公开表示反对，并提到在美建厂计划'
+actors:
+- id: USTR
+  label: 美国贸易代表办公室（保障措施裁定方）
+  role: 震中
+  power: 85
+  control: 22
+  asset_multiplier: 1.0
+  volatility: 0.05
+  strategic_intent_group: 1
+  evidence:
+  - S1
+  confidence: high
+- id: SAMSUNG
+  label: 三星家电（美国洗衣机业务）
+  role: 受害方
+  power: 60
+  asset_multiplier: 2.0
+  volatility: 0.40
+  strategic_intent_group: 2
+  fixed_cost_share: 0.72
+  #: 该业务可转移的销售市场数（北美/欧洲/亚洲等区域），不是出口目的地全部清单
+  export_markets: 25
+  #: 美国占其洗衣机业务收入的比重（估算，见 calibration）
+  export_to_shock_share: 0.30
+  evidence:
+  - S4
+  - S6
+  confidence: medium
+- id: LG
+  label: LG 家电（美国洗衣机业务）
+  role: 受害方
+  power: 58
+  asset_multiplier: 2.0
+  volatility: 0.42
+  strategic_intent_group: 2
+  fixed_cost_share: 0.72
+  export_markets: 22
+  export_to_shock_share: 0.35
+  evidence:
+  - S4
+  - S5
+  confidence: medium
+- id: US_CONSUMER
+  label: 美国洗衣机消费者（聚合）
+  role: 受害方
+  power: 70
+  asset_multiplier: 2.0
+  volatility: 0.20
+  strategic_intent_group: 4
+  fixed_cost_share: 0.85
+  #: 消费者「可转移的市场」= 可推迟购买/选择二手/修理，故缓冲明显厚于企业
+  export_markets: 20
+  export_to_shock_share: 0.02
+  evidence:
+  - S3
+  confidence: high
+- id: WHIRLPOOL
+  label: 惠而浦（美国本土洗衣机制造商，申诉方）
+  role: 受益方
+  power: 65
+  asset_multiplier: 2.4
+  volatility: 0.35
+  strategic_intent_group: 3
+  fixed_cost_share: 0.78
+  export_markets: 15
+  export_to_shock_share: 0.05
+  evidence:
+  - S1
+  - S2
+  confidence: high
+- id: US_SUPPLIER
+  label: 美国洗衣机零部件供应商
+  role: 受益方
+  power: 45
+  asset_multiplier: 2.1
+  volatility: 0.40
+  strategic_intent_group: 3
+  fixed_cost_share: 0.80
+  export_markets: 10
+  export_to_shock_share: 0.05
+  evidence:
+  - S3
+  confidence: low
+relations:
+- source: USTR
+  target: SAMSUNG
+  type: regulation
+  weight: 4
+  buffer: market_access
+  evidence:
+  - S1
+  - S4
+  note: 超过 120 万台配额的部分征 50%，等于给进入权定价
+- source: USTR
+  target: LG
+  type: regulation
+  weight: 4
+  buffer: market_access
+  evidence:
+  - S1
+  - S5
+  note: 同一条配额，LG 的应对是直接提价
+- source: USTR
+  target: US_CONSUMER
+  type: regulation
+  weight: 3
+  buffer: market_access
+  evidence:
+  - S3
+  note: 价格 +12%；消费者可推迟购买，缓冲相对厚
+- source: SAMSUNG
+  target: WHIRLPOOL
+  type: substitute
+  weight: 5
+  semantics: relief
+  evidence:
+  - S1
+  note: 韩企让出的价格带与货架位由本土厂商承接
+- source: LG
+  target: WHIRLPOOL
+  type: substitute
+  weight: 5
+  semantics: relief
+  evidence:
+  - S1
+  note: 同上；惠而浦是唯一申诉方，配额与关税均抬高其相对价格优势
+- source: SAMSUNG
+  target: US_SUPPLIER
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S3
+  note: 产能搬进美国后，本土零部件采购增加（滞后效应，模型只给一次性收益）
+indicators:
+- entity: USTR
+  name: 首年配额内税率
+  value: 20.0
+  unit: '%'
+  evidence:
+  - S1
+  confidence: high
+- entity: USTR
+  name: 首年超配额税率
+  value: 50.0
+  unit: '%'
+  evidence:
+  - S1
+  - S6
+  confidence: high
+- entity: USTR
+  name: 年度配额规模
+  value: 120.0
+  unit: 万台
+  evidence:
+  - S1
+  - S6
+  confidence: high
+- entity: SAMSUNG
+  name: 韩国对美洗衣机出口（2018）
+  value: 1.87
+  unit: 亿美元
+  evidence:
+  - S4
+  confidence: high
+- entity: SAMSUNG
+  name: 韩国对美洗衣机出口同比（2018）
+  value: -44.2
+  unit: '%'
+  evidence:
+  - S4
+  confidence: high
+- entity: US_CONSUMER
+  name: 洗衣机价格中位数涨幅
+  value: 12.0
+  unit: '%（约 +86 美元）'
+  evidence:
+  - S3
+  confidence: high
+- entity: US_CONSUMER
+  name: 消费者年多支出
+  value: 15.0
+  unit: 亿美元/年（下限）
+  evidence:
+  - S3
+  confidence: medium
+- entity: WHIRLPOOL
+  name: 新增岗位
+  value: 1800.0
+  unit: 个
+  evidence:
+  - S3
+  confidence: medium
+- entity: WHIRLPOOL
+  name: 每个岗位的成本
+  value: 81.5
+  unit: 万美元/岗位
+  evidence:
+  - S3
+  confidence: medium
+ground_truth:
+  ranked:
+  - SAMSUNG
+  - LG
+  - US_CONSUMER
+  beneficiaries:
+  - WHIRLPOOL
+  - US_SUPPLIER
+  basis: |
+    排序按**相对损失**（占自身规模的比例），不按绝对美元，这是本模型的口径：
+    三星与 LG 的对美洗衣机出口在一年内掉了 44.2%，且配额直接卡在它们的主力机型上，
+    相对伤害最大（LG 的应对是立刻提价，说明它选择缩量而不是让价）。
+    美国消费者按绝对额最大（每年多支出逾 15 亿美元），但相对其消费规模可以忽略，
+    排在第三——**这个次序与「谁更痛」的直觉相反，是口径决定的，必须一起读**。
+    零售商排在消费者之后：进货成本上升但可以部分转嫁，且家电不是其唯一品类。
+    受益方是惠而浦（唯一申诉方，配额与关税同时抬高其相对价格优势）与本土零部件供应商。
+  evidence:
+  - S1
+  - S3
+  - S4
+  - S5
+  ranking_caliber: |
+    真值按「相对损失」排（出口降幅、价格相对涨幅），模型算的是实力折损百分比。
+    绝对美元口径下消费者第一（15 亿美元/年），相对口径下三星/LG 第一（出口 −44%）。
+    两种口径给出不同榜首，本卡选后者并与模型对齐；引用时必须写明是哪一个口径。
+  magnitude_gap: |
+    关税/配额不消耗库存、不改变进口价格指数，模型在这类冲击上没有可对账的幅度出口
+    （2018 贸易战卡已登记同一机制缺口）。本卡只判排序。
+calibration:
+  sourced:
+  - export_markets
+  judgment:
+  - power
+  - control
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - export_to_shock_share
+  note: |
+    sourced 只声明 ``export_markets``：它在本卡里的含义是「该业务可转移的区域市场数」，
+    可由企业年报的分区收入表核对量级；``export_to_shock_share``（美国占比）
+    是从「美国市场占其洗衣机业务收入」估的，没有公开拆分，属判断值。
+    保障措施税率、配额、出口降幅、价格涨幅均可由 USTR/CRS/KITA/Flaaen 等来源逐条复核。
+notes: |
+  这张卡回答「给一个市场的进入权定价之后，伤害落在谁身上」，不回答「关税该不该加」。
+
+  机制边界一：**搬产能这条通道模型表达不了**。三星南卡州、LG 田纳西州的工厂
+  是「用资本开支换市场准入」，模型只能记成一次性的份额转移收益给本土供应商，
+  无法记两家韩企的资本开支与后续折旧——所以它们的中长期伤害被**高估**。
+
+  机制边界二：烘干机未被征税却同步涨价 12%，说明定价是按产品组做的，
+  而不是按税目做的。模型按节点而非按产品组传导，这一条只能在指标里体现
+  （烘干机 +92 美元），进不了排序。
+
+  上游口径：本卡把「三星家电 / LG 家电」当作业务单元而不是集团（集团营收会被
+  消费电子与半导体稀释，导致美国占比低到 2% 以下，等于把这张卡变成 flat）。
+  业务单元的营收规模是估值，已在 calibration 里标为判断值。
