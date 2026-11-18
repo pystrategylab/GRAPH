@@ -1,0 +1,92 @@
+name: CI
+
+# 全部步骤离线运行：冒烟测试、界面回归与回测都不联网，LLM / GDELT 由假函数替换。
+# 依赖密钥的功能（情报抽取、参谋问答、AI 同构论证）不在 CI 范围内——
+# 它们的结果随模型版本漂移，不能当作回归基线。
+#
+# 注意 data/*.sqlite3 不入版本库（见 .gitignore），CI 里由 data/docs 与 data/manual
+# 现场重建：这也顺带验证了「库可以从史料原文重建」这条路径没有断。
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  smoke:
+    name: 核心链路冒烟
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 重建知识库
+        run: |
+          python -c "from core import manual, kb; manual.refresh(); print('kb:', kb.KnowledgeBase().add_directory())"
+        env:
+          PYTHONUTF8: "1"
+      - name: tests/smoke_test.py
+        run: python tests/smoke_test.py
+        env:
+          PYTHONUTF8: "1"
+          # 报告表格与断言不该依赖 set 的迭代顺序；固定哈希种子让本地与 CI 一致
+          PYTHONHASHSEED: "0"
+      - name: 情报入库（可选功能，离线 fixture）
+        # 只跑离线分支：联网抓 GDELT 的结果随窗口漂移，不能当回归基线
+        run: python run_ingest.py --fixture tests/fixtures/gdelt_sample.tsv --top 3 --dry-run
+        env:
+          PYTHONUTF8: "1"
+
+  backtest:
+    name: 历史回测
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 跑回测并生成报告
+        run: python run_backtest.py --out reports/ci_backtest.md
+        env:
+          PYTHONUTF8: "1"
+          PYTHONHASHSEED: "0"
+      - name: 报告自检（关键披露不许丢）
+        shell: bash
+        run: |
+          test -s reports/ci_backtest.md || { echo "报告为空"; exit 1; }
+          for key in "时间切分" "覆盖不足" "已知框架缺陷" "复现方式"; do
+            grep -q "$key" reports/ci_backtest.md || { echo "报告缺少章节：$key"; exit 1; }
+          done
+          echo "报告自检通过"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backtest-report
+          path: reports/ci_backtest.md
+
+  ui:
+    name: 界面端到端回归
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 重建知识库
+        run: |
+          python -c "from core import manual, kb; manual.refresh(); print('kb:', kb.KnowledgeBase().add_directory())"
+        env:
+          PYTHONUTF8: "1"
+      - name: tests/app_test.py
+        run: python tests/app_test.py
+        env:
+          PYTHONUTF8: "1"
+          PYTHONHASHSEED: "0"

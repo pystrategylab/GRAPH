@@ -19,6 +19,9 @@ reports/maps/
 reports/analogue_*.md
 # 探针/推演的证据日志：可随时用 _*.py 重新生成，不进版本库
 reports/_*.log
+# Streamlit 启动时的运行日志（run.bat 重定向产物，随每次启动变化，不入库）
+reports/streamlit_*.log
+reports/streamlit_*.err
 
 # 变异自证的还原备份（脚本自动维护，不入库）
 _mutate_backup.bak

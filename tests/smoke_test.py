@@ -2479,17 +2479,34 @@ def test_historical_analogue() -> None:
     from core import analogue
 
     rows = analogue.leave_one_out()
-    assert len(rows) == 10
+    # 不写死案例数：同构库会随卡片增长（10 → 14），钉死数字的后果是每补一张史料卡
+    # 就要回来改一次测试。这里钉的是**登记表与实测一致**：
+    # PHENOMENON 里登记的每一例都必须出现在留一法输出里，反之亦然。
+    assert len(rows) == len(analogue.PHENOMENON) >= 10, (
+        f"留一法输出 {len(rows)} 例，PHENOMENON 登记 {len(analogue.PHENOMENON)} 例"
+    )
     assert analogue.accuracy(rows) >= 0.85, analogue.accuracy(rows)
 
     by_case = {row["案例"]: row for row in rows}
     # 1973 与 1979 必须互为最近邻（同类能源价格冲击）
     assert by_case["1973 第一次石油危机"]["同构类别"] == "能源价格"
     assert by_case["1979 第二次石油危机"]["同构类别"] == "能源价格"
-    # 2018 是唯一的「贸易准入」案例：应标为无候选，而不是算作配错
+    # 2026-11-17 之前，「贸易准入」只有 2018 贸易战一例，留一法只能标「无候选」。
+    # 补入洗衣机保障措施与俄食品禁令后它有了同类，断言因此从「必须无候选」
+    # 改为「必须找到同现象类别」——**这条变化本身就是补卡的效果**，
+    # 不能反过来把测试固定死在旧假象上。
     trade = next(row for key, row in by_case.items() if "贸易战" in key)
-    assert trade["命中"] is None and "无候选" in str(trade["最近同构"])
+    assert trade["命中"] is True, f"贸易战没能找回贸易准入同类：{trade}"
+    assert trade["同构类别"] == "贸易准入", trade
     assert "无候选" in analogue.format_table(rows)
+
+    # 「同类仅此一例」必须显式出现在表里，而不是悄悄从分母里消失。
+    # 2026-11-14 补入四张监管成本卡之后，NEM3 的 regulatory_cost 同类型已有 5 例，
+    # 但它所在的「监管定价」子类别仍只有自己一例——这种情况既不能算命中，
+    # 也不该算配错，唯一正确的处理是把它**看见**并单列。
+    lonely = [row for row in rows if "同类仅此一例" in str(row["最近同构"])]
+    assert lonely, "同类只有一例的案例消失了：它必须出现在表里并标为无候选"
+    assert all(row["命中"] is None for row in lonely)
 
     # 硬门槛：类型不同不互比
     fps = analogue.fingerprints(include_scenario=False)
@@ -2607,9 +2624,12 @@ def test_regulatory_cost() -> None:
     # 没有价格冲击：价格通道必须整体为零，不能有一分钱漏到别的口径上
     assert all(row["price_pct"] == 0 for row in rows.values())
 
-    # 回归：其余历史案例没有强制成本，regulatory_pct 必须全为 0（新字段不得污染老案例）。
-    # 加州 NEM 3.0 是唯一带强制成本的历史案例，排除它——它的非零值由 test_nem3_case 钉住。
-    for old in (c for c in cards if c.usable and c.key != "2023_nem3_california_solar"):
+    # 回归：没有强制成本字段的案例，regulatory_pct 必须全为 0（新字段不得污染老案例）。
+    # 判据从「排除 NEM 3.0 这一张」改成「排除所有带 regulatory_cost 的卡」：
+    # 2026-11-14 补入四张监管成本史料卡（SOX / REACH / 杜宾 / GDPR）之后，
+    # 写死排除名单的写法就失效了。**按键排除会每加一张卡就失效一次**，
+    # 而那正是这类守卫最容易被「顺手改测试」改坏的地方。
+    for old in (c for c in cards if c.usable and not c.regulatory_cost):
         old_case = backtest.card_to_case(old)
         m = StrategicSandboxModel(
             old_case.graph, old.profile, shock_target=old_case.epicenter, seed=7, step_days=old_case.step_days
@@ -2636,11 +2656,15 @@ def test_regulatory_cost() -> None:
     assert not any("监管" in item for item in diff), (same, diff)
     assert left.values["regulatory_share"] == 0 and right.values["regulatory_share"] == 0
 
-    # 监管成本型现在有历史同类了：检索必须找到加州 NEM 3.0，且只找到它
+    # 监管成本型现在有历史同类了：检索必须找到**监管成本**的历史案例，且只找到这一类。
+    # 2026-11-14 补入四张合规成本史料卡之后，最近邻从「只可能是 NEM 3.0」
+    # 变成「取决于机制坐标」——所以断言从钉死某个 key 改成钉住**类型与可比性**：
+    # 写死 key 会让每补一张卡都回来改测试，而「改测试让它过」正是这类守卫最容易坏的地方。
     hits = analogue.analogue_for("2026_datacenter_backlash")
-    assert [fp.key for _, fp in hits] == ["2023_nem3_california_solar"], hits
-    # 距离要小到「值得看」，但不能是 0——两者监管占比差约 3 倍（0.34 vs 0.98）
-    assert 0.05 < hits[0][0] < 0.35, hits[0][0]
+    assert hits, "监管成本型没有检索到任何历史同类"
+    assert all(fp.shock_type == "regulatory_cost" for _, fp in hits), hits
+    # 距离要小到「值得看」，但不能是 0——监管占比在库内相差数倍
+    assert 0.02 < hits[0][0] < 0.35, hits[0][0]
     # 反向也要成立：从历史案例出发能找回这张情景卡所在的机制组
     nem = next(fp for fp in fps if fp.key == "2023_nem3_california_solar")
     assert nem.shock_type == "regulatory_cost"
@@ -3318,6 +3342,64 @@ def test_transit_share_denominator() -> None:
     assert near.damage_factor < far.damage_factor, (near.damage_factor, far.damage_factor)
 
 
+def test_physical_channel_has_no_stock_depletion() -> None:
+    """**债务守卫**：物理通道缺两件东西，而且它们**互相掩盖**。
+
+    ① `EconomicCascade.step_node` 第一行是 `if agent.status != STABLE: return`，
+       节点一旦被感染就再也不进来 ⇒ **一生只被折损一次**，断供时长对它没有意义。
+       最小图（库存 200 天、满额切断）：6 步 / 12 步 / 24 步**全是 5.16%**。
+    ② `hit` 是压力指数（每步 ≈0.005 年流量）而不是「缺口天数」，
+       `impact = hit/(hit+buffer)` 是光滑比值，**没有「库存用完了」这个台阶**。
+
+    两条必须一起修，因为**单独修①会让模型变差**（实测）：
+    把①放开、②不动，12 个史料案例平均 overlap@3 从 **0.773 掉到 0.699**，
+    5 个案例退步（2021 芯片荒 0.89→0.44、2018 关税战 0.89→0.67），
+    2 个判词降级（2011 东北、2021 芯片荒「方向命中」→「部分命中」）。
+    原因很直白：没有耗尽机制时，每步都按同一个库存重新折一次 = 重复记账。
+
+    ⇒ 修的顺序是**先给耗尽（累计库存），再放开累积**，反过来必错。
+       见 `run_hit_caliber.py` 与 `_probe_freeze.py`。
+
+    ★★ 修好任一条时本守卫都应当变红。那时要做的是把它改成断言
+    「折损与 `max(0, 缺口−库存)/缺口` 同序」，而不是放宽数字。
+    """
+    data = {
+        "nodes": [
+            {"id": "S", "label": "源", "power": 95, "control": 15, "asset_multiplier": 1.5,
+             "buffer_days": 30, "volatility": 0.2, "strategic_intent_group": 1},
+            # 库存 200 天 = 日本/韩国/德国的量级；占比 1.0 ⇒ 有效覆盖仍 200 天
+            {"id": "T", "label": "靶", "power": 50, "asset_multiplier": 2.0, "buffer_days": 30,
+             "stock_days": 200, "transit_import_share": 1.0, "volatility": 0.4,
+             "strategic_intent_group": 2},
+        ],
+        "edges": [{"source": "S", "target": "T", "weight": 3, "type": "sanction", "buffer": "physical"}],
+    }
+
+    def loss_after(steps: int, key: str = "economic") -> float:
+        model = StrategicSandboxModel(
+            copy.deepcopy(data), MACRO, shock_target="S", seed=7, transmission_key=key
+        )
+        model.run(steps)
+        return round((1.0 - model.agents["T"].damage_factor) * 100, 6)
+
+    # ① 冻结：economic 里 6/12/24 步一模一样（拨动时长，它不动）
+    six, twelve, twenty_four = loss_after(6), loss_after(12), loss_after(24)
+    assert six == twelve == twenty_four, (
+        f"economic 已不再冻结（6 步 {six}% / 24 步 {twenty_four}%）：机制被改过了，"
+        "请按 docstring 把它改成与「缺口 vs 库存」同序的断言"
+    )
+    assert six > 0.5, f"折损只有 {six:.2f}%，量级变了——请同步本守卫"
+
+    # ② 同一条边，expectation 会累积 ⇒ 两个模型的「差异」不止掷骰与更新顺序
+    exp_six, exp_twenty_four = loss_after(6, "expectation"), loss_after(24, "expectation")
+    assert exp_twenty_four > exp_six, (exp_six, exp_twenty_four)
+
+    # ③ 真实短缺：6 个月 0 天、24 个月 520 天（占断供期 72%），模型全程个位数
+    assert max(0.0, 6 * 30 - 200) == 0.0
+    assert max(0.0, 24 * 30 - 200) == 520.0
+    assert twenty_four < 30.0, f"24 步已给到 {twenty_four:.1f}%——开始看见悬崖了，请同步本守卫"
+
+
 def test_channel_counterexamples() -> None:
     """每条「已实现但库内从没触发」的口径，必须有一个**承重**的反例。
 
@@ -3873,9 +3955,228 @@ def test_scenario_table_does_not_use_three_seeds() -> None:
 
     seeds = tuple(inspect.signature(bt.scenario_rows).parameters["seeds"].default)
     assert len(seeds) >= 30, f"情景卡种子数退化到 {len(seeds)}，双峰分布下均值会被单支种子拉偏"
-    assert seeds != tuple(bt.DEFAULT_SEEDS), "情景卡不能复用回测的 3 种子集"
+    # 2026-11-17：回测的默认种子集也从 3 个扩到 30 个（俄禁令卡实测单步命中率仅 ~15%，
+    # 3 个种子下同一张卡能给出 1.00 / 0.33 / 0.00 三种 overlap）。
+    # 原先这里钉的是「情景卡不能复用回测的 3 种子集」——那条断言在两边都扩到 30 之后
+    # 已经失去意义，改为钉住**两侧都不得退回小样本**，这才是当初要防的事。
+    assert len(bt.DEFAULT_SEEDS) >= 30, (
+        f"回测默认种子数退化到 {len(bt.DEFAULT_SEEDS)}：随机级联下均值会变成抽签"
+    )
     # 重复同一个种子加次数等于没加样本：30 个 7 号种子和 1 个没区别
     assert len(set(seeds)) == len(seeds), "情景卡种子必须互不重复"
+
+
+def test_module_level_params_are_audited() -> None:
+    """模块级常数必须进审计，否则「最承重的旋钮」可以永远不被扫到。
+
+    2026-11-18 发现：`derive.TRANSFER_EFFICIENCY`（0.12）决定准入类**全部五个案例**
+    的缓冲长度，却因为写在模块顶层而躲过了 `params_audit.audit()`（它只扫类属性）。
+    这类漏洞的危险不是数字错，而是**审计表看起来完整**——读者会以为"该扫的都扫了"。
+
+    这里钉两件事：① 注册表里确实有它；② 它被判成「承重」而不是「无影响」
+    （若哪天判成 inert，说明扫描没生效，正是本测试要抓的静默失效）。
+    """
+    from core import params_audit as pa
+
+    registered = pa.production_module_params()
+    assert "TRANSFER_EFFICIENCY" in registered, f"模块级常数注册表缺项：{sorted(registered)}"
+    rows = {row["name"]: row for row in pa.audit_module()}
+    assert "TRANSFER_EFFICIENCY" in rows
+    row = rows["TRANSFER_EFFICIENCY"]
+    assert row["verdict"] in ("load", "thin"), (
+        f"TRANSFER_EFFICIENCY 被判成 {row['verdict']}：扫描可能没重新编译卡片"
+    )
+    # 判据必须真的被报告引用：只定义不渲染 = 死代码
+    import inspect
+
+    source = inspect.getsource(pa.format_markdown)
+    assert "audit_module(" in source, "format_markdown 没有调用 audit_module —— 审计成了死代码"
+    assert "access_transfer_band(" in source, "format_markdown 没有调用 access_transfer_band"
+
+
+def test_verdict_text_matches_tier_structure() -> None:
+    """结论句不能写死「同属第一档」——档位变了它就成了假话。
+
+    2026-11-17 把默认种子从 3 个扩到 30 个之后，期望值传导单独占据第一档
+    并显著优于参考模型，但结论句里那句写死的「它与参考模型同属第一档、
+    彼此未达显著」还在。**这是最坏的一类漂移**：数字全对，只有判决句是假的，
+    而读者只会读判决句。
+
+    这里钉的是**一致性**，不是某个名次：结论句的措辞必须与 `test_power`
+    的档位结构相符，谁排第一都不影响这条断言成立。
+    """
+    from core import backtest as bt
+    from core import test_power
+
+    report = bt.run(seeds=bt.DEFAULT_SEEDS)
+    summary = test_power.summarise(report)
+    lead_labels = [row["label"] for row in summary["lead"]]
+    text = report.verdict()
+    assert report.by_model(), "排行榜为空，测试没有验证力"
+    leader = report.by_model()[0]
+    if len(lead_labels) == 1 and leader["传导模型"] == lead_labels[0]:
+        assert "同属第一档" not in text, (
+            f"榜首 {leader['传导模型']} 已单独占据第一档，结论句却仍说「同属第一档」：{text[:120]}"
+        )
+    if summary["lead_is_tied"]:
+        assert "并列" in text or "同属第一档" in text, (
+            f"第一档确实并列，结论句却没这么说：{text[:120]}"
+        )
+
+
+def test_branch_compare_threshold() -> None:
+    """分支对照：差额门槛必须与「无分辨力」判据同源，两分支必须同一批种子。
+
+    这两点各自会以不同方式悄悄坏掉：
+      1. 门槛被调小 → 种子噪声被写成「影响」；
+      2. 两分支用不同种子 → 差额里混进抽样噪声，谁都解释不清。
+    `test_power.FLAT_GAP` 是本库对「两个损害值是否真的不同」的唯一判据，
+    分支对照必须复用它，不能自造一个更松的数。
+    """
+    import run_branch_compare as bc
+    from core import test_power
+
+    assert bc.FLAT_GAP == test_power.FLAT_GAP, (
+        f"分支对照门槛 {bc.FLAT_GAP} 与 test_power.FLAT_GAP {test_power.FLAT_GAP} 不一致"
+    )
+
+    base = {"A": {"damage": 10.0, "gain": 1.0}, "B": {"damage": 5.0, "gain": 2.0}}
+    alt = {"A": {"damage": 2.0, "gain": 1.0}, "B": {"damage": 5.5, "gain": 1.0}}
+    rows = bc.compare(base, alt)
+    assert [row["node"] for row in rows] == ["A", "B"], "应按差额绝对值排序"
+    assert abs(rows[0]["delta_damage"] + 8.0) < 1e-9
+    assert abs(rows[1]["delta_damage"] - 0.5) < 1e-9
+
+    # 图级参数（price_shock / regulatory_cost）必须能被扰动：
+    # 只改节点字段时，「封锁解除」这类分支改不动，因为损害全部来自卡片级参数
+    graph = {"nodes": [{"id": "X", "power": 1}], "edges": [], "price_shock": {"multiple": 1.3}}
+    bc._apply(graph, [("price_shock", "multiple", 1.0)], [])
+    assert graph["price_shock"]["multiple"] == 1.0
+    with_drop = {"nodes": [], "edges": [{"source": "A", "target": "B"}]}
+    bc._apply(with_drop, [], [("A", "B")])
+    assert with_drop["edges"] == []
+
+
+def test_ingest_optional_pipeline() -> None:
+    """情报入库（可选功能）：三条纪律各钉一个断言，缺一条这个功能就该删掉。
+
+    1. **筛选只用硬指标**：若改成语义打分，就没有可审计的口径解释"这张卡为什么被选中"；
+    2. **幂等**：失效的话每天重跑都会新建一批同义草稿，卡片库变垃圾场；
+    3. **绝不自动签核**：draft 一旦带 ground_truth 就会混进基准集，回测当场失去意义。
+
+    全程离线（fixture），不碰网络——CI 里跑的就是这一段。
+    """
+    import tempfile
+    from pathlib import Path as _Path
+
+    from core import cards as card_store
+    from core import gdelt, ingest, profiles
+
+    rows, windows = ingest.read_fixture(_Path("tests/fixtures/gdelt_sample.tsv"))
+    watch = ["SAU", "JPN", "IND", "DEU", "USA", "CHN", "KOR", "NOR"]
+    events = gdelt.parse_events(rows, watch)
+    assert len(events) == 12, f"fixture 解析出 {len(events)} 条事件"
+
+    candidates = ingest.group_events(events)
+    selected, thin = ingest.pick(candidates, top=3)
+    assert len(selected) == 3
+    mentions = [item.mentions for item in selected]
+    assert mentions == sorted(mentions, reverse=True), f"候选没有按报道量排序：{mentions}"
+    assert all(item.mentions >= ingest.MIN_MENTIONS and item.events >= ingest.MIN_EVENTS
+               for item in selected)
+    assert thin, "样例里应当有未达门槛的国家对，否则这是筛选失效而不是数据干净"
+    assert all(item.mentions < ingest.MIN_MENTIONS or item.events < ingest.MIN_EVENTS
+               for item in thin)
+
+    provenance = {
+        "source": "fixture",
+        "fetched_at": "2026-11-14",
+        "stamp": "20261114",
+        "windows": windows,
+        "events_scanned": len(events),
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        first = ingest.ingest(events, profiles.get("macro"), provenance, top=3, out_dir=tmp)
+        assert len(first.written) == 3, first.failed
+        paths = sorted(_Path(tmp).glob("*.yaml"))
+        assert len(paths) == 3
+        import yaml as _yaml
+
+        for path in paths:
+            text = path.read_text(encoding="utf-8")
+            payload = _yaml.safe_load(text)
+            assert payload["status"] == "draft", path.name
+            # 断言的是**结构**而不是子串：notes 里写着「无 ground_truth」，
+            # 按字符串找会自己撞自己（第一版就是这么挂的）。
+            assert "ground_truth" not in payload, f"{path.name}：draft 不得带真值"
+            assert "provenance" in str(payload.get("notes") or ""), f"{path.name}：provenance 没落盘"
+            assert path.stem == path.stem.lower(), f"{path.name}：key 必须全小写"
+
+        known, _ = card_store.load_cards(tmp)
+        second = ingest.ingest(
+            events, profiles.get("macro"), provenance, top=3, out_dir=tmp, known_cards=known
+        )
+        assert not second.written, "重跑不应新建任何草稿"
+        assert any("幂等跳过" in item["reason"] for item in second.skipped), second.skipped
+
+    # 没有 --fixture / --windows 时 CLI 必须什么都不做（可选功能，不许"顺手联网"）
+    source = (_Path("run_ingest.py")).read_text(encoding="utf-8")
+    assert "if not args.fixture and args.windows <= 0:" in source
+    assert "raise SystemExit(2)" in source
+
+
+def test_holdout_split_and_coverage() -> None:
+    """时间切分与覆盖门槛：钉住「切分只切片、不评分」与「样本不足不许当结论」。
+
+    为什么必须钉这两件事：
+
+    1. **切分一旦参与评分，报出来的数就不是同一个东西了**。切分是事后诊断，
+       它只能解释「晚近案例上是否同样成立」；若为了好看改成「只跑留出集」，
+       报告里的 0.77 就变成了另一个口径的数，而读者无从分辨。
+
+    2. **覆盖门槛是判据，不是装饰**。把 ``MIN_CASES_PER_TYPE`` 调成 1，
+       等于允许「一个案例支撑一整类结论」——那正是这个项目一直在防的事
+       （同 ``analogue.MIN_SPAN``：样本撑不起的维度不该当判据）。
+    """
+    import inspect
+
+    from core import backtest as bt
+
+    cases = bt.load_cases()
+    report = bt.run(cases, seeds=(7,))
+    calibration, holdout = report.split()
+    cal_keys = {case.key for case in calibration}
+    hold_keys = {case.key for case in holdout}
+    assert cal_keys | hold_keys == {case.key for case in cases}, "切分丢了案例"
+    assert not (cal_keys & hold_keys), "切分不能重叠"
+    assert all(case.year is not None for case in cases), "基准案例都应能抽出年份（key 前缀或 time_window）"
+
+    # 分数与切分线无关：切分线只决定切片，不能影响任何评分字段
+    left = bt.run(cases, seeds=(7,), holdout_from=2018)
+    right = bt.run(cases, seeds=(7,), holdout_from=2021)
+    assert [(s.case_key, s.model_key, s.overlap) for s in left.scores] == [
+        (s.case_key, s.model_key, s.overlap) for s in right.scores
+    ], "改切分线改变了评分——切分必须只是切片"
+    assert left.split() != right.split(), "两条切分线给出了同一个切分，测试没有验证力"
+
+    # 未设切分线时，不出这一节，判定函数也要返回 None（而不是编一个结论）
+    off = bt.run(cases, seeds=(7,), holdout_from=None)
+    assert bt.holdout_note(off) is None, "没做切分却给出了切分判定"
+    assert "时间切分" not in bt.format_markdown(off), "没做切分却渲染了时间切分一节"
+    assert "时间切分" in bt.format_markdown(left)
+
+    # 接线：判定函数与覆盖表必须真的被 format_markdown 调用，否则只是死代码
+    source = inspect.getsource(bt.format_markdown)
+    assert "holdout_note(" in source, "format_markdown 没有调用 holdout_note —— 判定函数成了死代码"
+    assert "coverage()" in source, "format_markdown 没有调用 coverage() —— 覆盖表成了死代码"
+
+    assert bt.MIN_CASES_PER_TYPE >= 5, (
+        f"覆盖门槛被降到 {bt.MIN_CASES_PER_TYPE}：3 个案例里 2:1 的胜负，双边符号检验 p=1.0，什么也证明不了"
+    )
+    assert bt.HOLDOUT_FLAT_GAP > 0
+    for row in report.coverage():
+        assert row["门槛"] == bt.MIN_CASES_PER_TYPE
+        assert row["状态"] in ("够", "不足")
 
 
 def main() -> None:
@@ -3911,6 +4212,11 @@ def main() -> None:
         test_gdelt_pipeline,
         test_merge_attributes,
         test_backtest,
+        test_holdout_split_and_coverage,
+        test_branch_compare_threshold,
+        test_module_level_params_are_audited,
+        test_verdict_text_matches_tier_structure,
+        test_ingest_optional_pipeline,
         test_kb_and_citations,
         test_cards,
         test_card_match,
@@ -3952,6 +4258,7 @@ def main() -> None:
         test_verdict_suppresses_flat,
         test_channel_counterexamples,
         test_transit_share_denominator,
+        test_physical_channel_has_no_stock_depletion,
         test_manual_chunks_and_recall,
         test_scene_fingerprint_matches_card_fingerprint,
         test_ai_analogue_declares_shock_source,

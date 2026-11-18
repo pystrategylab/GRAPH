@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 import core.ui as ui  # noqa: E402
+from core import backtest as _backtest  # noqa: E402
 from smoke_test import SAMPLE  # noqa: E402
 
 FAKE_PROVENANCE = {"source": "GDELT 2.0 Event Export", "windows": [{"url": "fake", "rows": 1, "events": 1, "error": None}]}
@@ -133,7 +134,14 @@ for entry, search_label in ENTRIES.items():
     click(at.button, "▶ 运行全部基准案例").run()
     assert not at.exception, at.exception
     report = at.session_state["backtest_report"]
-    assert len(report.cases) == 10 and report.scores
+    # 不写死案例数：卡片库会长（10 → 12 → …），钉死数字的后果是每加一张卡就要改一次测试，
+    # 而「改测试让它过」正是这类回归最容易被顺手做坏的地方。这里钉的是**对齐关系**：
+    # 回测台跑到的案例数必须等于基准库里的案例数。
+    expected = len(_backtest.load_cases())
+    assert expected >= 10, f"基准库只剩 {expected} 个案例，回测已失去统计意义"
+    assert len(report.cases) == expected and report.scores, (
+        f"回测台跑了 {len(report.cases)} 个案例，基准库有 {expected} 个"
+    )
 
     # 12) 本地史料库面板（L1，可选）：能开关且不破坏主流程
     assert at.sidebar.checkbox, "未找到史料库开关"
