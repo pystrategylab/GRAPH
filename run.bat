@@ -1,9 +1,9 @@
 @echo off
 rem 纵横系统启动器（Windows）
+rem 两套核心系统：地缘宏观版（Graph.py，默认 8501）与 B2B 企业供应链版（Graph_Micro.py，默认 8503）
 rem 用法：
-rem   run.bat geo  [端口]      地缘版（默认 8501）
-rem   run.bat macro [端口]     宏观版（默认 8502）
-rem   run.bat micro [端口]     企业版（默认 8503）
+rem   run.bat geo   [端口]     地缘宏观版（默认 8501，国家尺度）
+rem   run.bat micro [端口]     B2B 企业版（默认 8503，企业供应链尺度）
 rem   run.bat backtest [参数]  跑回测，参数透传给 run_backtest.py
 chcp 65001 >nul
 setlocal
@@ -16,7 +16,7 @@ set "ENTRY=%~1"
 if "%ENTRY%"=="" set "ENTRY=geo"
 
 if /i "%ENTRY%"=="geo"   ( set "APP=Graph.py"       & set "PORT=%~2" & goto :serve )
-if /i "%ENTRY%"=="macro" ( set "APP=Graph_Macro.py" & set "PORT=%~2" & goto :serve )
+if /i "%ENTRY%"=="macro" ( echo [提示] 宏观版已合并至地缘宏观版 Graph.py & set "ENTRY=geo" & set "APP=Graph.py" & set "PORT=%~2" & goto :serve )
 if /i "%ENTRY%"=="micro" ( set "APP=Graph_Micro.py" & set "PORT=%~2" & goto :serve )
 if /i "%ENTRY%"=="backtest" goto :backtest
 goto :usage
@@ -25,7 +25,6 @@ goto :usage
 if not defined APP goto :usage
 if "%PORT%"=="" (
   if /i "%ENTRY%"=="geo"   set "PORT=8501"
-  if /i "%ENTRY%"=="macro" set "PORT=8502"
   if /i "%ENTRY%"=="micro" set "PORT=8503"
 )
 echo [纵横] 入口 %APP%   端口 %PORT%
@@ -42,8 +41,7 @@ goto :eof
 
 :usage
 echo 用法:
-echo   run.bat geo      [端口]     地缘版  (默认 8501)
-echo   run.bat macro    [端口]     宏观版  (默认 8502)
-echo   run.bat micro    [端口]     企业版  (默认 8503)
-echo   run.bat backtest [参数]     回测    (参数透传 run_backtest.py)
+echo   run.bat geo      [端口]     地缘宏观版 (默认 8501，Graph.py)
+echo   run.bat micro    [端口]     B2B 企业版 (默认 8503，Graph_Micro.py)
+echo   run.bat backtest [参数]     历史回测   (参数透传 run_backtest.py)
 goto :eof

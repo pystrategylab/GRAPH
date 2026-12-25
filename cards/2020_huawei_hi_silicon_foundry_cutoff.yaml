@@ -1,0 +1,203 @@
+key: 2020_huawei_hi_silicon_foundry_cutoff
+label: 2020 华为海思断供台积电代工（企业级科技脱钩危机）
+profile: micro
+profiles:
+- micro
+epicenter: US_BIS_2020
+instrument: export_control
+phenomenon: 贸易准入
+steps: 5
+step_days: 60
+time_window: 2020年5月—2021年12月
+narrative: 2020 年 5 月及 8 月美国 BIS 升级外国直接产品规则（FDPR），自 9 月 15 日起切断台积电向华为海思代工麒麟先进制程芯片。华为手机业务因缺芯出货量断崖式下滑并被迫分拆荣耀，其专属分销与射频配套厂二跳承压；台积电短期失去约 14% 第二大客户但迅速被苹果/AMD 填满产能；苹果（高端市场）与小米（海内外安卓市场）成为最大份额承接赢家。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（企业历史同构补强 2026-12-20）
+updated_at: '2026-12-20'
+sources:
+- U.S. BIS Foreign Direct Product Rule Amendments (May & Aug 2020)
+- 华为 / 台积电 / 苹果 / 小米 / 荣耀公开年报与 IDC 2020—2021 全球智能手机出货量统计
+notes: 企业级科技实体清单与先进供应链强脱钩的历史锚点，直接对照 2026 AI 芯片断链与医药 CXO 脱钩企业压测。
+
+actors:
+- id: US_BIS_2020
+  label: 美国 BIS FDPR 升级断供令 (2020-09-15 生效)
+  role: 震中
+  power: 100
+  control: 68
+  asset_multiplier: 1.2
+  cash_usd_bn: 100.0
+  daily_opex_usd_bn: 0.500
+  stock_days: 120
+  self_sufficiency: 0.80
+  fixed_cost_share: 0.15
+  volatility: 0.25
+  export_markets: 14
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: HUAWEI_CONS
+  label: 华为消费者手机业务 (麒麟芯片断供 · 手机份额骤降)
+  role: 受害方
+  power: 72
+  control: 44
+  asset_multiplier: 2.3
+  cash_usd_bn: 45.0
+  daily_opex_usd_bn: 0.280
+  stock_days: 45
+  self_sufficiency: 0.22
+  fixed_cost_share: 0.46
+  volatility: 0.58
+  export_markets: 4
+  export_to_shock_share: 0.72
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: high
+- id: HW_RF_CHAIN
+  label: 华为专属手机射频与分销配套商 (二跳砍单重创)
+  role: 受害方
+  power: 26
+  control: 14
+  asset_multiplier: 2.7
+  cash_usd_bn: 0.18
+  daily_opex_usd_bn: 0.0030
+  stock_days: 38
+  self_sufficiency: 0.25
+  fixed_cost_share: 0.48
+  volatility: 0.56
+  export_markets: 4
+  export_to_shock_share: 0.68
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: medium
+- id: HONOR_SPIN
+  label: 荣耀终端 (被迫分拆过渡期供应重建承压)
+  role: 受害方
+  power: 40
+  control: 22
+  asset_multiplier: 2.4
+  cash_usd_bn: 1.50
+  daily_opex_usd_bn: 0.024
+  stock_days: 40
+  self_sufficiency: 0.30
+  fixed_cost_share: 0.40
+  volatility: 0.52
+  export_markets: 5
+  export_to_shock_share: 0.55
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: high
+- id: TSMC_2020
+  label: 台积电 (失去约 14% 第二大客户 · 迅速由苹果/AMD 补满)
+  role: 第三方
+  power: 90
+  control: 78
+  asset_multiplier: 1.5
+  cash_usd_bn: 28.0
+  daily_opex_usd_bn: 0.085
+  stock_days: 80
+  self_sufficiency: 0.65
+  fixed_cost_share: 0.38
+  volatility: 0.30
+  export_markets: 12
+  export_to_shock_share: 0.14
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: high
+- id: AAPL_2020
+  label: 苹果 (承接全球与中国 600 美元以上高端手机份额)
+  role: 受益方
+  power: 100
+  control: 68
+  asset_multiplier: 2.1
+  cash_usd_bn: 90.0
+  daily_opex_usd_bn: 0.650
+  stock_days: 65
+  self_sufficiency: 0.62
+  fixed_cost_share: 0.24
+  volatility: 0.28
+  export_markets: 14
+  export_to_shock_share: 0.12
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: high
+- id: XIAOMI_2020
+  label: 小米集团 (承接欧洲与中高端安卓出清份额大涨)
+  role: 受益方
+  power: 74
+  control: 44
+  asset_multiplier: 1.9
+  cash_usd_bn: 12.0
+  daily_opex_usd_bn: 0.090
+  stock_days: 55
+  self_sufficiency: 0.50
+  fixed_cost_share: 0.26
+  volatility: 0.38
+  export_markets: 12
+  export_to_shock_share: 0.18
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: high
+
+relations:
+- source: US_BIS_2020
+  target: HUAWEI_CONS
+  type: regulation
+  weight: 9
+  buffer: market_access
+  evidence: [S1, S2]
+  note: FDPR 彻底阻断海思麒麟 5nm/7nm 先进制程代工，华为消费者业务 2021 年营收腰斩
+- source: HUAWEI_CONS
+  target: HW_RF_CHAIN
+  type: supply_chain
+  weight: 8
+  buffer: market_access
+  evidence: [S2]
+  note: 手机出货量从 2.4 亿部骤降至不足 4000 万部，专属国产射频与渠道商二跳重创
+- source: US_BIS_2020
+  target: HONOR_SPIN
+  type: regulation
+  weight: 6
+  buffer: market_access
+  evidence: [S2]
+  note: 荣耀被迫剥离以解除实体清单限制，2020Q4—2021Q2 经历数月供应链重启低谷
+- source: US_BIS_2020
+  target: TSMC_2020
+  type: regulation
+  weight: 3
+  buffer: market_access
+  evidence: [S2]
+  note: 台积电虽停供海思（占 2019 营收约 14%），但全球算力与苹果订单迅速补缺，全年营收反增 25%
+- source: HUAWEI_CONS
+  target: AAPL_2020
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S2]
+  note: 苹果 iPhone 12/13 吃下华为退出后的全球与中国高端机主力份额
+- source: HUAWEI_CONS
+  target: XIAOMI_2020
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S2]
+  note: 小米 2021Q2 全球智能手机出货跃居第二，欧洲份额大涨
+
+ground_truth:
+  ranked:
+  - HUAWEI_CONS
+  - HW_RF_CHAIN
+  - HONOR_SPIN
+  - TSMC_2020
+  beneficiaries:
+  - AAPL_2020
+  - XIAOMI_2020
+  basis: 华为消费者业务 2021 年营收暴跌 49.6%；专属射频及分销配套商订单腰斩；荣耀在 2020 底分拆后短期份额跌至 3% 低谷后于 2021H2 反弹；台积电 2020—2021 营收连续高速增长；苹果与小米分别收割高端与欧洲/安卓份额。
+  evidence: [S1, S2]
+  magnitude_gap: 实体清单代工断供属企业级准入与技术脱钩，仅检验受害梯队与竞争对手转单方向，不声明单家公司财报营收跌幅锚点。
+
+calibration:
+  sourced: [cash_usd_bn, daily_opex_usd_bn, asset_multiplier, export_to_shock_share]
+  judgment: [control, export_markets, fixed_cost_share, power, volatility]
+  note: 营收及出货份额变化来自华为/台积电/苹果/小米 FY2020—FY2021 公开年报与 IDC 统计。

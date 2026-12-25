@@ -1,0 +1,225 @@
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+key: 2012_us_drought
+label: 2012 美国中西部干旱（玉米大豆减产）
+profile: macro
+phenomenon: 粮食价格
+epicenter: USA
+instrument: price_shock
+steps: 6
+step_days: 60
+time_window: 2012年5月—2013年4月
+narrative: 美国中西部遭遇半个世纪以来最严重干旱，玉米产量较趋势下降约一成以上，玉米、大豆价格在 2012 年夏秋季明显上涨，饲料与食品成本向进口国传导。与
+  2007—08 的差别在于：这次是供给端天灾，没有出口禁令叠加。
+sources:
+- USDA WASDE 2012 年度各期
+- FAO Food Price Index 2012
+- NOAA：2012 年美国干旱监测年度报告
+- 世界粗粮指示价（US No.2 黄玉米 FOB 墨西哥湾）2012/13 年度预测：+16% 至约 325 美元/吨
+- USDA ERS：2012/13 营销年度玉米农场均价 6.89 美元/蒲式耳（历史最高）
+- FAOSTAT：各国谷物进口额（2012 埃及 58.45 亿、日本约 87.3 亿美元；1972-73 印度 1.053 亿美元）
+- World Bank：各国 GDP 现价美元（2012 埃及 2791 亿、日本 6.20 万亿；1972 印度约 715 亿）
+actors:
+- id: USA
+  label: 美国
+  role: 震中
+  power: 90
+  control: 16
+  gdp_usd_tn: 16.2
+  producer_impairment: 0.12
+  evidence:
+  - S1
+  confidence: low
+- id: MEX
+  label: 墨西哥
+  role: 受害方
+  power: 45
+  commodity_import_share: 0.018
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: EGY
+  label: 埃及
+  role: 受害方
+  power: 42
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+  commodity_import_usd_bn: 5.845135
+  gdp_usd_tn: 0.279117
+- id: JPN
+  label: 日本
+  role: 受害方
+  power: 65
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+  commodity_import_usd_bn: 8.728
+  gdp_usd_tn: 6.20321
+- id: CHN
+  label: 中国
+  role: 受害方
+  power: 85
+  buffer_days: 180
+  evidence:
+  - S1
+  confidence: low
+  commodity_import_usd_bn: 4.787
+  gdp_usd_tn: 8.532
+- id: KOR
+  label: 韩国
+  role: 受害方
+  power: 55
+  commodity_import_share: 0.011
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: BRA
+  label: 巴西
+  role: 受益方
+  power: 52
+  commodity_export_share: 0.015
+  evidence:
+  - S1
+  confidence: low
+- id: ARG
+  label: 阿根廷
+  role: 受益方
+  power: 32
+  commodity_export_share: 0.03
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: USA
+  target: MEX
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: 玉米主供应方减产
+- source: USA
+  target: EGY
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: JPN
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: CHN
+  type: sanction
+  weight: 5
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: KOR
+  type: sanction
+  weight: 5
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: BRA
+  target: CHN
+  type: substitute
+  weight: 4
+  evidence:
+  - S1
+  note: ''
+  semantics: relief
+- source: ARG
+  target: EGY
+  type: substitute
+  weight: 3
+  evidence:
+  - S1
+  note: ''
+  semantics: relief
+price_shock:
+  multiple: 1.16
+  caliber: annual_avg
+  share_caliber: grain_import_bill
+  basis: '**已核**（2026-12-04 联网查证）：世界粗粮指示价（美国 2 号黄玉米 FOB 墨西哥湾） 2012/13 年度预计上涨 16% 至约
+    325 美元/吨。本卡取 1.16。 原先填的 1.45 是「年内峰值涨幅」，与 annual_avg 口径不符——按年均口径只有一成多。 另一条独立锚点：USDA
+    农场年度均价 2011/12 约 6.22 → 2012/13 创 6.89 美元/蒲式耳峰值， 折 1.11 倍，量级一致。'
+ground_truth:
+  ranked:
+  - EGY
+  - MEX
+  - KOR
+  - JPN
+  - CHN
+  beneficiaries:
+  - BRA
+  - ARG
+  basis: 埃及与墨西哥的玉米进口账单占比最高、且饲料链传导快；中日韩库存与购买力较强；中国当年库存高企，实际受损有限。
+  evidence:
+  - S1
+  - S2
+  magnitude_gap: 只判方向：涨幅为年均口径，与各国实际进口单价不可直比。
+calibration:
+  sourced: []
+  judgment:
+  - commodity_import_share
+  - commodity_export_share
+  - buffer_days
+  - control
+  - producer_impairment
+  - power
+  - gdp_usd_tn
+  card_level_sourced:
+  - price_shock.multiple
+  - price_shock.caliber
+  note: 已核（卡片级，2026-12-04）：price_shock.multiple=1.16、caliber=annual_avg， 依据世界粗粮指示价（US
+    No.2 黄玉米 FOB 墨西哥湾）2012/13 年度 +16% 至约 325 美元/吨； 旁证 USDA 农场年度均价 6.22 → 6.89 美元/蒲式耳（1.11
+    倍）。 仍为判断值：全部节点字段，含 producer_impairment（美国减产幅度未逐州核对）。；【commodity_import_share 抽验
+    2026-12-05】用 FAOSTAT/RBI 的谷物进口额 ÷ World Bank GDP 抽验三个节点，**结果全部偏高**：2012 埃及 58.45
+    亿 ÷ 2791 亿 = 2.09%（卡片填 3.2%）；2012 日本 约 87.3 亿 ÷ 6.20 万亿 = 0.14%（卡片填 0.8%）；1972
+    印度 1.053 亿 ÷ 约 715 亿 = 0.15%（卡片填 1.2%）。倍数 1.5—8 倍且方向一致，不是笔误，是**口径错**：当初填的是「谷物账单占贸易额」的量级，而字段要的是「占
+    GDP」。price 通道的国别次序完全由该字段决定，所以价格型卡对进口国的损害被整体高估。**本卡不因抽验而升为 sourced**：查出来的数与现值不符，需要的是重标定而非填数；重标定会改变排序，必须先定「改字段」还是「改
+    ground_truth 口径」，不能顺手改。；【commodity_import_share 改正 2026-12-05】EGY：0.032 → 0.021（FAOSTAT：2012
+    埃及谷物进口 58.45 亿美元 ÷ GDP 2791 亿 = 2.09%）；JPN：0.008 → 0.0014（FAOSTAT：2012 日本谷物进口约
+    87.3 亿美元 ÷ GDP 6.20 万亿 = 0.14%）。其余节点维持原值并标注为无出处（见 validate 警告）。；【2026-12-05 改由发票派生】EGY：账单
+    5.845135 十亿 ÷ GDP 0.279117 万亿（FAOSTAT：2012 谷物进口 58.45 亿美元；World Bank GDP 2791
+    亿美元）；JPN：账单 8.728 十亿 ÷ GDP 6.20321 万亿（FAOSTAT：2012 日本谷物进口约 87.3 亿美元；World Bank
+    GDP 6.20 万亿美元）。该节点不再手填 commodity_import_share，比值由 derive.commodity_share 现算并留档。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：commodity_import_share、price_shock.multiple（可查价格序列，见
+    price_shock.basis）。 其余字段扰动后不改变受损前三，留 judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。
+    引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal:
+  - commodity_import_share
+  - price_shock.multiple
+  node_sourced:
+    EGY:
+    - commodity_import_share
+    JPN:
+    - commodity_import_share
+  reasoned:
+    commodity_import_share: commodity_import_share 逐节点核验（2026-12-05）：EGY 5.845 ÷ 279.117
+      = 2.09%、JPN 8.728 ÷ 6203.21 = 0.14%、CHN 4.787 ÷ 8532 = 0.056%，三个节点已由发票派生（见 derivations）。**MEX
+      与 KOR 未取得「谷物合计」账单**：墨西哥公开数据只有小麦约 18 亿美元，单项小麦不等于谷物合计（墨西哥玉米进口量更大），口径不同不能用；韩国未取得年度谷物进口金额。因此这两个节点保留手填比值，**价格排序把它们排除在外**（见
+      cards.price_scope，mode=partial）。可反驳点：取得 FAOSTAT 谷物进口总额后应据实填入 commodity_import_usd_bn
+      并重算。
+  reasoned_basis:
+    commodity_import_share: proxy-interval
+notes: '【draft 骨架，2026-12-04 生成】结构与字段合法，数值全部为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 确认 price_shock.multiple 的 caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。'

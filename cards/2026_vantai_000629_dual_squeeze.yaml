@@ -1,0 +1,277 @@
+key: 2026_vantai_000629_dual_squeeze
+label: 2026—2027 钒钛股份（000629）产业链压测：欧盟钛白粉二次反倾销、国内内卷出清与全钒液流储能对冲
+profile: micro
+profiles:
+- micro
+epicenter: EU_BR_AD
+instrument: tariff
+instruments:
+- tariff
+- outage
+as_of: '2026-12-20'
+assumption_status: scenario
+steps: 6
+step_days: 60
+time_window: 情景假设：2026 年 10 月欧盟重启中国钛白粉“反吸收”二次调查叠加巴西高额反倾销税，遇上国内 6.5 万元/吨低位钒价与地产螺纹钢磨底期的 12 个月行业洗牌窗口
+narrative: |
+  专为分析 A 股钒钛龙头「钒钛股份（000629.SZ）」构建的非星型多跳产业链压力测试卡：
+  2025 年 1 月欧盟对中国钛白粉征 0.25–0.74 欧元/公斤从量税，2026 年 10 月又启动“反吸收”二次调查，叠加巴西 1420.83 美元/吨初裁；
+  出口受阻产能回流国内引发价格战，而钒端受地产螺纹钢拖累片钒价格磨底 6.45—6.5 万元/吨（钒钛股份 FY2025 营收 88.90 亿、归母微亏 0.93 亿但经营现金流 +4.35 亿、资产负债率仅 13.1%）。
+  图谱对照「极低杠杆 1.15× + 钒储能 2 万吨长协对冲」的钒钛股份、「全球产能第一但 60.5% 负债率 + 高海外敞口」的龙佰集团、「硫磷铁钛循环」的钛能化学（原中核钛白）、高杠杆中小硫酸法/石煤提钒厂、控股股东攀钢集团（关联矿源），以及低钒价受益的大连融科储能与受关税保护的欧美钛白粉巨头科慕/特诺，
+  定量回答：这轮行业洗牌里谁最先倒在现金流与杠杆上？钒钛股份的真护盾和 0.0pp 惰性陷阱分别是什么？
+status: draft
+version: 1
+reviewer: 个股与产业链实战情景推演（非史料案例，不构成投资建议）
+updated_at: '2026-12-20'
+sources:
+- 钒钛股份（000629.SZ）2025 年年度报告（营收 88.90 亿、归母 -0.93 亿、资产负债率 13.10%、钒 43.17% / 钛白粉 35.73%）
+- 钒钛股份 2026 年初与大连融科续签 2 万吨（折合五氧化二钒）钒储能原料年度框架协议公告
+- 龙佰集团（002601.SZ）/ 钛能化学（原中核钛白 002145.SZ）FY2025 公开财务与产能披露
+- 欧盟委员会 2025-01 钛白粉从量反倾销终裁与 2026-10 反吸收二次调查、巴西反倾销初裁及 2025-12 印度海关停征令
+notes: >
+  个股与产业链研究情景卡（status: draft，无 ground_truth，不构成投资建议）。
+  核心对照特征：
+  (1) 钒钛股份资产负债率仅 13.1%（权益乘数 1.15×），远低于龙佰集团（~60.5% / 2.55×）与中小硫酸法厂（3.4×），
+      在企业版杠杆放大机制下构成天然资产负债表盾牌；
+  (2) 钒钛股份“无自有矿权、高度依赖控股股东攀钢集团关联采购”，通过 VANTAI_000629→PANGANG_GRP 有向 demand_loss 边体现关联定价博弈；
+  (3) 印度 2025-12 取消反倾销税提供出口泄压，低位片钒（6.5 万/吨）反而利好大连融科全钒液流电池放量。
+
+actors:
+- id: EU_BR_AD
+  label: 欧美/巴西钛白粉反倾销与反吸收升级 (2026-10 震中)
+  role: 震中
+  power: 100
+  control: 52
+  gdp_usd_tn: 0.450
+  asset_multiplier: 1.2
+  cash_usd_bn: 100.0
+  daily_opex_usd_bn: 0.500
+  stock_days: 120
+  transit_import_share: 0.20
+  self_sufficiency: 0.78
+  fixed_cost_share: 0.15
+  volatility: 0.25
+  export_markets: 12
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S4]
+  confidence: high
+- id: VANTAI_000629
+  label: 钒钛股份 (000629 · 13.1% 极低负债率 + 钒储能双主业)
+  role: 受害方
+  power: 56
+  control: 46
+  gdp_usd_tn: 0.00124
+  asset_multiplier: 1.15
+  cash_usd_bn: 0.160
+  daily_opex_usd_bn: 0.0033
+  stock_days: 55
+  transit_import_share: 0.48
+  self_sufficiency: 0.52
+  fixed_cost_share: 0.42
+  volatility: 0.46
+  export_markets: 7
+  export_to_shock_share: 0.22
+  strategic_intent_group: 2
+  evidence: [S1, S2, S4]
+  confidence: high
+- id: LOMON_002601
+  label: 龙佰集团 (002601 · 全球钛白粉第一 · 60.5% 负债率)
+  role: 受害方
+  power: 78
+  control: 62
+  gdp_usd_tn: 0.00380
+  asset_multiplier: 2.55
+  cash_usd_bn: 1.100
+  daily_opex_usd_bn: 0.0095
+  stock_days: 65
+  transit_import_share: 0.35
+  self_sufficiency: 0.72
+  fixed_cost_share: 0.46
+  volatility: 0.48
+  export_markets: 9
+  export_to_shock_share: 0.38
+  strategic_intent_group: 2
+  evidence: [S3, S4]
+  confidence: high
+- id: TINENG_002145
+  label: 钛能化学 / 原中核钛白 (002145 · 55 万吨产能)
+  role: 受害方
+  power: 46
+  control: 30
+  gdp_usd_tn: 0.00110
+  asset_multiplier: 2.05
+  cash_usd_bn: 0.480
+  daily_opex_usd_bn: 0.0046
+  stock_days: 58
+  transit_import_share: 0.55
+  self_sufficiency: 0.42
+  fixed_cost_share: 0.44
+  volatility: 0.50
+  export_markets: 6
+  export_to_shock_share: 0.34
+  strategic_intent_group: 2
+  evidence: [S3, S4]
+  confidence: medium
+- id: SME_TIO2_SHIMEI
+  label: 中小硫酸法钛白粉与高成本石煤提钒厂 (高杠杆出清样本)
+  role: 受害方
+  power: 24
+  control: 14
+  gdp_usd_tn: 0.00040
+  asset_multiplier: 3.10
+  cash_usd_bn: 0.028
+  daily_opex_usd_bn: 0.00075
+  stock_days: 38
+  transit_import_share: 0.78
+  self_sufficiency: 0.18
+  fixed_cost_share: 0.48
+  volatility: 0.58
+  export_markets: 3
+  export_to_shock_share: 0.56
+  strategic_intent_group: 2
+  evidence: [S3, S4]
+  confidence: medium
+- id: PANGANG_GRP
+  label: 攀钢集团 (控股股东 · 攀枝花钒钛磁铁矿源头)
+  role: 摇摆枢纽
+  power: 82
+  control: 66
+  gdp_usd_tn: 0.0150
+  asset_multiplier: 1.90
+  cash_usd_bn: 2.200
+  daily_opex_usd_bn: 0.0320
+  stock_days: 90
+  transit_import_share: 0.15
+  self_sufficiency: 0.88
+  fixed_cost_share: 0.40
+  volatility: 0.32
+  export_markets: 8
+  export_to_shock_share: 0.12
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: medium
+- id: RONGKE_VRFB
+  label: 大连融科与全钒液流储能生态 (2 万吨长协低钒价受益)
+  role: 受益方
+  power: 38
+  control: 34
+  gdp_usd_tn: 0.00080
+  asset_multiplier: 1.85
+  cash_usd_bn: 0.260
+  daily_opex_usd_bn: 0.0022
+  stock_days: 60
+  transit_import_share: 0.45
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.36
+  volatility: 0.44
+  export_markets: 8
+  export_to_shock_share: 0.15
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: medium
+- id: CHEMOURS_TRONOX
+  label: 欧美钛白粉巨头 (科慕 / 特诺 · 反倾销保护受益方)
+  role: 受益方
+  power: 68
+  control: 50
+  gdp_usd_tn: 0.00880
+  asset_multiplier: 2.60
+  cash_usd_bn: 1.400
+  daily_opex_usd_bn: 0.0185
+  stock_days: 72
+  transit_import_share: 0.25
+  self_sufficiency: 0.68
+  fixed_cost_share: 0.42
+  volatility: 0.38
+  export_markets: 11
+  export_to_shock_share: 0.18
+  strategic_intent_group: 1
+  evidence: [S4]
+  confidence: medium
+
+relations:
+- source: EU_BR_AD
+  target: LOMON_002601
+  type: regulation
+  weight: 8
+  buffer: market_access
+  evidence: [S3, S4]
+  note: 龙佰海外出口体量最大，直接承受欧盟 0.25–0.74 欧元/公斤从量税、反吸收复审及巴西初裁冲击
+- source: EU_BR_AD
+  target: TINENG_002145
+  type: regulation
+  weight: 7
+  buffer: market_access
+  evidence: [S3, S4]
+  note: 钛能化学欧美南美外贸渠道受反倾销挤压，被迫加大转向印度/东南亚与国内长协
+- source: EU_BR_AD
+  target: VANTAI_000629
+  type: regulation
+  weight: 5
+  buffer: market_access
+  evidence: [S1, S4]
+  note: 钒钛股份仅 35.7% 营收为钛白粉且 13.1% 极低负债率，外贸壁垒直接冲击显著小于纯钛白粉同行
+- source: EU_BR_AD
+  target: SME_TIO2_SHIMEI
+  type: regulation
+  weight: 7
+  buffer: market_access
+  evidence: [S4]
+  note: 中小硫酸法厂缺乏海外认证与大客户渠道，高额反倾销税下直接丧失欧洲与南美订单
+- source: LOMON_002601
+  target: SME_TIO2_SHIMEI
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S3]
+  note: 龙头出口受阻产能回流国内拼价格，二跳击穿高杠杆中小硫酸法厂与高成本石煤提钒厂 37 天现金跑道
+- source: LOMON_002601
+  target: VANTAI_000629
+  type: capital_flow
+  weight: 4
+  buffer: cash_runway
+  evidence: [S1, S3]
+  note: 国内钛白粉内卷压低行业毛利，但钒钛股份 1.15× 极低权益乘数与正经营现金流形成厚缓冲
+- source: PANGANG_GRP
+  target: VANTAI_000629
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S1, S2]
+  note: 钒钛股份核心粗钒渣与钛精矿依赖控股股东攀钢集团独家关联供应（无自有矿权，强绑定）
+- source: LOMON_002601
+  target: CHEMOURS_TRONOX
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S4]
+  note: 欧盟与巴西高额反倾销壁垒将部分高端氯化法涂料订单重新推向科慕/特诺等欧美巨头
+- source: VANTAI_000629
+  target: RONGKE_VRFB
+  type: substitute
+  semantics: relief
+  weight: 5
+  evidence: [S2]
+  note: 片钒磨底 6.5 万/吨叠加 2 万吨年度长协大幅改善全钒液流电池初装经济性，刺激长时储能放量并托底非钢需求
+- source: VANTAI_000629
+  target: PANGANG_GRP
+  type: demand_loss
+  weight: 6
+  revenue_share: 0.32
+  evidence: [S1]
+  note: 下游钒钛产品跌价微亏时，加工端承压通过关联定价机制反向传导至母公司攀钢集团资源收益
+- source: LOMON_002601
+  target: EU_BR_AD
+  type: demand_loss
+  weight: 4
+  revenue_share: 0.15
+  evidence: [S4]
+  note: 欧盟本土涂料、造纸与塑料下游因限制廉价中国钛白粉承受原料涨价反噬
+
+export_loss:
+- source: LOMON_002601
+  target: EU_BR_AD
+  share: 0.14
+  export_revenue_usd_bn: 18.0
+  note: 欧盟涂料及建筑化工产业链承受的原料溢价与供给收紧反向摩擦（卫星账）

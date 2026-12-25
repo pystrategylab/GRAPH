@@ -60,7 +60,6 @@ def select(elements, label, value):
 
 ENTRIES = {
     "Graph.py": "🔍 检索全网并生成图谱",
-    "Graph_Macro.py": "🔍 穿越并生成战略图谱",
     "Graph_Micro.py": "🔍 链接财报库并提取图谱",
 }
 
@@ -160,10 +159,10 @@ for entry, search_label in ENTRIES.items():
         assert at.session_state["mutated_data"]["nodes"]
 
     # 13b) 卡片优先：查询命中已签核卡片时不再调用模型
-    if entry == "Graph_Macro.py":
+    if entry == "Graph.py":
         at.sidebar.text_area[0].set_value("1973 石油危机").run()
         before = CALLS["llm"]
-        click(at.sidebar.button, "🔍 穿越并生成战略图谱").run()
+        click(at.sidebar.button, "🔍 检索全网并生成图谱").run()
         assert not at.exception, at.exception
         assert CALLS["llm"] == before, "命中卡片时不应调用模型"
         assert at.session_state["original_data"]["provenance"]["source"] == "事件卡片"

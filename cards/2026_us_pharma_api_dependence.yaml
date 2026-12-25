@@ -1,0 +1,102 @@
+key: 2026_us_pharma_api_dependence
+label: 美国医药原料药（API）进口依赖情景（2026）
+profile: macro
+phenomenon: 供应链断点
+epicenter: CHN
+instrument: export_control
+as_of: 2026-12-17
+assumption_status: scenario
+steps: 4
+step_days: 30
+time_window: 情景假设：API/中间体出口许可收紧 6 个月
+narrative: |
+  情景假设，不是史料：美国原料药（API）与关键中间体进口高度依赖中国、印度与欧洲。
+  假设中国对部分 API/中间体实施出口许可收紧、持续约 6 个月；美国成品药/仿制药企业
+  消耗库存并寻找印度等替代来源，医疗系统承压。参数都是量级判断，没有 ground_truth，
+  不参与回测；只用于暴露评估与“美国进口受害”的角色锚点。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例；参数为量级判断）
+updated_at: '2026-12-17'
+sources:
+- FDA Drug Shortages Database（原料药/成品药短缺记录，2024—2026）
+- ASPE / HHS：U.S. Pharmaceutical Supply Chain and API Dependence（2022—2024）
+- UN Comtrade / USITC：HS 2933/2941 等医药中间体与原料药贸易数据
+notes: |
+  情景卡，不是史料：无 ground_truth，不参与回测；role 仅用于情景角色判断。
+  关键参数都是判断值：control=25（假设中国可切断的美国 API 供给份额）、
+  USA stock_days=45（原料药/中间体库存）、USA self_sufficiency=0.2；
+  印度替代边权重 4 为情景判断，不代表官方数据。引用时只能读“谁更暴露”的结构，
+  不能读绝对损失，也不能把中国写成已经实施该管制。
+actors:
+- id: CHN
+  label: 中国（API 出口方）
+  role: 震中
+  power: 70
+  control: 25
+  gdp_usd_tn: 18.0
+  asset_multiplier: 1.8
+  stock_days: 0
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: low
+- id: USA
+  label: 美国（API/成品药进口方）
+  role: 受害方
+  power: 100
+  gdp_usd_tn: 27.4
+  asset_multiplier: 1.6
+  stock_days: 45
+  buffer_days: 45
+  self_sufficiency: 0.2
+  volatility: 0.35
+  strategic_intent_group: 3
+  evidence:
+  - S2
+  confidence: low
+- id: IND
+  label: 印度（API 替代供应方）
+  role: 受益方
+  power: 50
+  gdp_usd_tn: 3.6
+  asset_multiplier: 1.8
+  stock_days: 0
+  export_markets: 5
+  export_to_shock_share: 0.1
+  volatility: 0.4
+  strategic_intent_group: 2
+  evidence:
+  - S3
+  confidence: low
+relations:
+- source: CHN
+  target: USA
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: 情景假设：中国对部分 API/中间体出口许可收紧
+- source: IND
+  target: USA
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S3
+  note: 情景判断：印度部分替代美国 API 供给
+calibration:
+  sourced: []
+  judgment:
+  - control
+  - stock_days
+  - self_sufficiency
+  - export_markets
+  - export_to_shock_share
+  - gdp_usd_tn
+  card_level_sourced: []
+  note: 情景卡，非史料；无 ground_truth；参数均为量级判断，来源只支持方向。
+  signoff: experimental
+  pivotal: []

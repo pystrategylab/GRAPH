@@ -1,0 +1,52 @@
+# Data & Knowledge Base License — CC BY-NC-SA 4.0
+
+Copyright (c) 2026 Python History Strategy Lab (PHSL / pystrategylab)
+
+## Scope (Data & Research Assets)
+
+While the software source code of **GRAPH 纵横** (`core/`, `Graph.py`, `Graph_Micro.py`,
+`run_*.py`, `tests/`, `scripts/`) is licensed under the **Apache License, Version 2.0**
+(see `LICENSE`), the structured historical crisis dataset, scenario cards, curated lessons,
+reference matrices, manuals, and generated research reports located in the following paths:
+
+- `cards/` (95 curated historical & scenario YAML cards, including 73 verified historical anchors)
+- `data/lessons.yaml` (curated transferable historical lessons and `holds_when` predicates)
+- `data/docs/` (historical source documents)
+- `data/manual/` (system manuals and Xuanji concept knowledge base)
+- `data/trade_matrices/` (bilateral trade & macro-financial reference matrices)
+- `data/supply_chains/` (enterprise supply-chain & financial baseline matrices)
+- `reports/` (backtest, analogue audit, parameter audit, and strategic dossier reports)
+
+are licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International License (CC BY-NC-SA 4.0)**.
+
+Full legal text:
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+---
+
+## Summary of Terms (Non-Legal-Advice Summary)
+
+You are free to:
+- **Share** — copy and redistribute the data and cards in any medium or format for
+  personal learning, academic research, journalism, and non-commercial analysis.
+- **Adapt** — remix, transform, and build upon the cards and datasets.
+
+Under the following terms:
+- **Attribution (BY)** — You must give appropriate credit to **Python History Strategy Lab
+  (PHSL / GRAPH 纵横)**, provide a link to https://github.com/pystrategylab/GRAPH and this
+  license, and indicate if changes were made.
+- **NonCommercial (NC)** — You may **not** use these curated datasets, verified cards,
+  lessons, or research dossiers for commercial purposes (including paid courses, commercial
+  consulting resale, white-label SaaS resale, or paid report syndication) without prior
+  written commercial authorization.
+- **ShareAlike (SA)** — If you remix, transform, or build upon the data, you must distribute
+  your contributions under the same CC BY-NC-SA 4.0 license.
+
+## Commercial Licensing
+
+For commercial use of the curated historical crisis card database, custom enterprise
+supply-chain modeling, or institutional integration, please contact Python History Strategy
+Lab via:
+- Website: https://www.pystrategylab.com/graph
+- GitHub: https://github.com/pystrategylab

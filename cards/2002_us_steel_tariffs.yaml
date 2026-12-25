@@ -1,0 +1,192 @@
+key: 2002_us_steel_tariffs
+label: 2002 美国布什 201 条款钢铁保障关税（盟友受阻与 NAFTA 豁免转单）
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 贸易准入
+epicenter: USA
+instrument: tariff
+steps: 6
+step_days: 60
+time_window: 2002年3月—2003年3月
+narrative: 2002 年 3 月美国动用 201 条款对进口钢材征收 8%—30% 临时保障关税，但豁免了 NAFTA 成员加拿大与墨西哥及部分发展中配额。韩国、日本与德国（欧盟）对美钢材出口受阻，欧盟随即公布精准报复清单指向美国摇摆州商品；获得豁免的加拿大与墨西哥钢企直接承接美国市场缺口受益，美国下游汽车与机械制造则承受钢价与反制压力。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库关税池补强 2026-12-19）
+updated_at: '2026-12-19'
+sources:
+- U.S. Presidential Proclamation 7529 (Mar 2002) & USITC Section 201 Steel Safeguard Report (2003)
+- WTO Panel & Appellate Body Report DS248/DS249/DS251 (United States — Steel Safeguards, 2003)
+- Francois & Baughman (2003), The Unintended Consequences of U.S. Steel Import Tariffs
+actors:
+- id: USA
+  label: 美国（201 保障关税发起方）
+  role: 震中
+  power: 100
+  control: 36
+  volatility: 0.25
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: medium
+- id: KOR
+  label: 韩国（对美钢材高敞口）
+  role: 受害方
+  power: 56
+  control: 12
+  export_markets: 5
+  export_to_shock_share: 0.26
+  buffer_days: 55
+  volatility: 0.35
+  strategic_intent_group: 1
+  fixed_cost_share: 0.32
+  evidence: [S1, S2]
+  confidence: medium
+- id: JPN
+  label: 日本（高端钢材出口受阻）
+  role: 受害方
+  power: 82
+  control: 18
+  export_markets: 6
+  export_to_shock_share: 0.20
+  buffer_days: 70
+  volatility: 0.30
+  strategic_intent_group: 1
+  fixed_cost_share: 0.28
+  evidence: [S1, S2]
+  confidence: medium
+- id: DEU
+  label: 德国（欧盟核心钢企与反制主导）
+  role: 受害方
+  power: 76
+  control: 18
+  export_markets: 8
+  export_to_shock_share: 0.16
+  buffer_days: 80
+  volatility: 0.28
+  strategic_intent_group: 1
+  fixed_cost_share: 0.25
+  evidence: [S2]
+  confidence: medium
+- id: BRA
+  label: 巴西（半成品钢坯部分配额豁免）
+  role: 受害方
+  power: 46
+  control: 10
+  export_markets: 9
+  export_to_shock_share: 0.14
+  buffer_days: 90
+  volatility: 0.35
+  strategic_intent_group: 3
+  fixed_cost_share: 0.18
+  evidence: [S1]
+  confidence: medium
+- id: CAN
+  label: 加拿大（NAFTA 豁免核心承接方）
+  role: 受益方
+  power: 62
+  control: 14
+  export_markets: 8
+  export_to_shock_share: 0.05
+  buffer_days: 100
+  volatility: 0.22
+  strategic_intent_group: 1
+  evidence: [S1, S3]
+  confidence: medium
+- id: MEX
+  label: 墨西哥（NAFTA 豁免承接方）
+  role: 受益方
+  power: 50
+  control: 10
+  export_markets: 7
+  export_to_shock_share: 0.05
+  buffer_days: 95
+  volatility: 0.25
+  strategic_intent_group: 1
+  evidence: [S1, S3]
+  confidence: medium
+relations:
+- source: USA
+  target: KOR
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 对韩国热轧/冷轧板与焊管征收最高 30% 关税
+- source: USA
+  target: JPN
+  type: sanction
+  weight: 8
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 对日本碳钢与特种钢加征 201 保障关税
+- source: USA
+  target: DEU
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence: [S2]
+  note: 欧盟钢材对美出口受限并引发 WTO 联合申诉
+- source: DEU
+  target: BRA
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S1]
+  note: 欧盟启动自身钢材保障防转口措施波及巴西半成品外销
+- source: KOR
+  target: JPN
+  type: trade
+  weight: 4
+  buffer: market_access
+  evidence: [S2]
+  note: 东亚过剩钢材回流挤压区域报价
+- source: KOR
+  target: CAN
+  type: substitute
+  semantics: relief
+  weight: 7
+  rent: 0.12
+  evidence: [S1, S3]
+  note: 获 NAFTA 豁免的加拿大钢企扩大对美板材供货
+- source: DEU
+  target: MEX
+  type: substitute
+  semantics: relief
+  weight: 6
+  rent: 0.10
+  evidence: [S1, S3]
+  note: 获 NAFTA 豁免的墨西哥承接部分对美钢铁订单
+- source: DEU
+  target: USA
+  type: demand_loss
+  weight: 6
+  share: 0.15
+  evidence: [S2, S3]
+  note: 欧盟 22 亿美元精准报复清单威慑美农业与轻工出口
+- source: KOR
+  target: USA
+  type: demand_loss
+  weight: 5
+  share: 0.12
+  evidence: [S3]
+  note: 下游用钢制造链成本抬升带来的双向需求收缩
+ground_truth:
+  ranked: [KOR, JPN, DEU, BRA]
+  beneficiaries: [CAN, MEX]
+  basis: USITC 2003 评估与 WTO 裁决显示，受 30% 峰值关税直接打击的韩国、日本与欧盟（德国）对美钢材出口显著萎缩，获得半成品配额的巴西冲击较轻；获 NAFTA 豁免的加拿大与墨西哥对美钢铁出口显著扩张受益。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 对美钢材出口量降幅与保障关税豁免差异排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡验证豁免条款如何把关税红利直接导向第三方承接国。
+calibration:
+  sourced: [export_to_shock_share]
+  judgment: [control, export_markets, fixed_cost_share]
+  card_level_sourced: []
+  note: 钢材对美敞口参考 USITC 2002 公开口径；控制力与市场数为结构判断。
+  signoff: experimental
+  signoff_note: 关税工具池核心历史锚点；示范「定向豁免制造套利受益方」机制。
+  pivotal: [control, export_markets]
+  reasoned:
+    control: control=36（震中 USA）反映 2002 年美国作为全球最大钢材净进口国实施 8%—30% 临时保障关税的市场准入约束力。
+notes: 2002 布什 201 钢铁关税非星型多跳历史卡：校验豁免转单与下游反制回流。

@@ -49,6 +49,69 @@ _QUERY_STOP = frozenset({
     "可以", "能否", "是不是", "是不", "请问", "一下", "这个", "那个",
 })
 
+#: 查询词里**必须在语料中真实存在**的比例下限，低于它就判「库里没有这个主题」。
+#:
+#: 口径来源（2026-11-22 实测）：问「碳边境调节 机制 CBAM」时，五个词里三个库里没有，
+#: 只剩「机制」这类通用词 → 含「机制」的段落拿到满覆盖 3.50 分，返回三条错配，
+#: 而界面完全看不出它们是巧合。取 0.5 意味着**一半以上的查询词得能落地**，
+#: 才承认这次检索有效；剩下的那一半允许是分词噪声（中文二元切分的常态）。
+MIN_TERM_KEEP = 0.5
+
+#: 标题里带这些词的文件是**格式样例**，不是史料，检索时排除。
+#:
+#: 实测 `00_史料录入模板.md` 在「1973 石油禁运」「CBAM」等查询里排到第 2–3 位：
+#: 它同样含「事件时间线」「出处」这些高质量词，得分自然高，但它只是告诉你怎么写卡片。
+#: **检索到模板 = 拿格式冒充证据**，比检索不到更有害。
+_NON_EVIDENCE_TITLE = ("模板",)
+
+
+def _is_template(title: str) -> bool:
+    """标题是否属于「格式样例」类文档（模板）。检索与引用都应排除。"""
+    return any(word in str(title) for word in _NON_EVIDENCE_TITLE)
+
+
+def _char_coverage(query: str, kept: Sequence[str], all_terms: Sequence[str] = ()) -> float:
+    """查询里**有效词**覆盖的字符中，有多少落在「真实存在的词」上（0–1）。
+
+    为什么按字符而不是按词数：中文查询会切出大量**重叠 n-gram**——
+    「石油危机」切出 石油 / 油危 / 危机 / 石油危 / 油危机 / 石油危机 六项，
+    其中四项是纯跨词噪声。按词数做分母，一次正常查询会被压到 0.17，
+    于是「库里有这条史料」被判成「库里没有」。
+
+    为什么分母取「全部查询词覆盖的字符」而不是「整个问句」：问句里的
+    「是什么意思」属于提问脚手架，``query_terms`` 已经把它们剔出检索词，
+    但它们仍占着问句的字数——按整句算分母，「超极差是什么意思」只剩 3/8，
+    一条完全正常的提问会被判成「库里没有」。分母跟着**实际参与检索的词**走，
+    才是同一把尺子。
+
+    两种失败因此可区分：
+      · 「石油危机」→ 命中「石油」→ 2/4 = 0.50 → 放行（部分词命中，够了）
+      · 「碳边境调节 机制 CBAM」→ 只剩「调节/机制」→ 4/10 = 0.40 → 判无
+    """
+    #: 统一小写：分词把 ``OAPEC`` 归一成 ``oapec``，若这里还按原大小写查找，
+    #: 覆盖率会算成 0，把一条**完全命中**的英文查询判成「库里没有」。
+    text = re.sub(r"\s+", "", str(query)).lower()
+    if not text:
+        return 0.0
+
+    def _covered(terms: Sequence[str]) -> list[bool]:
+        mask = [False] * len(text)
+        for term in terms:
+            needle = str(term).lower()
+            start = text.find(needle)
+            while needle and start >= 0:
+                for index in range(start, start + len(needle)):
+                    mask[index] = True
+                start = text.find(needle, start + 1)
+        return mask
+
+    kept_mask = _covered(kept)
+    total_mask = _covered(all_terms) if all_terms else kept_mask
+    denominator = sum(total_mask)
+    if not denominator:
+        return 1.0
+    return sum(1 for keep, total in zip(kept_mask, total_mask) if keep and total) / denominator
+
 #: 虚字表。一个 token 若**每个字**都在这里，它对区分文档没有任何贡献，直接丢。
 #:
 #: 比逐条列停用词更稳的地方：中文分词没有边界，问句会不断产出新的跨词碎片
@@ -420,7 +483,18 @@ class KnowledgeBase:
         names = [name for name in entities if name]
 
         with self._session() as con:
+            all_terms = list(terms)
             terms = self._drop_absent(con, terms)
+            #: ★ 2026-11-22 修：**「库里没有」必须与「命中得很稳」长得不一样**。
+            #:
+            #: 修之前实测：问「碳边境调节 机制 CBAM」（库里确实没有 CBAM 文档），
+            #: 五个查询词里三个被丢掉，只剩「机制」这种通用词，于是含「机制」的段落
+            #: 拿到**满覆盖 3.50 分**，返回 NEM3 / 贸易战 / 模板三条错配——
+            #: 而界面上它们和真命中完全同款。这种「有出处但答错题」比没有结果更糟。
+            if not terms:
+                return []
+            if _char_coverage(query, terms, all_terms) < MIN_TERM_KEEP:
+                return []
             weights = self._idf(con, terms)
             match = " OR ".join(f'"{term}"' for term in terms)
             # 候选池要够大才轮得到重排。小语料下 bm25 会把「标题命中」的段落顶上来
@@ -432,6 +506,11 @@ class KnowledgeBase:
         total_weight = sum(weights.values()) or 1.0
         hits: list[Hit] = []
         for row in rows:
+            #: 模板类文档（``00_史料录入模板.md``）是**格式样例**，不是史料。
+            #: 实测它会在「1973 石油禁运」「CBAM」这类查询里排到第 2–3 位——
+            #: 被检索到等于拿格式冒充证据，比检索不到更有害。
+            if _is_template(row["title"]):
+                continue
             body = row["body"]
             lowered = body.lower()
             # 覆盖率按 IDF 加权：命中「超极差」与命中「意思」不该同分。
@@ -489,8 +568,10 @@ class KnowledgeBase:
         一个分块都不命中，却被算进覆盖率的分母，把真正的关键词稀释成 2/6。
         剔掉之后分母回到 4，含「缓冲 / 几种 / 口径」的段落才浮得上来。
 
-        兜底：全部落空时（问句里每个词库中都没有）保留原词组，否则会返回空结果，
-        看起来像「库里没有这件事」。
+        **2026-11-22 删掉了旧兜底**（原来是「全部落空时返回原词组」）：
+        那个兜底是为了「别让空结果看起来像库里没有」，但它反过来制造了更坏的东西——
+        词组全部落空时仍拿去检索，命中若干个「碰巧含某个通用词」的段落，
+        看起来像有证据。正确做法是**老实返回空**，由调用方说「库里没有这个主题」。
         """
         kept: list[str] = []
         for term in terms:
@@ -500,7 +581,7 @@ class KnowledgeBase:
                 n = 0
             if n:
                 kept.append(term)
-        return kept or list(terms)
+        return kept
 
     def get(self, ref: str) -> Hit | None:
         """按 E12、M3 或 ``[M3]`` 形式取回分块，用于校验引用是否真实存在。

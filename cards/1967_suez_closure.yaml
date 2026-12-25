@@ -1,0 +1,148 @@
+key: 1967_suez_closure
+label: 1967—1975 苏伊士运河关闭（八年）
+profile: macro
+phenomenon: 航运通道
+epicenter: EGY
+instrument: blockade
+steps: 6
+step_days: 365
+time_window: 1967年6月—1975年6月
+narrative: 六日战争后苏伊士运河关闭八年，所有亚欧海运绕行好望角，航程增加约两周、运费与保险上升；波斯湾产油国对欧出口成本显著抬升。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- Suez Canal Authority：1967—1975 关闭与复航记录
+- UNCTAD Review of Maritime Transport 1970s
+- 行业史料：绕行好望角的航程与成本比较
+actors:
+- id: EGY
+  label: 埃及
+  role: 震中
+  power: 40
+  control: 14
+  gdp_usd_tn: 0.008
+  buffer_days: 120
+  evidence:
+  - S1
+  confidence: low
+- id: GBR
+  label: 英国
+  role: 受害方
+  power: 70
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: ITA
+  label: 意大利
+  role: 受害方
+  power: 55
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: IND
+  label: 印度
+  role: 受害方
+  power: 40
+  buffer_days: 45
+  evidence:
+  - S1
+  confidence: low
+- id: JPN
+  label: 日本
+  role: 受害方
+  power: 60
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: ZAF
+  label: 南非
+  role: 受益方
+  power: 30
+  buffer_days: 150
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: EGY
+  target: GBR
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: 运河关闭，绕行好望角
+- source: EGY
+  target: ITA
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: EGY
+  target: IND
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: EGY
+  target: JPN
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: EGY
+  target: ZAF
+  type: substitute
+  weight: 4
+  semantics: reroute
+  evidence:
+  - S1
+  note: 绕行带动南非港口补给
+ground_truth:
+  ranked:
+  - EGY
+  - GBR
+  - JPN
+  - ITA
+  - IND
+  beneficiaries:
+  - ZAF
+  basis: 埃及同时失去运河收入，受损最重；英国与日本对亚欧航线依赖最深，运费与在途资金占用上升；南非因绕行补给受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是航程与运费，不是各国产出损失。
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - control
+  - gdp_usd_tn
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。；【buffer_days 查证结论 2026-12-05】本卡的缓冲天数**无法逐国查证**：FAO
+    只公布全球谷物库存消费比（2021/22 约 28.7%，折合约 105 天），不分国别；该年代也无公开的分国库存天数序列。因此 buffer_days 保留为判断值，并在
+    run_signoff_kit.py 中被标为承重字段——引用本卡排序时必须声明这一点。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：buffer_days。 其余字段扰动后不改变受损前三，留 judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。
+    引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    buffer_days: buffer_days 逐节点取值（EGY 120 / GBR 60 / ITA 60 / IND 45 / JPN 60）。查证结论：1967
+      年无公开的分国商品库存天数序列，IEA 尚未成立（1974），各国战略库存档案未公开，因此本字段无法 sourced。取值依据：当时远洋运输以海运在途与港口库存为主，亚欧航线商船周转约
+      30—45 天，加上安全库存，英国、意大利、日本取 60；印度粮食缓冲受季风与援助到货影响，取 45；埃及作为运河管理方拥有本地仓储，取 120。可反驳点：若日后查到
+      1967 年各国战略库存或 Suez Canal Authority 的通行滞留记录，应据实重算。
+  pivotal:
+  - buffer_days
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  本卡是**长期通道关闭**（8 年），与 2023 红海（数月）在时间尺度上不同，step_days 取 365。'

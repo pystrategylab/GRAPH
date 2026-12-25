@@ -1,0 +1,182 @@
+key: 1987_us_japan_semiconductor_accord
+label: 1987 美日半导体协议与 100% 惩罚性关税（日本存储见顶与韩台崛起）
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 贸易准入
+epicenter: USA
+instrument: export_control
+instruments:
+- export_control
+- tariff
+steps: 6
+step_days: 60
+time_window: 1987年4月—1988年4月
+narrative: 1986—1987 年美日签署半导体协议设定 DRAM 价格下限并要求外国芯片在日份额达 20%，1987 年 4 月美国对日本笔电、彩电与电动工具加征 3 亿美元 100% 惩罚性关税并严控日企芯片对第三国出口价格。日本存储龙头被迫控量保价、丧失扩张动能，欧洲与新加坡下游电子装配承压；韩国（三星/现代）借日本被锁死价格下限的窗口疯狂扩产 DRAM 实现历史反超，中国台湾（台积电 1987 创立）顺势承接美系无晶圆厂晶圆代工外溢。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库科技管制池补强 2026-12-19）
+updated_at: '2026-12-19'
+sources:
+- U.S.-Japan Semiconductor Arrangement (1986) & Presidential Proclamation 5631 (Apr 1987, 100% Tariffs)
+- Irwin, D. A. (1996), Trade Politics and the Semiconductor Industry, NBER / University of Chicago Press
+- Flamm, K. (1996), Mismanaged Trade? Strategic Policy and the Semiconductor Industry, Brookings Institution
+actors:
+- id: USA
+  label: 美国（规则施压与惩罚关税方）
+  role: 震中
+  power: 100
+  control: 48
+  volatility: 0.25
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: medium
+- id: JPN
+  label: 日本（DRAM 龙头受限方）
+  role: 受害方
+  power: 84
+  control: 28
+  export_markets: 5
+  export_to_shock_share: 0.38
+  buffer_days: 55
+  volatility: 0.38
+  strategic_intent_group: 1
+  fixed_cost_share: 0.38
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: DEU
+  label: 西德（欧洲下游电子整机方）
+  role: 受害方
+  power: 72
+  control: 16
+  export_markets: 7
+  export_to_shock_share: 0.16
+  buffer_days: 70
+  volatility: 0.30
+  strategic_intent_group: 1
+  fixed_cost_share: 0.24
+  evidence: [S2, S3]
+  confidence: medium
+- id: GBR
+  label: 英国（欧洲计算与电子装配方）
+  role: 受害方
+  power: 68
+  control: 14
+  export_markets: 8
+  export_to_shock_share: 0.14
+  buffer_days: 75
+  volatility: 0.28
+  strategic_intent_group: 1
+  fixed_cost_share: 0.20
+  evidence: [S2, S3]
+  confidence: medium
+- id: SGP
+  label: 新加坡（亚太电子封测分销）
+  role: 受害方
+  power: 35
+  control: 8
+  export_markets: 8
+  export_to_shock_share: 0.18
+  buffer_days: 80
+  volatility: 0.30
+  strategic_intent_group: 3
+  fixed_cost_share: 0.18
+  evidence: [S3]
+  confidence: medium
+- id: KOR
+  label: 韩国（三星/现代 DRAM 替代崛起方）
+  role: 受益方
+  power: 46
+  control: 12
+  export_markets: 8
+  export_to_shock_share: 0.05
+  buffer_days: 95
+  volatility: 0.28
+  strategic_intent_group: 1
+  evidence: [S2, S3]
+  confidence: medium
+- id: TWN
+  label: 中国台湾（晶圆代工模式承接方）
+  role: 受益方
+  power: 42
+  control: 10
+  export_markets: 8
+  export_to_shock_share: 0.05
+  buffer_days: 95
+  volatility: 0.28
+  strategic_intent_group: 1
+  evidence: [S2, S3]
+  confidence: medium
+relations:
+- source: USA
+  target: JPN
+  type: sanction
+  weight: 10
+  buffer: market_access
+  evidence: [S1, S2]
+  note: DRAM 出口限价 + 第三国倾销监控 + 100% 惩罚性关税
+- source: JPN
+  target: DEU
+  type: trade
+  weight: 7
+  buffer: market_access
+  evidence: [S2, S3]
+  note: 日本控量保价推高欧洲计算机与工控厂商 DRAM 采购成本与缺货压力
+- source: JPN
+  target: GBR
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence: [S3]
+  note: 英国 PC 与通信装配企业受存储限价涨价波及
+- source: DEU
+  target: SGP
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S3]
+  note: 欧亚电子供应链中间品成本外溢
+- source: JPN
+  target: KOR
+  type: substitute
+  semantics: relief
+  weight: 8
+  rent: 0.18
+  evidence: [S2, S3]
+  note: 韩国三星与现代借日本价底保护窗口大幅扩产抢占全球 DRAM 份额
+- source: JPN
+  target: TWN
+  type: substitute
+  semantics: relief
+  weight: 7
+  rent: 0.14
+  evidence: [S2, S3]
+  note: 台湾承接美系无晶圆设计企业代工转移，开启纯晶圆代工时代
+- source: JPN
+  target: USA
+  type: demand_loss
+  weight: 6
+  share: 0.16
+  export_revenue_usd_bn: 2.5
+  evidence: [S2, S3]
+  note: 美系计算机整机商（IBM/惠普等）承受 DRAM 价底抬升与下游成本反噬
+ground_truth:
+  ranked: [JPN, DEU, GBR, SGP]
+  beneficiaries: [KOR, TWN]
+  basis: Irwin 与 Flamm 实证指出，美日协议虽短暂抬高日本利润，但强制控量与价格保护伞直接促使日本丧失 DRAM 主导权，欧亚下游电子整机商承压；韩国借机成为全球存储龙头，台湾同步崛起为全球晶圆代工中心。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 产业份额见顶回落与下游采购成本压力综合排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡为中美 AI 与半导体竞争提供最经典的历史产业转移镜像。
+calibration:
+  sourced: [export_to_shock_share]
+  judgment: [control, export_markets, fixed_cost_share]
+  card_level_sourced: []
+  note: 日本对美电子/半导体敞口参考 Irwin 1996 文献；控制力与成本刚性为结构判断。
+  signoff: experimental
+  signoff_note: export_control + tariff 双工具历史锚点，直接服务中美芯片/AI 竞争推演。
+  pivotal: [control, export_markets]
+  reasoned:
+    control: control=48（震中 USA）反映 1987 年美国作为全球最大计算终端市场对日本电子与半导体出口的制度性定价约束。
+notes: 1987 美日半导体协议非星型多跳历史卡：检验管制如何无意间催生第三方（韩/台）替代霸主。

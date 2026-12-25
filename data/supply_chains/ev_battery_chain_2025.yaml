@@ -1,0 +1,37 @@
+key: ev_battery_chain_2025
+label: 新能源汽车与动力电池产业链矩阵（2025）
+sector: 新能源汽车与锂电制造
+year: 2025
+default_epicenter: CATL
+default_shock_mode: credit_crunch
+sources:
+- SQM / 天齐锂业 / 华友钴业 / 容百科技 / 宁德时代 / LGES / 比亚迪 / 特斯拉 / 大众 / 蔚来 FY2024–FY2025 年报
+- SNE Research 2024–2025 全球动力电池装机量份额
+notes: >
+  多跳非星型 4 层锂电与整车网络：上游锂矿（SQM / TIANQI）→ 前驱体与正极（HUAYOU / RONBAY）→
+  动力电池（CATL / LGES）→ 整车厂（BYD / TSLA / VW / NIO）。
+  内置资金链/账期传导边（capital_flow → cash_runway），可直接测试价格战下 180 天账期挤兑与上游断供两种冲击。
+
+flows:
+  # Tier 0 → Tier 1（上游锂资源 → 前驱体/正极材料）
+  - {supplier: SQM, customer: HUAYOU, annual_usd_bn: 1.6, relation_type: supply_chain, note: 智利盐湖锂盐长协供给}
+  - {supplier: TIANQI, customer: RONBAY, annual_usd_bn: 1.1, relation_type: supply_chain, note: 氢氧化锂高镍正极原料供给}
+  - {supplier: HUAYOU, customer: RONBAY, annual_usd_bn: 1.4, relation_type: supply_chain, note: 三元前驱体中游加工供给}
+  # Tier 1 → Tier 2（材料 → 动力电池）
+  - {supplier: RONBAY, customer: CATL, annual_usd_bn: 1.5, relation_type: supply_chain, note: 高镍三元正极主供宁德时代}
+  - {supplier: HUAYOU, customer: LGES, annual_usd_bn: 2.6, relation_type: supply_chain, note: 印尼镍钴前驱体供给 LG 新能源}
+  - {supplier: SQM, customer: LGES, annual_usd_bn: 1.8, relation_type: supply_chain, note: 韩国电池厂海外非中锂盐长协}
+  # Tier 2 → Tier 3（电池 → 整车厂 + 账期资金链）
+  - {supplier: CATL, customer: TSLA, annual_usd_bn: 6.2, relation_type: supply_chain, note: 上海超级工厂与储能 Megapack 电池主供}
+  - {supplier: CATL, customer: VW, annual_usd_bn: 5.4, relation_type: supply_chain, note: MEB 平台与在华电动车型动力电池}
+  - {supplier: CATL, customer: NIO, annual_usd_bn: 3.1, relation_type: supply_chain, note: 换电体系与全系电池包独家主力供应}
+  - {supplier: LGES, customer: TSLA, annual_usd_bn: 4.5, relation_type: supply_chain, note: 特斯拉北美与欧洲 2170/4680 电池二供}
+  - {supplier: LGES, customer: VW, annual_usd_bn: 3.8, relation_type: supply_chain, note: 大众欧洲本土电池主供}
+  # 账期与商业信用链（capital_flow → cash_runway）
+  - {supplier: BYD, customer: HUAYOU, annual_usd_bn: 1.9, relation_type: capital_flow, note: 龙头整车价格战与长账期对中游材料厂现金流挤压}
+  - {supplier: CATL, customer: RONBAY, annual_usd_bn: 1.5, relation_type: capital_flow, note: 电池龙头压价与应付票据账期对正极厂营运现金跑道影响}
+
+substitutes:
+  - {source: CATL, target: LGES, type: substitute, weight: 7, semantics: relief, note: 欧美车企电池订单在宁德时代与 LGES 之间双源切换}
+  - {source: NIO, target: BYD, type: competition, weight: 8, semantics: relief, note: 价格战与高自给垂直整合下，比亚迪承接新势力流失份额}
+  - {source: VW, target: BYD, type: competition, weight: 7, semantics: relief, note: 欧洲与在华燃油/过渡车型份额向垂直整合电动龙头迁移}

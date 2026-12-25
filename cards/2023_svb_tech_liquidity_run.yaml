@@ -1,0 +1,197 @@
+key: 2023_svb_tech_liquidity_run
+label: 2023 硅谷银行（SVB）挤兑倒闭与科创现金链危机
+profile: micro
+profiles:
+- micro
+epicenter: SVB
+instrument: financial_sanction
+phenomenon: 金融汇率
+steps: 5
+step_days: 30
+time_window: 2023年3月—2023年5月
+narrative: 2023 年 3 月硅谷银行因久期错配与储户集中度过高在 48 小时内遭 420 亿美元挤兑倒闭，连锁冲击同样高未保储户占比的第一共和银行与签名银行；将大比例运营现金存放在 SVB 的科创与稳定币发行方（Roku、Circle）短期流动受阻；摩根大通与美国银行则迎来避险存款与优质客户大举回流。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（企业历史同构补强 2026-12-20）
+updated_at: '2026-12-20'
+sources:
+- Federal Reserve Review of the Federal Reserve's Supervision and Regulation of Silicon Valley Bank (Apr 2023)
+- FDIC Failure Reports (SVB / Signature Bank / First Republic Bank, 2023)
+- Roku / Circle / Roblox / JPMorgan Chase 2023 8-K 与季报现金敞口披露
+notes: 企业与金融中介流动性挤兑历史锚点，检验高未保资金集中度 + 高杠杆下的 30 天现金跑道穿仓机制。
+
+actors:
+- id: SVB
+  label: 硅谷银行 (SVB · 久期错配挤兑源)
+  role: 震中
+  power: 82
+  control: 62
+  asset_multiplier: 4.5
+  cash_usd_bn: 2.0
+  daily_opex_usd_bn: 0.400
+  stock_days: 15
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.50
+  volatility: 0.72
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: FIRST_REPUBLIC
+  label: 第一共和银行 (高未保存款连锁倒闭)
+  role: 受害方
+  power: 60
+  control: 28
+  asset_multiplier: 4.4
+  cash_usd_bn: 4.2
+  daily_opex_usd_bn: 0.210
+  stock_days: 20
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.52
+  volatility: 0.68
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: high
+- id: SIGNATURE_BK
+  label: 签名银行 (Signature · 同步挤兑被接管)
+  role: 受害方
+  power: 46
+  control: 20
+  asset_multiplier: 4.3
+  cash_usd_bn: 3.0
+  daily_opex_usd_bn: 0.160
+  stock_days: 20
+  self_sufficiency: 0.18
+  fixed_cost_share: 0.50
+  volatility: 0.68
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: high
+- id: ROKU
+  label: Roku (26% 现金存于 SVB 短期承压)
+  role: 受害方
+  power: 34
+  control: 14
+  asset_multiplier: 2.1
+  cash_usd_bn: 1.41
+  daily_opex_usd_bn: 0.0110
+  stock_days: 45
+  self_sufficiency: 0.40
+  fixed_cost_share: 0.36
+  volatility: 0.54
+  strategic_intent_group: 2
+  evidence: [S3]
+  confidence: high
+- id: CIRCLE_USDC
+  label: Circle / USDC (33 亿美元储备滞留短暂脱锚)
+  role: 受害方
+  power: 42
+  control: 22
+  asset_multiplier: 2.6
+  cash_usd_bn: 8.0
+  daily_opex_usd_bn: 0.0850
+  stock_days: 30
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.38
+  volatility: 0.58
+  strategic_intent_group: 2
+  evidence: [S3]
+  confidence: high
+- id: ROBLOX
+  label: Roblox (仅 5% 现金敞口 · 温和受扰)
+  role: 受害方
+  power: 38
+  control: 16
+  asset_multiplier: 1.8
+  cash_usd_bn: 2.85
+  daily_opex_usd_bn: 0.0100
+  stock_days: 60
+  self_sufficiency: 0.60
+  fixed_cost_share: 0.28
+  volatility: 0.40
+  strategic_intent_group: 2
+  evidence: [S3]
+  confidence: high
+- id: JPM_CHASE
+  label: 摩根大通 (JPMorgan · 避险存款回流并收购第一共和)
+  role: 受益方
+  power: 96
+  control: 58
+  asset_multiplier: 1.5
+  cash_usd_bn: 500.0
+  daily_opex_usd_bn: 1.200
+  stock_days: 120
+  self_sufficiency: 0.78
+  fixed_cost_share: 0.22
+  volatility: 0.24
+  strategic_intent_group: 3
+  evidence: [S2, S3]
+  confidence: high
+
+relations:
+- source: SVB
+  target: FIRST_REPUBLIC
+  type: capital_flow
+  weight: 9
+  buffer: cash_runway
+  evidence: [S2]
+  note: 同质高净值与科创未保储户恐慌蔓延，第一共和银行两个月内流失超千亿美元存款被接管
+- source: SVB
+  target: SIGNATURE_BK
+  type: capital_flow
+  weight: 9
+  buffer: cash_runway
+  evidence: [S2]
+  note: 加密与科技未保存款周末同步挤兑，纽约监管机构 48 小时内接管签名银行
+- source: SVB
+  target: CIRCLE_USDC
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S3]
+  note: 33 亿美元现金储备一度冻结引发 USDC 二级市场短暂跌至 0.87 美元
+- source: SVB
+  target: ROKU
+  type: capital_flow
+  weight: 6
+  buffer: cash_runway
+  evidence: [S3]
+  note: 4.87 亿美元（约 26% 现金）滞留 SVB，触发盘前剧烈波动与短期资金调度压力
+- source: SIGNATURE_BK
+  target: CIRCLE_USDC
+  type: capital_flow
+  weight: 6
+  buffer: cash_runway
+  evidence: [S2, S3]
+  note: 签名银行 Signet 实时清算关闭叠加 SVB 冻结放大 Circle 稳定币短期赎回压力
+- source: FIRST_REPUBLIC
+  target: ROBLOX
+  type: capital_flow
+  weight: 2
+  buffer: cash_runway
+  evidence: [S3]
+  note: 科创账户在多家区域银行间紧急分散调度
+- source: FIRST_REPUBLIC
+  target: JPM_CHASE
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S2, S3]
+  note: 避险存款蜂拥迁入大而不能倒银行，摩根大通最终低价接盘第一共和核心资产
+
+ground_truth:
+  ranked:
+  - FIRST_REPUBLIC
+  - SIGNATURE_BK
+  - CIRCLE_USDC
+  - ROKU
+  - ROBLOX
+  beneficiaries:
+  - JPM_CHASE
+  basis: 签名银行（2023-03-12）与第一共和银行（2023-05-01）相继被 FDIC 接管清零股东权益；Circle 虽获联邦兜底但 USDC 一度脱锚 13% 且市值持续流失；Roku 26% 现金一度冻结但随后全额解冻；Roblox 仅 5% 敞口几乎无实质经营中断；摩根大通成为存款回流与收购第一共和的最大受益者。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 银行挤兑流动性危机经 FDIC 紧急兜底阻断了科创企业实际存款清零，模型仅检验挤兑与敞口相对排序，不声明单家企业亏损幅度。
+
+calibration:
+  sourced: [cash_usd_bn, daily_opex_usd_bn, asset_multiplier]
+  judgment: [control, fixed_cost_share, power, volatility]
+  note: 现金与敞口取自 2023 年 3 月各公司 SEC Form 8-K 与 FDIC 接管报告。

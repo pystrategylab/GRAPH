@@ -13,12 +13,21 @@
     # 也可以删边（例如「替代通道关闭」）
     python run_branch_compare.py --case 2023_red_sea_shipping --drop-edge EGY->ZAF
 
+    # 也可以让「同类先验」改输入：把这张卡偏离同类的数值替换成采纳值，重跑一遍
+    python run_branch_compare.py --case 2011_thai_flood --adopt-prior \\
+        --out reports/branch_thai_prior.md
+
 三条必须写在输出里的纪律（不是可选项）：
   1. **同一批种子**：两个分支用同一组种子，否则差额里混进了抽样噪声；
   2. **差额门槛**：损害差 < 5pp 一律读作「无分辨力」——这与 ``test_power.FLAT_GAP``
      同源，本库不接受小于 5pp 的差别当结论；
   3. **只改一个变量**：脚本允许重复 --set，但那是为了同一分支内的多点同步改动，
      不要用它把两个机制混在一起试探——混了之后就说不清差额由谁造成。
+     ``--adopt-prior`` 与 ``--set/--drop-edge`` 互斥，理由相同。
+
+``--adopt-prior`` 的替换值是**对照实验输入**，不是校正后的史实：出界的字段夹回
+同类最近边界，倍数偏离的取同类中位。报告会逐条写出「原值 → 采纳值」，
+不能只看结论。若名次没动，结论就是「这次偏离不改变排序」，不是「原值正确」。
 """
 
 from __future__ import annotations
@@ -31,6 +40,7 @@ from statistics import mean
 
 from core import backtest as bt
 from core import cards as card_store
+from core import prior
 from core import transmission as tx
 from core.engine import StrategicSandboxModel
 
@@ -90,6 +100,28 @@ def _apply(graph: dict, sets, drops) -> None:
             raise SystemExit(f"--drop-edge 没匹配到边：{source}->{target}")
 
 
+def _adopt_prior(graph: dict, card) -> list[tuple[prior.PriorDeviation, float]]:
+    """把这张卡的先验偏离替换成"采纳同类"的值，返回 [(偏离, 原值)]。
+
+    只改传进来的图（调用方给的是 alt 的深拷贝），不碰卡片文件。
+    原值取**编译后图里的实际值**而不是卡片 attrs：发票派生的占比只在图里，
+    卡片上根本没有那个数；报告要写清楚"到底把什么改成了什么"。
+    """
+    by_id = {node["id"]: node for node in graph["nodes"]}
+    adopted: list[tuple[prior.PriorDeviation, float]] = []
+    for item in prior.prior_deviations(card):
+        node = by_id.get(item.actor)
+        if node is None or item.field_name not in node:
+            #: 偏离是在卡片 attrs 上算的；字段没编进图（该卡没填这一列）就不改。
+            continue
+        before = float(node[item.field_name])
+        if abs(before - item.target) < 1e-9:
+            continue
+        node[item.field_name] = item.target
+        adopted.append((item, before))
+    return adopted
+
+
 def run_branch(case, graph: dict, seeds: tuple[int, ...]) -> dict[str, dict[str, float]]:
     """跑一个分支，返回 {node_id: {damage, gain}}（多种子均值）。"""
     acc: dict[str, list[tuple[float, float]]] = {}
@@ -104,7 +136,13 @@ def run_branch(case, graph: dict, seeds: tuple[int, ...]) -> dict[str, dict[str,
         )
         model.run(case.steps)
         for row in model.damage_report():
-            acc.setdefault(row["id"], []).append((row["damage_pct"], row["gain_pct"]))
+            #: 用**合成收益**（承接/租金 × 涨价收益），与回测的受益方识别同口径。
+            #: 只读 ``gain_pct`` 时，纯出口国（2010 小麦卡的美国、澳大利亚、加拿大）
+            #: 永远显示 0——它们的收益全部来自 ``terms_of_trade_gain``，
+            #: 分支对照里会得出「便利化对出口国毫无影响」这种假结论（2026-11-22 实测）。
+            acc.setdefault(row["id"], []).append(
+                (row["damage_pct"], row.get("gain_total_pct", row["gain_pct"]))
+            )
     return {
         node: {"damage": mean(pair[0] for pair in rows), "gain": mean(pair[1] for pair in rows)}
         for node, rows in acc.items()
@@ -132,11 +170,17 @@ def compare(base, other) -> list[dict[str, object]]:
     return rows
 
 
-def format_markdown(case, rows, args, seeds) -> str:
+def format_markdown(case, rows, args, seeds, adopted=()) -> str:
     lines = [f"# 分支对照：{case.label}", ""]
     lines.append(f"- 基线：卡片原样（{case.key}）")
-    lines.append(f"- 扰动：{'；'.join(args.set) or '—'}{'；删边 ' + '、'.join(args.drop_edge) if args.drop_edge else ''}")
-    lines.append(f"- 标签：{args.label or '扰动分支'}")
+    if adopted:
+        lines.append(f"- 扰动：采纳同类先验（{len(adopted)} 处；替换值不是史实）")
+    else:
+        lines.append(
+            f"- 扰动：{'；'.join(args.set) or '—'}"
+            f"{'；删边 ' + '、'.join(args.drop_edge) if args.drop_edge else ''}"
+        )
+    lines.append(f"- 标签：{args.label or ('采纳同类先验' if adopted else '扰动分支')}")
     lines.append(f"- 种子：{len(seeds)} 个（{', '.join(str(seed) for seed in seeds[:5])}…），两分支同一批")
     lines.append("")
     lines.append(
@@ -145,6 +189,34 @@ def format_markdown(case, rows, args, seeds) -> str:
         "「收益变化」为负表示扰动抽走了它的顺风。"
     )
     lines.append("")
+    if adopted:
+        lines += [
+            "## 采纳了哪些值",
+            "",
+            "| 节点 | 字段 | 原值 | 采纳值 | 同类分布 | 依据 |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+        for item, before in adopted:
+            if item.kind == "out":
+                basis = "出界 → 最近边界"
+            else:
+                ratio = before / item.median if item.median else 0.0
+                basis = f"{ratio:.1f}× 中位 → 取中位"
+            lines.append(
+                f"| {item.actor} | `{item.field_name}` | {before:g} | {item.target:g} | "
+                f"[{item.low:g}, {item.high:g}]，中位 {item.median:g} | {basis} |"
+            )
+        lines += [
+            "",
+            "采纳值是**对照实验的输入**，不是校正后的史实。它只回答一个问题："
+            "若这个数按同类口径来，名次还成不成立。名次没动 = 这次偏离不改变排序，"
+            "不等于原值正确。",
+            "",
+            "这里替换的是**全部**先验偏离；`prior_warnings` 在报告里最多只列 4 个字段，"
+            "所以这张表可能比问句清单更长。本表只含卡片上**填了**的字段：由发票派生的占比"
+            "只存在于编译后的图里，不在 `prior_deviations` 的检查范围内。",
+            "",
+        ]
     lines.append("| 节点 | 基线损害 | 扰动损害 | 损害变化 | 基线收益 | 扰动收益 | 收益变化 | 判读 |")
     lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
     for row in rows:
@@ -192,13 +264,23 @@ def main() -> None:
     parser.add_argument("--case", required=True, help="卡片 key")
     parser.add_argument("--set", action="append", default=[], help="NODE.FIELD=VALUE，可重复")
     parser.add_argument("--drop-edge", action="append", default=[], help="SOURCE->TARGET，可重复")
+    parser.add_argument(
+        "--adopt-prior",
+        action="store_true",
+        help="把这张卡偏离同类的数值替换成采纳值后重跑（对照实验，不是校正）",
+    )
     parser.add_argument("--label", default="", help="扰动分支的名字（如「复航」）")
     parser.add_argument("--seeds", default="", help="逗号分隔，默认与情景卡同口径的 30 个种子")
     parser.add_argument("--out", default="", help="另存 markdown 报告")
     args = parser.parse_args()
 
-    if not args.set and not args.drop_edge:
-        raise SystemExit("至少给一个 --set 或 --drop-edge，否则两个分支完全相同")
+    if args.adopt_prior and (args.set or args.drop_edge):
+        raise SystemExit(
+            "--adopt-prior 不能与 --set/--drop-edge 同时用：一次只改一类变量，"
+            "否则差额说不清是替代值还是改边造成的"
+        )
+    if not args.adopt_prior and not args.set and not args.drop_edge:
+        raise SystemExit("至少给一个 --set、--drop-edge 或 --adopt-prior")
 
     cards, _ = card_store.load_cards(include_draft=True)
     card = next((item for item in cards if item.key == args.case), None)
@@ -214,13 +296,19 @@ def main() -> None:
 
     base_graph = copy.deepcopy(case.graph)
     alt_graph = copy.deepcopy(case.graph)
-    _apply(alt_graph, _parse_set(args.set), [_parse_edge(item) for item in args.drop_edge])
+    adopted: list[tuple[prior.PriorDeviation, float]] = []
+    if args.adopt_prior:
+        adopted = _adopt_prior(alt_graph, card)
+        if not adopted:
+            raise SystemExit(f"{card.key} 没有可采纳的同类偏离：两个分支会完全相同")
+    else:
+        _apply(alt_graph, _parse_set(args.set), [_parse_edge(item) for item in args.drop_edge])
 
     base = run_branch(case, base_graph, seeds)
     alt = run_branch(case, alt_graph, seeds)
     rows = compare(base, alt)
 
-    markdown = format_markdown(case, rows, args, seeds)
+    markdown = format_markdown(case, rows, args, seeds, adopted)
     print(markdown)
     if args.out:
         out = Path(args.out)

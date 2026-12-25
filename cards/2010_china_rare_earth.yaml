@@ -1,0 +1,149 @@
+key: 2010_china_rare_earth
+label: 2010—2013 中国稀土出口限制
+profile: macro
+phenomenon: 贸易准入
+epicenter: CHN
+instrument: export_control
+steps: 6
+step_days: 120
+time_window: 2010年—2015年
+narrative: 中国以出口配额、出口税与行业整顿收紧稀土出口，2010 年对日一度暂停通关。稀土价格暴涨，日本、欧美磁材与荧光粉企业被迫寻找替代供应。2014
+  年 WTO 裁定出口配额违规后逐步取消。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- WTO：China — Measures Related to the Exportation of Rare Earths (DS431/432/433)
+- USGS Mineral Commodity Summaries 2011—2015
+- 日本经济产业省稀土替代供应对策报告
+actors:
+- id: CHN
+  label: 中国
+  role: 震中
+  power: 85
+  control: 20
+  gdp_usd_tn: 6.1
+  evidence:
+  - S1
+  confidence: low
+- id: JPN
+  label: 日本（磁材与荧光粉）
+  role: 受害方
+  power: 65
+  export_markets: 6
+  export_to_shock_share: 0.3
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: USA
+  label: 美国（国防与电子）
+  role: 受害方
+  power: 90
+  export_markets: 8
+  export_to_shock_share: 0.1
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: DEU
+  label: 德国（汽车与机械）
+  role: 受害方
+  power: 75
+  export_markets: 8
+  export_to_shock_share: 0.1
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: AUS
+  label: 澳大利亚（稀土矿）
+  role: 受益方
+  power: 35
+  export_markets: 5
+  export_to_shock_share: 0.0
+  evidence:
+  - S1
+  confidence: low
+- id: USA_MINE
+  label: 美国稀土矿与分离产能（聚合）
+  role: 受益方
+  power: 25
+  export_markets: 2
+  export_to_shock_share: 0.0
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: CHN
+  target: JPN
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence:
+  - S1
+  note: 出口配额 + 通关暂停
+- source: CHN
+  target: USA
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence:
+  - S1
+  note: ''
+- source: CHN
+  target: DEU
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence:
+  - S1
+  note: ''
+- source: AUS
+  target: JPN
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S1
+  note: 澳矿补位，但缺分离产能
+- source: USA_MINE
+  target: USA
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - JPN
+  - USA
+  - DEU
+  beneficiaries:
+  - AUS
+  - USA_MINE
+  basis: 日本磁材与荧光粉对中国稀土依赖最深且无替代渠道，受损最重；美国国防与电子次之；德国汽车与机械受影响但可部分替代。澳矿与美国矿受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是配额、价格与 WTO 裁决，不是各国产出损失。
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - control
+  - export_markets
+  - export_to_shock_share
+  - gdp_usd_tn
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡**承重字段为 0**：以 ±30% 扰动任一判断字段，受损前三的集合都不变。也就是说本卡的排序不依赖任何判断值的具体取值。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal: []
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  这是**准入型而非价格型**：卡的不是价格，是「能不能拿到货」。与 1973 石油禁运机制同源。'

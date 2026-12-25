@@ -1,0 +1,229 @@
+key: 2018_us_china_301_electronics_supply
+label: 2018—2019 美国 301 关税下的消费电子与制造企业出海迁移
+profile: micro
+profiles:
+- micro
+epicenter: USTR_301
+instrument: tariff
+phenomenon: 贸易准入
+steps: 5
+step_days: 60
+time_window: 2018年7月—2019年12月
+narrative: 2018 年起美国贸易代表办公室（USTR）分批对华 2500 亿美元商品加征 10%—25% 301 关税，覆盖消费电子组件、网络设备、家具与家电。缺乏海外基地且对美占比高的纯内陆中小出口 OEM 毛利穿仓；大型代工龙头（歌尔、富士康）短期承压并大举外迁越南/印度；具备强议价与豁免权的苹果受扰温和；越南电子园区与墨西哥北美装配厂迅速承接转单成为最大受益方。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（企业历史同构补强 2026-12-20）
+updated_at: '2026-12-20'
+sources:
+- USTR Section 301 Lists 1–4A Tariff Notices (2018—2019)
+- 歌尔股份 / 工业富联 / Apple / 美国零售进口商 FY2018—FY2019 公开年报与产能迁移公告
+- Kearney Reshoring Index & 越南统计总局（GSO）2019 电子出口增长统计
+notes: 企业级关税与出海选址迁移的经典历史锚点，直接对照 2026 出海墨西哥/越南原产地穿透咨询赛道。
+
+actors:
+- id: USTR_301
+  label: 美国 301 关税清单 (25% 关税发起源)
+  role: 震中
+  power: 100
+  control: 58
+  asset_multiplier: 1.2
+  cash_usd_bn: 100.0
+  daily_opex_usd_bn: 0.500
+  stock_days: 120
+  self_sufficiency: 0.75
+  fixed_cost_share: 0.15
+  volatility: 0.25
+  export_markets: 14
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: CN_OEM_MID
+  label: 纯国内产能腰部对美出口 OEM (无海外备选 · 丢单亏损)
+  role: 受害方
+  power: 26
+  control: 12
+  asset_multiplier: 2.8
+  cash_usd_bn: 0.08
+  daily_opex_usd_bn: 0.0016
+  stock_days: 45
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.40
+  volatility: 0.58
+  export_markets: 3
+  export_to_shock_share: 0.76
+  strategic_intent_group: 2
+  evidence: [S2, S3]
+  confidence: medium
+- id: GOERTEK_18
+  label: 歌尔股份 (2018 声学/整机高对美占比 · 加速迁越)
+  role: 受害方
+  power: 44
+  control: 28
+  asset_multiplier: 2.1
+  cash_usd_bn: 0.65
+  daily_opex_usd_bn: 0.0090
+  stock_days: 50
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.44
+  volatility: 0.50
+  export_markets: 5
+  export_to_shock_share: 0.58
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: high
+- id: US_RETAIL_MID
+  label: 美国中小品牌进口商 (关税转嫁受限毛利压缩)
+  role: 受害方
+  power: 42
+  control: 20
+  asset_multiplier: 2.4
+  cash_usd_bn: 0.45
+  daily_opex_usd_bn: 0.0075
+  stock_days: 55
+  self_sufficiency: 0.30
+  fixed_cost_share: 0.42
+  volatility: 0.44
+  export_markets: 6
+  export_to_shock_share: 0.52
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: medium
+- id: FOXCONN_CN
+  label: 鸿海 / 工业富联 (多地产能调度缓冲较厚)
+  role: 受害方
+  power: 78
+  control: 48
+  asset_multiplier: 2.2
+  cash_usd_bn: 25.0
+  daily_opex_usd_bn: 0.420
+  stock_days: 52
+  self_sufficiency: 0.48
+  fixed_cost_share: 0.36
+  volatility: 0.38
+  export_markets: 9
+  export_to_shock_share: 0.40
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: high
+- id: AAPL_18
+  label: 苹果 (强议价 + 争取豁免 · 温和受扰)
+  role: 第三方
+  power: 98
+  control: 65
+  asset_multiplier: 2.0
+  cash_usd_bn: 66.0
+  daily_opex_usd_bn: 0.620
+  stock_days: 60
+  self_sufficiency: 0.62
+  fixed_cost_share: 0.25
+  volatility: 0.28
+  export_markets: 14
+  export_to_shock_share: 0.22
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: VNM_EMS
+  label: 越南电子与轻工组装园区 (承接外迁转单暴增)
+  role: 受益方
+  power: 46
+  control: 30
+  asset_multiplier: 1.9
+  cash_usd_bn: 1.50
+  daily_opex_usd_bn: 0.018
+  stock_days: 50
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.34
+  volatility: 0.36
+  export_markets: 10
+  export_to_shock_share: 0.25
+  strategic_intent_group: 3
+  evidence: [S3]
+  confidence: high
+- id: MEX_MAQUILA
+  label: 墨西哥近岸装配厂群 (北美免税承接转单)
+  role: 受益方
+  power: 48
+  control: 32
+  asset_multiplier: 1.9
+  cash_usd_bn: 1.80
+  daily_opex_usd_bn: 0.022
+  stock_days: 55
+  self_sufficiency: 0.58
+  fixed_cost_share: 0.35
+  volatility: 0.35
+  export_markets: 9
+  export_to_shock_share: 0.28
+  strategic_intent_group: 3
+  evidence: [S3]
+  confidence: high
+
+relations:
+- source: USTR_301
+  target: CN_OEM_MID
+  type: regulation
+  weight: 8
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 25% 关税直接击穿纯内陆出口家具/小家电/组件 OEM 原本仅 8–12% 的净利率
+- source: USTR_301
+  target: GOERTEK_18
+  type: regulation
+  weight: 6
+  buffer: market_access
+  evidence: [S2]
+  note: 歌尔 2018 年净利润腰斩后加速把 AirPods 等产线迁往越南
+- source: USTR_301
+  target: FOXCONN_CN
+  type: regulation
+  weight: 5
+  buffer: market_access
+  evidence: [S2]
+  note: 鸿海依托多地区布局调度产能，短期毛利微压但订单稳固
+- source: CN_OEM_MID
+  target: US_RETAIL_MID
+  type: supply_chain
+  weight: 6
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 美国中小进口商无法立刻切换货源，被迫分摊关税成本挤压毛利
+- source: USTR_301
+  target: AAPL_18
+  type: regulation
+  weight: 2
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 苹果主力整机在 2018—2019 阶段获多轮关税延期与豁免
+- source: CN_OEM_MID
+  target: VNM_EMS
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S3]
+  note: 2019 年越南对美出口同比飙升 35.6%，成为消费电子与轻工转单头号赢家
+- source: GOERTEK_18
+  target: MEX_MAQUILA
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S3]
+  note: 墨西哥 2019 年反超中国跃居美国第一大贸易伙伴，近岸装配厂订单激增
+
+ground_truth:
+  ranked:
+  - CN_OEM_MID
+  - GOERTEK_18
+  - US_RETAIL_MID
+  - FOXCONN_CN
+  - AAPL_18
+  beneficiaries:
+  - VNM_EMS
+  - MEX_MAQUILA
+  basis: 纯国内无海外基地的对美 OEM 丢单与利润萎缩最剧烈；歌尔 2018 年净利大降 59% 并紧急扩建越南产线；美国中小进口商承担了约 60–80% 的关税传导成本；工业富联/鸿海靠全球产能缓冲小幅承压；苹果获豁免保持高毛利；越南对美出口 2019 年暴增 35.6%，墨西哥近岸装配跃升最大受益者。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 301 关税按企业市场准入通道建图，读数为相对结构脆弱度排序，不直接锚定单家企业财报营收跌幅。
+
+calibration:
+  sourced: [export_to_shock_share, cash_usd_bn, daily_opex_usd_bn, asset_multiplier]
+  judgment: [control, export_markets, fixed_cost_share, power, volatility]
+  note: 2018—2019 年报与 US Census / GSO 贸易数据。

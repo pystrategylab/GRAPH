@@ -40,23 +40,82 @@ def _evidence_provenance(evidence: Sequence[Hit] | None, base: dict[str, Any] | 
 
 
 def financial_snapshot_stub(company: str) -> str:
-    """【预留接口】模拟从金融数据库（Wind / Bloomberg / 企查查）抓取的财报情报。
+    """企业版财报基线查询器：优先命中本地真实公开年报基线（data/supply_chains/firm_baselines.yaml）。
 
-    接真实数据源时，只需替换本函数实现，其余链路无需改动。
+    若命中内置上市公司/产业链龙头，返回可溯源的公开年报量化基线（营收、权益乘数、现金跑道、
+    库存周转天数、固定成本刚性、主要上下游位置），杜绝再向 LLM 注入写死的伪造 65% 负债率样本；
+    若未命中，则明确告知模型「本地无基线数据、仅依据公开财报或本地史料库如实估算且不得编造数字」。
+    接 Wind / Bloomberg / 企查查实时 API 时，只需在本函数前加一层实时拉取即可。
     """
-    return f"""
-    [模拟财报数据 API 抓取结果]
-    标的公司: {company}
-    最新市值体量: 极度庞大 (P 高)
-    资产负债率 (L): 约 65% (适中偏高)
-    现金流储备 (I): 极其充裕 (能支撑数月停产)
+    from pathlib import Path
+    import yaml
 
-    已知供应链与生态位情报:
-    1. 核心上游供应商 A: 依赖度极高 (贡献了该标的 40% 的关键产能)，且该供应商负债率高达 80%，抗风险能力差。
-    2. 核心上游供应商 B: 提供基础材料，有替代方案，依赖度一般。
-    3. 下游分销商群 C: 极度依赖该标的公司生存 (账期压制严重)。
-    4. 核心竞品 D: 体量相当，但现金流更健康，双方在市场上激烈厮杀。
-    """
+    q = (company or "").strip()
+    q_up = q.upper()
+    baseline_path = Path(__file__).resolve().parents[1] / "data" / "supply_chains" / "firm_baselines.yaml"
+    matched_id: str | None = None
+    matched_row: dict[str, Any] | None = None
+    as_of = ""
+    sources: list[str] = []
+
+    if baseline_path.exists():
+        try:
+            raw = yaml.safe_load(baseline_path.read_text(encoding="utf-8")) or {}
+            as_of = str(raw.get("as_of") or "")
+            sources = [str(s) for s in (raw.get("sources") or [])]
+            firms = raw.get("firms") or {}
+            for fid, info in firms.items():
+                if not isinstance(info, dict):
+                    continue
+                fid_u = str(fid).upper()
+                label = str(info.get("label") or "")
+                aliases = [str(a).upper() for a in (info.get("aliases") or [])]
+                if (
+                    q_up == fid_u
+                    or fid_u in q_up
+                    or (label and (label in q or q in label))
+                    or any(a and (a == q_up or a in q_up) for a in aliases)
+                ):
+                    matched_id = str(fid)
+                    matched_row = info
+                    break
+        except Exception:
+            matched_row = None
+
+    if matched_row and matched_id:
+        rev = float(matched_row.get("revenue_usd_bn") or 0.0)
+        am = float(matched_row.get("asset_multiplier") or 1.8)
+        cash = float(matched_row.get("cash_usd_bn") or 0.0)
+        opex = float(matched_row.get("daily_opex_usd_bn") or 0.0)
+        runway = round(cash / opex, 1) if cash > 0 and opex > 0 else 0.0
+        stock = int(round(float(matched_row.get("stock_days") or 0)))
+        fc = float(matched_row.get("fixed_cost_share") or 0.0)
+        ss = float(matched_row.get("self_sufficiency") or 0.0)
+        ctrl = int(round(float(matched_row.get("control") or 50)))
+        vol = float(matched_row.get("volatility") or 0.35)
+        sector = str(matched_row.get("sector") or "")
+        notes = str(matched_row.get("note") or "")
+        src_str = "；".join(sources[:3]) if sources else "公开年报基线"
+        return (
+            f"[本地公开年报财务基线命中（as_of={as_of or 'FY2024'}｜口径：{src_str}）]\n"
+            f"- 标的企业：{matched_row.get('label', matched_id)} ({matched_id}) · 所属行业：{sector}\n"
+            f"- 年度营收：{rev:.2f} 十亿美元（gdp_usd_tn={rev / 1000.0:.4f}）\n"
+            f"- 权益乘数（总资产/净资产）：{am:.2f} 倍（asset_multiplier={am:.2f}）\n"
+            f"- 现金及等价物：{cash:.2f} 十亿美元｜日均运营支出：{opex:.4f} 十亿美元/天 → 现金跑道约 {runway:.1f} 天\n"
+            f"- 存货周转天数（stock_days）：{stock} 天｜固定成本率（fixed_cost_share）：{fc:.2f}\n"
+            f"- 核心环节自研/自给率（self_sufficiency）：{ss:.2f}｜环节控制力（control）：{ctrl}｜年化波动率：{vol:.2f}\n"
+            f"- 产业链注记：{notes}\n"
+            f"请围绕该标的企业构建真实非星型多跳上下游网络（至少包含上游核心供应商、代工/中游、大客户与直接竞品），"
+            f"直接复用上述真实财务参数并如实标注估算项。"
+        )
+
+    return (
+        f"[本地财报基线未命中：{q or '未命名企业'}]\n"
+        f"- 当前本地公开年报基线库未收录该企业，已跳过伪造模拟样本。\n"
+        f"- 纪律要求：请仅依据公开年报知识或本地史料库提取真实上下游关系与财务口径；"
+        f"无确切年报数字时请在 analytical_summary 中明确标注为「估算值」，严禁编造虚构上下游代号。\n"
+        f"- 提示：也可以直接在左侧栏「🏭 真实企业供应链矩阵一键建图」载入内置产业链或上传本公司 CSV 采购/营收表。"
+    )
 
 
 def _as_float(value: Any, default: float = 0.0) -> float:

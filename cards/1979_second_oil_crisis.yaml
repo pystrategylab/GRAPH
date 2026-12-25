@@ -2,6 +2,8 @@ key: 1979_second_oil_crisis
 label: 1979 第二次石油危机
 profile: macro
 epicenter: IRN
+instrument: price_shock
+phenomenon: 能源价格
 steps: 6
 step_days: 125
 time_window: 1978年11月—1980年12月
@@ -18,6 +20,11 @@ profiles:
 - geo
 - macro
 notes: 与 1973 的差别在于：日本已完成节能改造且日元升值，抗冲击能力明显提升，因此史实排序里日本最轻、南欧最重。幅度数据（CPI 与产出混杂）不足，本卡只提供方向。
+ **时间轴偏粗（2026-11-19 登记）**：本卡是 125 天一步、6 步覆盖 750 天，是全部 23 张卡里最粗的一档，
+ 超过新加的步长警戒线（120 天）。它没有触顶——价格型走确定性通道，级联只影响少数节点——
+ 所以暂不改。若日后要重切（建议 60 天一步、12 步），**必须同步缩放 `epicenter_rent`**：
+ 现在是 after_steps 2 / decay_after 4，按 125 天一步算等于 250 / 500 天；
+ 换成 60 天一步就要改成 4 / 8，否则「先亏后赚」的时间形状会被悄悄压短一半。
 actors:
 - id: IRN
   label: 伊朗

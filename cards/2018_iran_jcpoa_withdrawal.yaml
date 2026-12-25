@@ -1,0 +1,207 @@
+key: 2018_iran_jcpoa_withdrawal
+label: 2018 美国退出伊核协议与原油二级制裁重启（2026 美伊解禁镜像史料）
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 贸易准入
+epicenter: USA
+instrument: trade_restriction
+steps: 6
+step_days: 60
+time_window: 2018年5月—2019年5月
+narrative: 2018 年 5 月美国宣布退出伊核协议（JCPOA）并于 11 月重启对伊原油出口二级制裁，2019 年 5 月终止对八个买方的全部豁免。伊朗原油出口从约 250 万桶/日断崖跌至不足 50 万桶/日，韩国凝析油与印度西岸炼厂被迫紧急清零切换，土耳其与日本承压；沙特阿拉伯与伊拉克作为同质中东重质含硫原油供应方迅速填补亚洲市场缺口受益。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库制裁限制池补强 2026-12-19）
+updated_at: '2026-12-19'
+sources:
+- U.S. Presidential Memorandum on Ceasing U.S. Participation in the JCPOA (May 2018) & Waiver Termination (Apr 2019)
+- EIA / IEA Oil Market Report (2018—2019) — Iran Export Collapse & Saudi/Iraq Asian Market Gain
+- IMF Regional Economic Outlook: Middle East and Central Asia (Oct 2019)
+actors:
+- id: USA
+  label: 美国（二级制裁重启方）
+  role: 震中
+  power: 100
+  control: 50
+  volatility: 0.25
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: medium
+- id: IRN
+  label: 伊朗
+  role: 受害方
+  power: 40
+  control: 14
+  export_markets: 3
+  export_to_shock_share: 0.78
+  buffer_days: 40
+  volatility: 0.60
+  strategic_intent_group: 2
+  fixed_cost_share: 0.40
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: KOR
+  label: 韩国（凝析油最大受限买方）
+  role: 受害方
+  power: 58
+  control: 12
+  export_markets: 5
+  export_to_shock_share: 0.28
+  buffer_days: 60
+  volatility: 0.34
+  strategic_intent_group: 1
+  fixed_cost_share: 0.25
+  evidence: [S2]
+  confidence: medium
+- id: IND
+  label: 印度（豁免终止被迫停买）
+  role: 受害方
+  power: 68
+  control: 14
+  export_markets: 6
+  export_to_shock_share: 0.22
+  buffer_days: 65
+  volatility: 0.36
+  strategic_intent_group: 3
+  fixed_cost_share: 0.22
+  evidence: [S2]
+  confidence: medium
+- id: TUR
+  label: 土耳其（邻国原油与贸易受损）
+  role: 受害方
+  power: 46
+  control: 10
+  export_markets: 6
+  export_to_shock_share: 0.20
+  buffer_days: 65
+  volatility: 0.42
+  strategic_intent_group: 3
+  fixed_cost_share: 0.20
+  evidence: [S2]
+  confidence: medium
+- id: JPN
+  label: 日本（提前切换海湾替代油源）
+  role: 受害方
+  power: 80
+  control: 18
+  export_markets: 10
+  export_to_shock_share: 0.08
+  buffer_days: 120
+  volatility: 0.25
+  strategic_intent_group: 1
+  fixed_cost_share: 0.15
+  evidence: [S2]
+  confidence: medium
+- id: SAU
+  label: 沙特阿拉伯（主力含硫原油替代受益方）
+  role: 受益方
+  power: 62
+  control: 28
+  export_markets: 14
+  export_to_shock_share: 0.04
+  buffer_days: 110
+  volatility: 0.28
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: medium
+- id: IRQ
+  label: 伊拉克（重质含硫原油直接替代方）
+  role: 受益方
+  power: 40
+  control: 14
+  export_markets: 9
+  export_to_shock_share: 0.05
+  buffer_days: 90
+  volatility: 0.35
+  strategic_intent_group: 3
+  evidence: [S2]
+  confidence: medium
+relations:
+- source: USA
+  target: IRN
+  type: sanction
+  weight: 10
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 全面恢复极限施压原油二级制裁并取消全部豁免
+- source: USA
+  target: KOR
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 强制韩国石化炼厂清零伊朗凝析油进口
+- source: USA
+  target: IND
+  type: sanction
+  weight: 6
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 豁免到期迫使印度炼厂放弃伊朗低价信贷原油
+- source: IRN
+  target: TUR
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence: [S2]
+  note: 土伊原油与边境工业贸易受二级制裁挤压
+- source: KOR
+  target: JPN
+  type: trade
+  weight: 4
+  buffer: market_access
+  evidence: [S2]
+  note: 东北亚炼厂同步抢购中东替代轻重原油推高升水
+- source: IRN
+  target: SAU
+  type: substitute
+  semantics: relief
+  weight: 8
+  rent: 0.14
+  evidence: [S2]
+  note: 沙特承接伊朗退出亚洲后的重质与中质原油长约
+- source: IRN
+  target: IRQ
+  type: substitute
+  semantics: relief
+  weight: 7
+  rent: 0.12
+  evidence: [S2]
+  note: 伊拉克巴士拉原油在印度与韩国市场直接替代伊朗份额
+- source: IRN
+  target: TUR
+  type: demand_loss
+  weight: 6
+  share: 0.18
+  export_revenue_usd_bn: 3.1
+  evidence: [S2]
+  note: 伊朗外汇断崖收缩拖累土耳其对伊工业出口
+- source: IRN
+  target: KOR
+  type: demand_loss
+  weight: 5
+  share: 0.12
+  export_revenue_usd_bn: 2.3
+  evidence: [S2]
+  note: 韩国对伊石化设备与家电出口因结算冻结骤降
+ground_truth:
+  ranked: [IRN, KOR, IND, TUR, JPN]
+  beneficiaries: [SAU, IRQ]
+  basis: 2018—2019 伊朗实际 GDP 连续萎缩（-6.8%）、原油出口跌逾八成；韩国（凝析油）与印度（廉价信贷原油）切换成本最高，土耳其受邻国贸易收缩波及，日本提前减持缓冲最厚；沙特与伊拉克显著扩大亚洲原油份额。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 二级制裁下的原油出口萎缩与买方货源切换摩擦排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡为 2026 美伊解禁情景提供直接正反历史镜像锚点。
+calibration:
+  sourced: [export_to_shock_share]
+  judgment: [control, export_markets, fixed_cost_share]
+  card_level_sourced: []
+  note: 原油出口与买方份额参考 EIA/IEA 2018—2019 公开月报；控制力与市场数为结构判断。
+  signoff: experimental
+  signoff_note: trade_restriction 工具池核心历史锚点，直接对照 2026 美伊解禁情景。
+  pivotal: [control, export_to_shock_share]
+  reasoned:
+    control: control=50（震中 USA）反映美方终止全部原油豁免后对伊朗合法海运原油渠道的强封锁能力。
+notes: 2018 美退伊核协议二级制裁非星型多跳历史卡：含土/韩反向需求回流与沙特/伊拉克承接边。

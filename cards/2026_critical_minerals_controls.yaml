@@ -5,6 +5,9 @@ profiles:
 - geo
 - macro
 epicenter: CHN
+instrument: export_control
+as_of: 2026-11-30
+assumption_status: counterfactual
 steps: 5
 step_days: 60
 time_window: 情景假设：管制品类扩至中重稀土与永磁材料，持续一年
@@ -25,7 +28,12 @@ notes: '情景卡，非史料案例：无 ground_truth，不参与回测打分�
   库存天数按买方企业的生产性库存估计——磁材与半导体用户通常 45—90 天，日本因 2010 年稀土危机后建立储备，取 60；
   荷兰（转口与设备制造）无战略储备，取 30。替补供应（澳大利亚、美国本土矿）已建模为 relief 边，
   但只反映"有替代来源"这一事实，不反映其产能爬坡需要 3—5 年。未建模：回收料替代、客户降规格设计、
-  管制方对第三方转口的追溯执法。这几项会让结果偏悲观。参数是情景假设，不是史料。'
+  管制方对第三方转口的追溯执法。这几项会让结果偏悲观。参数是情景假设，不是史料。
+  2026-12-05 类型修正与准入参数：制裁边由 physical 改为 market_access（冲击类型 → access），
+  与 2010 稀土限制同一口径。节点补 export_markets（主要市场数，判断值 5—8）与
+  export_to_shock_share（对华出口占其总出口，2024 官方口径：日 17.6%、德 5.7%、
+  韩 20%、荷 2.8%、印 3.3%、美 7.0%）。缓冲改由准入公式计算，原 stock_days 仅作 fallback。
+  市场数没有统一统计，是判断值；±1 扫描显示前三集合不变，但名次内部次序会动。'
 actors:
 - id: CHN
   label: 中国
@@ -49,6 +57,9 @@ actors:
   gdp_usd_tn: 27.4
   asset_multiplier: 1.6
   stock_days: 45
+  buffer_days: 45
+  export_markets: 8
+  export_to_shock_share: 0.07
   volatility: 0.3
   strategic_intent_group: 3
   commodity_import_share: 0.005
@@ -64,6 +75,9 @@ actors:
   gdp_usd_tn: 4.1
   asset_multiplier: 1.9
   stock_days: 60
+  buffer_days: 60
+  export_markets: 6
+  export_to_shock_share: 0.176
   volatility: 0.3
   strategic_intent_group: 3
   commodity_import_share: 0.008
@@ -79,6 +93,9 @@ actors:
   gdp_usd_tn: 1.7
   asset_multiplier: 1.8
   stock_days: 70
+  buffer_days: 70
+  export_markets: 6
+  export_to_shock_share: 0.2
   volatility: 0.35
   strategic_intent_group: 3
   commodity_import_share: 0.01
@@ -94,6 +111,9 @@ actors:
   gdp_usd_tn: 4.5
   asset_multiplier: 2.0
   stock_days: 55
+  buffer_days: 55
+  export_markets: 8
+  export_to_shock_share: 0.057
   volatility: 0.35
   strategic_intent_group: 3
   commodity_import_share: 0.006
@@ -109,6 +129,9 @@ actors:
   gdp_usd_tn: 1.2
   asset_multiplier: 1.7
   stock_days: 30
+  buffer_days: 30
+  export_markets: 6
+  export_to_shock_share: 0.028
   volatility: 0.35
   strategic_intent_group: 3
   commodity_import_share: 0.008
@@ -124,6 +147,9 @@ actors:
   gdp_usd_tn: 3.9
   asset_multiplier: 1.8
   stock_days: 50
+  buffer_days: 50
+  export_markets: 6
+  export_to_shock_share: 0.033
   volatility: 0.45
   strategic_intent_group: 2
   commodity_import_share: 0.006
@@ -152,42 +178,42 @@ relations:
   target: USA
   type: sanction
   weight: 8
-  buffer: physical
+  buffer: market_access
   evidence: []
   note: 中重稀土与永磁材料对美终端用户
 - source: CHN
   target: JPN
   type: sanction
   weight: 7
-  buffer: physical
+  buffer: market_access
   evidence: []
   note: 磁材与抛光粉
 - source: CHN
   target: KOR
   type: sanction
   weight: 6
-  buffer: physical
+  buffer: market_access
   evidence: []
   note: 电池与显示材料
 - source: CHN
   target: DEU
   type: sanction
   weight: 6
-  buffer: physical
+  buffer: market_access
   evidence: []
   note: 汽车电机与风电
 - source: CHN
   target: NLD
   type: sanction
   weight: 7
-  buffer: physical
+  buffer: market_access
   evidence: []
   note: 设备制造的磁体与光学材料
 - source: CHN
   target: IND
   type: sanction
   weight: 4
-  buffer: physical
+  buffer: market_access
   evidence: []
   note: 电动车与电子组装
 - source: AUS

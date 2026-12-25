@@ -4,6 +4,9 @@ profile: micro
 profiles:
 - micro
 epicenter: US_LOCAL
+instrument: quota
+as_of: 2026-11-22
+assumption_status: scenario
 steps: 8
 step_days: 60
 time_window: 情景假设：2026-11-03 中期选举结果落地 → 2027-12（德州/俄亥俄立法会期与地方禁令执行）

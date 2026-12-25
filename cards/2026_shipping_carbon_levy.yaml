@@ -5,6 +5,9 @@ profiles:
 - geo
 - macro
 epicenter: IMO
+instrument: price_shock
+as_of: 2026-11-22
+assumption_status: scenario
 steps: 4
 step_days: 90
 time_window: 情景假设：碳成本全面计入运价，一年内传导至进口端

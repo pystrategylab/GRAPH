@@ -4,6 +4,8 @@ profile: micro
 profiles:
 - micro
 epicenter: NHSA
+instrument: quota
+phenomenon: 贸易准入
 steps: 8
 step_days: 90
 time_window: 2019-03 — 2021-03（4+7 试点执行至扩围落地后一年）

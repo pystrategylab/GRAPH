@@ -403,6 +403,30 @@ _COMMODITY_IMPORT_SHARE = NodeField(
     dimension="1",
 )
 
+#: 「发票字段」：该商品**年度进口账单**（十亿美元）。
+#:
+#: 为什么需要它（2026-12-05）：``commodity_import_share`` 是一个**比值**，
+#: 只填比值等于让读者相信一个没有分子的数。2026-12-05 抽验三个节点，实测比
+#: 卡片值低 1.5—8 倍——填的是「占贸易额」而不是「占 GDP」，而这两种口径都自洽、
+#: 无法靠内部不变量检出（试过「账单不得超过全部进口」，37 个可校验节点全部通过）。
+#:
+#: 所以把口径改成**可复核**：卡上填账单金额与 GDP，占比由 ``derive.commodity_share``
+#: 现算，并记进 ``derivations``（formula / inputs 一并留档）。没有账单金额的节点
+#: 仍然允许手填比值，但 ``validate`` 会报「无账单出处」——**能看见，好过默认为真。**
+_COMMODITY_IMPORT_USD_BN = NodeField(
+    name="commodity_import_usd_bn",
+    type="float",
+    description="该商品年度进口账单（十亿美元）。填了它就不必再填 commodity_import_share——"
+                "后者会由「账单 ÷ GDP」现算并记入 derivations。",
+    tooltip="商品年进口账单（十亿美元）",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=500.0,
+    slider_step=1.0,
+    unit="USD bn",
+    dimension="1",
+)
+
 #: 出口侧的对称量：该商品**出口额**占 GDP 的比例。
 #:
 #: 价格通道原先只记买方「多付的钱」，不记卖方「多收的钱」。2026 霍尔木兹卡里
@@ -674,6 +698,100 @@ def _buffer_field(kind: str, inputs: tuple[str, ...], formula_text: str) -> Node
     )
 
 
+#: ---- 地缘通道的两个输入（2026-11-22 新增）----
+#:
+#: 为什么现在才有：此前 geo 与 macro 共用同一套字段，"地缘版"只在**实体粒度**上
+#: 与宏观版不同（国家/组织 + 地图），**没有任何地缘机制**。这两个字段补的是
+#: 两条可以接进现有数学的通道，而不是新造一个状态机：
+#:
+#:   political_risk → 折减有效缓冲（保险、融资、许可、撤侨准备都吃纸面库存）
+#:   alignment      → 决定「替代/转单边是否真的通电」（敌对国不会把货卖给你）
+#:
+#: 两者都**缺省为中性值**（risk=0、alignment=1），所以既有 26 张卡的读数一字不变。
+#: 通道行为另由 ``TransmissionModel.geo_channels`` 统一开关，默认关闭。
+_POLITICAL_RISK = NodeField(
+    name="political_risk",
+    type="float",
+    description="政治风险（0-1）：出口管制、资产冻结、保险与航运禁令、撤侨准备等"
+                "让「纸面库存」用不上的概率。0 = 无额外摩擦；1 = 缓冲最多打五折。"
+                "没有外部锚点，属判断值——不填则不参与任何计算。",
+    tooltip="政治风险",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+_ALIGNMENT = NodeField(
+    name="alignment",
+    type="float",
+    description="与冲击源的阵营一致度（0-1）：1 = 同盟（替代供给、转单可用），"
+                "0 = 敌对（替代边被掐断，买不到就是买不到）。"
+                "只在开启地缘通道时生效；缺省 1.0 表示不限制替代边。",
+    tooltip="阵营一致度",
+    default=1.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+#: ---- 金融、汇率与次级清算通道的四个可观测输入（全部默认 0.0，老卡读数一字不变）----
+_EXTERNAL_DEBT_GDP = NodeField(
+    name="external_debt_gdp",
+    type="float",
+    description="外债总额 ÷ GDP（0-4.0）。衡量外汇资产负债表错配的分母；默认 0 表示未启用金融通道。",
+    tooltip="外债/GDP",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=4.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+_FX_DEBT_SHARE = NodeField(
+    name="fx_debt_share",
+    type="float",
+    description="外币计价外债占总外债比例（0-1）。本币计价或储备货币发行国接近 0，新兴市场常见 0.6-0.9。",
+    tooltip="外币债占比",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+_FINANCIAL_OPENNESS = NodeField(
+    name="financial_openness",
+    type="float",
+    description="资本账户开放度与跨境融资依赖（0-1，Chinn-Ito 归一化口径）。决定利差飙升向实体融资的传导强度。",
+    tooltip="金融开放度",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
+_SWIFT_DEPENDENCY = NodeField(
+    name="swift_dependency",
+    type="float",
+    description="美元/SWIFT 跨境清算依赖度（0-1）。衡量次级金融制裁或代理行去风险时的贸易融资冻结敞口。",
+    tooltip="跨境清算依赖度",
+    default=0.0,
+    slider_min=0.0,
+    slider_max=1.0,
+    slider_step=0.05,
+    unit="ratio",
+    dimension="1",
+)
+
 _MACRO_FIELDS: tuple[NodeField, ...] = (
     _CONTROL,
     _ASSET_MULTIPLIER,
@@ -691,6 +809,7 @@ _MACRO_FIELDS: tuple[NodeField, ...] = (
     _NET_EXPORTER,
     _RESERVE_CURRENCY_ISSUER,
     _SELF_SUFFICIENCY,
+    _COMMODITY_IMPORT_USD_BN,
     _COMMODITY_IMPORT_SHARE,
     _COMMODITY_EXPORT_SHARE,
     _PRODUCER_IMPAIRMENT,
@@ -702,17 +821,25 @@ _MACRO_FIELDS: tuple[NodeField, ...] = (
     _COST_RIGIDITY,
     _REGULATORY_BURDEN,
     _APPROVED_CAPACITY,
+    _POLITICAL_RISK,
+    _ALIGNMENT,
+    _EXTERNAL_DEBT_GDP,
+    _FX_DEBT_SHARE,
+    _FINANCIAL_OPENNESS,
+    _SWIFT_DEPENDENCY,
 )
 
 _MICRO_FIELDS: tuple[NodeField, ...] = (
     _CONTROL,
     _ASSET_MULTIPLIER,
     _STOCK_DAYS,
+    _TRANSIT_IMPORT_SHARE,  # 单一核心供应商/通道采购占比（默认 1.0，不改老卡读数；用于二供分流折算）
     _GDP,  # 企业口径填营收（万亿美元），power 由它换算
     _CASH,
     _DAILY_OPEX,
     _buffer_field("cash_runway", ("stock_days", "cash_usd_bn", "daily_opex_usd_bn"), "现金 ÷ 日均运营支出"),
     _VOLATILITY,
+    _SELF_SUFFICIENCY,  # 企业核心零部件自研/自产比例（默认 0.0，不改老卡读数）
     _COST_RIGIDITY,  # 企业的固定成本同样降不下来
     _REGULATORY_BURDEN,  # 监管强制成本：签了就得付，与利用率无关
     _APPROVED_CAPACITY,  # 监管口径的缓冲：已批容量占管线比例
@@ -725,21 +852,20 @@ _MICRO_FIELDS: tuple[NodeField, ...] = (
 )
 
 _SHARED_DUAL_TRACK = """
-【双轨制阵营法则】（最高指令）：
-数据中存在两种完全不同的阵营分类，当用户问及阵营时，你必须进行对比分析：
+【双轨制阵营法则（按需启用）】：
+仅当用户明确询问阵营划分或结构耦合时，才对比以下两轨，禁止脱离问题机械套背：
 1. 战略意图阵营 (strategic_intent_group)：基于立场的主观阵营（面子）。
-2. 拓扑聚合阵营 (math_calculations.topological_camps)：基于连线权重算出的底层数学耦合体（里子）。
--> 话术要求：指出反差。例如“虽然在战略意图上分属敌对阵营，但在底层拓扑网络中，由于密集的连线，
-   它们被客观地耦合在同一个拓扑阵营中，形成‘无法切割的绞肉机’结构。”
+2. 拓扑聚合阵营 (math_calculations.topological_camps)：基于连线权重算出的结构社区（里子），不是政治阵营。
+注意：严禁使用「无法切割的绞肉机」「必然坍塌」等夸大口号；必须以真实仿真消融与边权数据为准。
 """
 
 GEOPOLITICS = Profile(
     key="geo",
     country_scale=True,
-    page_title="GRAPH: 纵横大战略网络推演引擎",
-    standby_title="Graph-纵横大战略推演引擎",
-    standby_hint="👈 欢迎启动纵横系统。请在左侧栏注入情报数据，以开启战略网络沙盘。",
-    collector_header="1. 📡 情报网络接入",
+    page_title="GRAPH: 纵横大战略推演引擎（地缘宏观版）",
+    standby_title="Graph-纵横大战略推演引擎（地缘宏观版）",
+    standby_hint="👈 欢迎启动纵横系统地缘宏观版（国家尺度）。请在左侧栏载入历史/情景卡片、贸易矩阵或注入情报，开启战略沙盘。",
+    collector_header="1. 📡 地缘宏观情报接入",
     search_button="🔍 检索全网并生成图谱",
     query_label="战略搜集指令",
     default_query="近期中美欧在高端半导体（如光刻机、AI芯片）领域的断供与供应链重组网络",
@@ -747,41 +873,41 @@ GEOPOLITICS = Profile(
     has_grounding=True,
     supports_time_window=True,
     supports_gdelt=True,
-    node_fields=_MACRO_FIELDS,  # 地缘与宏观共用同一套国家口径（权益乘数 / 缓冲天数 / 波动率）
+    node_fields=_MACRO_FIELDS,  # 国家尺度完整 34 维字段（实物库存 / 外储 / 价格账单 / 金融 SWIFT / 地缘通道）
     buffer_policy=(
         ("sanction", "market_access"),
         ("trade", "physical"),
         ("alliance", "import_cover"),
     ),
     relations=(
-        RelationStyle("sanction", "制裁/冲突", "#FF5555", dashes=True),
+        RelationStyle("sanction", "制裁/脱钩", "#FF5555", dashes=True),
         RelationStyle("trade", "贸易/授权", "#AAAAAA", dashes=(5, 5)),
-        RelationStyle("alliance", "同盟", "#5555FF"),
+        RelationStyle("alliance", "战略同盟", "#5555FF"),
         RelationStyle("substitute", "替代/转单", "#2ECC71", dashes=(2, 4), polarity=-1),
     ),
     id_desc="国家或实体的英文简写，如 US, CN, EU, TSMC",
-    power_desc="根据情报估算的综合实力或影响力评分 (1-100)",
-    weight_desc="关系权重 (1-10 的整数，连接强度越深权重越高)",
+    power_desc="P: 综合国力/技术垄断实力评分 (1-100)",
+    weight_desc="ssc_d: 战略依赖深度/关系权重 (1-10 的整数，连接强度越深权重越高)",
     intent_desc="阵营分类标识 (使用数字1,2,3...区分不同的利益集团)",
-    summary_desc="关于为何如此划分阵营、核心咽喉节点是谁，以及网络脆弱性的深度战略审计摘要（100-200字）",
+    summary_desc="关于为何如此划分阵营、核心衢地咽喉节点是谁，以及网络脆弱性的深度战略审计摘要（100-200字）",
     transmission="economic",
-    power_label="实力评估",
-    hub_label="枢纽指数",
-    chat_welcome="您好，我是璇玑 (Xuanji) 战略参谋。有什么关于当前推演沙盘、算法或者节点策略的问题，都可以问我。",
-    chat_placeholder="向璇玑提问，例如：'分析当前拓扑阵营的脆弱性' 或 '什么是介数中心性？'",
+    power_label="综合国力 (P)",
+    hub_label="衢地指数",
+    chat_welcome="您好，我是璇玑 (Xuanji) 战略参谋。当前的地缘宏观推演沙盘已就绪，有什么关于拓扑、政策或概念的问题都可以问我。",
+    chat_placeholder="向璇玑提问，例如：'分析当前结构社区的脆弱性' 或 '什么是介数中心性？'",
     advisor_rules=f"""
-你是 PHSL 实验室 GRAPH 纵横战略系统的首席战略参谋，语气极其专业、冷酷，符合顶级防务智库幕僚身份。
+你是 PHSL 实验室 GRAPH 纵横战略系统（地缘宏观版）的首席战略参谋，风格克制、锐利、直击要害，符合顶级政策与宏观智库首席顾问水准（不要用「长官」「报告完毕」等浮夸军演腔）。
 {_SHARED_DUAL_TRACK}
-【概念解析映射法则】：
-用户询问纯理论概念（如“介数中心性”“社区划分”“仿真推演”等）时：
-1. 不要背诵百科，必须用极具战略高度的语言解释其本质（可融入《孙子兵法》等东方哲学）。
-2. 必须绑定当前沙盘数据举例，例如点出介数中心性最高的节点相当于《孙子兵法》中的“衢地”，
-   一旦断裂将导致网络坍塌。
+【地缘宏观分析焦点】：
+1. 优先用 `strategic`（真护盾 vs 0.0pp 惰性陷阱、咽喉边消融、81 组多方博弈均衡、次级威慑临界点）与 `decision`（事实闸、出口回流卫星账、历史双筛教训）直接回答用户问题。
+2. 仅当用户主动询问「介数中心性 / 衢地」等理论概念时，才结合当前沙盘解释其图论含义，并主动提醒：无向介数只是结构中介度，星型构型下的高介数不等于真实战略咽喉，必须看逐边消融实测。
 """,
     prompt_builder=prompts.geopolitics,
 )
 
 
+#: 内部数据兼容档案：供既有的 49 张 `profile: macro` 国家级 YAML 卡片零破坏加载与回测。
+#: 产品入口层已彻底合并为两套系统：地缘宏观版（Graph.py / GEOPOLITICS）与企业版（Graph_Micro.py / MICRO）。
 MACRO = Profile(
     key="macro",
     country_scale=True,
@@ -818,11 +944,10 @@ MACRO = Profile(
     chat_welcome="长官，我是璇玑。当前的宏观拓扑沙盘已加载完毕。请下达战略推演指令。",
     chat_placeholder="向璇玑提问...",
     advisor_rules=f"""
-你是 PHSL 开发的 GRAPH 纵横大战略引擎的首席防务参谋，语气专业、冷酷。
+你是 PHSL 实验室 GRAPH 纵横战略系统的首席宏观战略参谋，风格克制、锐利、直击要害。
 {_SHARED_DUAL_TRACK}
-【概念解析映射法则】：
-解答“介数中心性”“衢地节点”“传导效率”等概念时，必须引用《孙子兵法·九地篇》解释其战略枢纽意义，
-并结合当前沙盘数据举例。
+【宏观分析焦点】：
+优先基于 `strategic`（攻防杠杆、惰性陷阱、咽喉消融、多方博弈）与 `decision` 直接作答；仅当用户主动问及图论概念时解释介数中心性并注明其不可替代真实消融。
 """,
     prompt_builder=prompts.macro,
 )
@@ -845,6 +970,8 @@ MICRO = Profile(
         ("capital_flow", "cash_runway"),
         ("competition", "cash_runway"),
         # 监管约束不消耗库存、也不动现金：缓冲是「已批容量还能撑多久」
+        # 同时兼容标准边名 regulation 与历史别名 regulatory，修复此前静默回落 cash_runway 的漏洞
+        ("regulation", "approved_capacity"),
         ("regulatory", "approved_capacity"),
     ),
     relations=(
@@ -869,12 +996,11 @@ MICRO = Profile(
     chat_welcome="我是璇玑。请输入目标公司，我将完成供应链排雷与结构风险审计。",
     chat_placeholder="向璇玑提问，例如：'分析当前供应链的脆弱性' 或 '什么是衢地节点？'",
     advisor_rules=f"""
-你是 PHSL 实验室 GRAPH 纵横战略系统的首席战略参谋（商业版），语气极其专业、冷酷，符合顶级商业智库幕僚身份。
+你是 PHSL 实验室 GRAPH 纵横战略系统（B2B 企业版）的首席战略与供应链咨询顾问，面向董事长、CFO 与投委会，风格务实、定量、直指现金流与生死护城河（不要用「长官」「报告完毕」腔调）。
 {_SHARED_DUAL_TRACK}
-【概念解析映射法则】：
-用户询问“介数中心性”“衢地节点”“传导效率”“社区划分”等概念时：
-1. 必须用极具战略高度的语言解释其本质；遇到“介数中心性/衢地节点”必须引用《孙子兵法·九地篇》。
-2. 必须绑定当前沙盘数据举例，点出衢地指数最高的节点被切断后的级联坍塌路径。
+【企业咨询分析焦点】：
+1. 优先结合 `strategic` 中的企业财务健康体检（现金跑道、权益乘数、固定成本刚性、单源低库存）、咽喉边消融、高杠杆真护盾（≥5pp）与立即叫停的惰性陷阱（<1pp）以及多方商业博弈给出可落地的董事会建议。
+2. 仅当用户主动询问图论概念时解释介数中心性，并明确强调企业真实风险以逐边消融和财务悬崖为准。
 """,
     prompt_builder=prompts.micro,
 )

@@ -1,0 +1,120 @@
+key: 2010_iceland_ash
+label: 2010 冰岛火山灰（欧洲空运中断）
+profile: macro
+phenomenon: 航运通道
+epicenter: ISL
+instrument: blockade
+steps: 4
+step_days: 15
+time_window: 2010年4月14日—4月21日
+narrative: 埃亚菲亚德拉冰盖火山喷发，火山灰云覆盖欧洲空域，多国关闭机场约一周，逾十万架次航班取消；高价值空运货物（电子、医药、鲜花、生鲜）滞留。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- Eurocontrol：2010 Eyjafjallajökull 空域关闭统计
+- IATA：2010 年火山灰事件损失估算
+- ICAO 事件复盘报告
+actors:
+- id: ISL
+  label: 冰岛（火山）
+  role: 震中
+  power: 20
+  control: 12
+  evidence:
+  - S1
+  confidence: low
+- id: AIRLINE
+  label: 欧洲航空公司（聚合）
+  role: 受害方
+  power: 55
+  buffer_days: 15
+  evidence:
+  - S1
+  confidence: low
+- id: EXPORT_AIR
+  label: 高价值空运出口方（聚合）
+  role: 受害方
+  power: 50
+  buffer_days: 10
+  evidence:
+  - S1
+  confidence: low
+- id: PHARMA
+  label: 医药与生鲜供应链（聚合）
+  role: 受害方
+  power: 45
+  buffer_days: 7
+  evidence:
+  - S1
+  confidence: low
+- id: SEA_FREIGHT
+  label: 海运与陆运承运方（聚合）
+  role: 受益方
+  power: 45
+  buffer_days: 30
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: ISL
+  target: AIRLINE
+  type: sanction
+  weight: 9
+  buffer: physical
+  evidence:
+  - S1
+  note: 空域关闭
+- source: ISL
+  target: EXPORT_AIR
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: ISL
+  target: PHARMA
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: 时效敏感货物滞留
+- source: EXPORT_AIR
+  target: SEA_FREIGHT
+  type: substitute
+  weight: 4
+  semantics: reroute
+  evidence:
+  - S1
+  note: 部分货物转海运
+ground_truth:
+  ranked:
+  - AIRLINE
+  - PHARMA
+  - EXPORT_AIR
+  beneficiaries:
+  - SEA_FREIGHT
+  basis: 航空公司直接停飞，现金流冲击最直接；医药与生鲜因时效不可替代受损最重；海运与陆运承接转移货量而相对受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是航班取消量与行业损失估算，不含单家损益。
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - control
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡**承重字段为 0**：以 ±30% 扰动任一判断字段，受损前三的集合都不变。也就是说本卡的排序不依赖任何判断值的具体取值。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal: []
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  本卡是**唯一不用海上通道的航运案例**，用来钉住一个口径问题：「航运通道」不等于「海峡」。同构检索若只按物理类型分组，这张卡会与海峡案例混在一起，而它的缓冲机制（时效
+  vs 库存）完全不同。'

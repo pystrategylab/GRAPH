@@ -1,0 +1,259 @@
+key: 2012_iran_swift_exclusion
+label: 2012 伊朗 SWIFT 排除与欧美石油金融次级制裁
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 金融汇率
+epicenter: USA
+instrument: financial_sanction
+steps: 6
+step_days: 60
+time_window: 2012年3月—2013年3月
+narrative: 2012 年 3 月欧盟决议推动 SWIFT 切断受制裁伊朗银行连接，配合美国 NDAA 2012 次级金融制裁要求买方削减伊朗原油采购。伊朗原油出口腰斩、里亚尔暴跌并陷入深度衰退；土耳其面临黄金换油结算审查，印/韩/日被迫切换高价替代原油并承担结算摩擦；沙特与伊拉克作为核心替代产油国承接份额受益。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库金融通道补强 2026-12-19）
+updated_at: '2026-12-19'
+financial_shock:
+  rate_hike_bps: 50
+  fx_depreciation: 0.40
+  capital_flight_intensity: 0.45
+  swift_freeze: 0.85
+  targeted_actors: [IRN, TUR]
+  basis: 2012-03 SWIFT 切断伊朗银行连接 + 美国 NDAA 2012 次级金融制裁，伊朗外贸结算冻结与里亚尔贬值逾五成
+sources:
+- U.S. NDAA FY2012 Sec. 1245 & EU Council Regulation 267/2012 (SWIFT Disconnection)
+- EIA / IEA 2012—2013 Iran Crude Oil Export Reduction & Asian Buyer Shifts
+- IMF Country Report (2014) — Islamic Republic of Iran GDP & Exchange Rate Impact
+actors:
+- id: USA
+  label: 美国（次级金融制裁发起方）
+  role: 震中
+  power: 100
+  control: 55
+  gdp_usd_tn: 16.2
+  reserves_usd_bn: 150.0
+  monthly_import_usd_bn: 190.0
+  reserve_currency_issuer: 1
+  volatility: 0.20
+  strategic_intent_group: 1
+  external_debt_gdp: 0.95
+  fx_debt_share: 0.05
+  financial_openness: 0.95
+  swift_dependency: 0.15
+  evidence: [S1]
+  confidence: medium
+- id: IRN
+  label: 伊朗
+  role: 受害方
+  power: 38
+  control: 14
+  gdp_usd_tn: 0.45
+  reserves_usd_bn: 30.0
+  monthly_import_usd_bn: 5.5
+  reserve_currency_issuer: 0
+  volatility: 0.60
+  strategic_intent_group: 2
+  fixed_cost_share: 0.35
+  self_sufficiency: 0.25
+  external_debt_gdp: 0.08
+  fx_debt_share: 0.80
+  financial_openness: 0.35
+  swift_dependency: 0.90
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: TUR
+  label: 土耳其（邻国贸易与黄金换油结算方）
+  role: 受害方
+  power: 45
+  control: 10
+  gdp_usd_tn: 0.88
+  reserves_usd_bn: 100.0
+  monthly_import_usd_bn: 19.5
+  reserve_currency_issuer: 0
+  volatility: 0.45
+  strategic_intent_group: 3
+  fixed_cost_share: 0.20
+  self_sufficiency: 0.20
+  external_debt_gdp: 0.39
+  fx_debt_share: 0.85
+  financial_openness: 0.72
+  swift_dependency: 0.82
+  evidence: [S1, S2]
+  confidence: medium
+- id: IND
+  label: 印度（卢比机制绕行买方）
+  role: 受害方
+  power: 62
+  control: 12
+  gdp_usd_tn: 1.83
+  reserves_usd_bn: 295.0
+  monthly_import_usd_bn: 40.0
+  reserve_currency_issuer: 0
+  volatility: 0.35
+  strategic_intent_group: 3
+  self_sufficiency: 0.25
+  external_debt_gdp: 0.22
+  fx_debt_share: 0.70
+  financial_openness: 0.45
+  swift_dependency: 0.65
+  evidence: [S2]
+  confidence: medium
+- id: KOR
+  label: 韩国（凝析油买方）
+  role: 受害方
+  power: 55
+  control: 12
+  gdp_usd_tn: 1.28
+  reserves_usd_bn: 325.0
+  monthly_import_usd_bn: 43.0
+  reserve_currency_issuer: 0
+  volatility: 0.30
+  strategic_intent_group: 1
+  self_sufficiency: 0.10
+  external_debt_gdp: 0.32
+  fx_debt_share: 0.72
+  financial_openness: 0.80
+  swift_dependency: 0.75
+  evidence: [S2]
+  confidence: medium
+- id: JPN
+  label: 日本（原油买方）
+  role: 受害方
+  power: 80
+  control: 20
+  gdp_usd_tn: 6.20
+  reserves_usd_bn: 1260.0
+  monthly_import_usd_bn: 73.0
+  reserve_currency_issuer: 1
+  volatility: 0.25
+  strategic_intent_group: 1
+  self_sufficiency: 0.10
+  external_debt_gdp: 0.60
+  fx_debt_share: 0.15
+  financial_openness: 0.90
+  swift_dependency: 0.30
+  evidence: [S2]
+  confidence: medium
+- id: SAU
+  label: 沙特阿拉伯（主力替代产油国）
+  role: 受益方
+  power: 58
+  control: 28
+  gdp_usd_tn: 0.74
+  reserves_usd_bn: 650.0
+  monthly_import_usd_bn: 13.0
+  reserve_currency_issuer: 0
+  volatility: 0.25
+  strategic_intent_group: 1
+  external_debt_gdp: 0.12
+  fx_debt_share: 0.75
+  financial_openness: 0.65
+  swift_dependency: 0.60
+  evidence: [S2]
+  confidence: medium
+- id: IRQ
+  label: 伊拉克（重质油替代增量方）
+  role: 受益方
+  power: 35
+  control: 14
+  gdp_usd_tn: 0.22
+  reserves_usd_bn: 70.0
+  monthly_import_usd_bn: 4.5
+  reserve_currency_issuer: 0
+  volatility: 0.40
+  strategic_intent_group: 3
+  external_debt_gdp: 0.25
+  fx_debt_share: 0.85
+  financial_openness: 0.25
+  swift_dependency: 0.70
+  evidence: [S2]
+  confidence: medium
+relations:
+- source: USA
+  target: IRN
+  type: sanction
+  weight: 10
+  buffer: import_cover
+  evidence: [S1, S3]
+  note: SWIFT 切断与次级美元结算全面封锁
+- source: USA
+  target: TUR
+  type: sanction
+  weight: 6
+  buffer: import_cover
+  evidence: [S1]
+  note: 针对土伊黄金换油与国有银行次级制裁压力
+- source: IRN
+  target: IND
+  type: trade
+  weight: 7
+  buffer: import_cover
+  evidence: [S2]
+  note: 伊朗对印原油供给与跨境支付受阻
+- source: IRN
+  target: KOR
+  type: trade
+  weight: 6
+  buffer: import_cover
+  evidence: [S2]
+  note: 伊朗对韩凝析油与海运保险中断
+- source: IRN
+  target: JPN
+  type: trade
+  weight: 5
+  buffer: import_cover
+  evidence: [S2]
+  note: 日本炼厂压减伊朗原油份额
+- source: IRN
+  target: SAU
+  type: substitute
+  semantics: relief
+  weight: 8
+  rent: 0.15
+  evidence: [S2]
+  note: 沙特增产填补伊朗退出的亚洲与欧洲市场份额
+- source: IRN
+  target: IRQ
+  type: substitute
+  semantics: relief
+  weight: 6
+  rent: 0.12
+  evidence: [S2]
+  note: 伊拉克重质含硫原油承接印度与亚洲买家增量
+- source: IRN
+  target: TUR
+  type: demand_loss
+  weight: 6
+  share: 0.18
+  export_revenue_usd_bn: 9.9
+  evidence: [S2]
+  note: 伊朗进口能力萎缩拖累土耳其对伊工业品与机械出口
+- source: IRN
+  target: KOR
+  type: demand_loss
+  weight: 5
+  share: 0.12
+  export_revenue_usd_bn: 6.2
+  evidence: [S2]
+  note: 韩国对伊汽车部件与家电出口因结算冻结收缩
+ground_truth:
+  ranked: [IRN, TUR, IND, KOR, JPN]
+  beneficiaries: [SAU, IRQ]
+  basis: 2012—2013 年伊朗实际 GDP 萎缩约 -6.6%、原油出口从 250 万桶/日跌至约 110 万桶/日；土耳其面临银行次级合规风险与双边贸易收缩；印/韩/日承受绕行与换油成本；沙特与伊拉克显著增产受益。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 金融结算封锁深度与原油切换摩擦排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡验证次级 SWIFT 清算冻结与替代产油国承接结构。
+calibration:
+  sourced: [reserves_usd_bn, monthly_import_usd_bn, external_debt_gdp]
+  judgment: [control, fixed_cost_share, swift_dependency]
+  card_level_sourced: []
+  note: 2012 年宏观外储与进口口径来自 IMF/EIA；次级金融控制力与 SWIFT 依赖度为结构判断。
+  signoff: experimental
+  signoff_note: 历史金融通道首批实证卡（首次实证 SWIFT 排除事件）。
+  pivotal: [control, swift_dependency]
+  reasoned:
+    control: control=55（震中 USA）反映美欧联合主导 SWIFT 与美元原油结算体系的强制执行力，无公开单一统计值。
+notes: 2012 伊朗 SWIFT 排除非星型多跳历史卡：覆盖次级清算冻结、替代产油国承接与对土/韩反向需求回流。

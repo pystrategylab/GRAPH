@@ -7,17 +7,14 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:  # pragma: no cover
-    from .profiles import Profile
+from typing import Any
 
 
-def _relation_catalog(profile: "Profile") -> str:
+def _relation_catalog(profile: Any) -> str:
     return "、".join(f"'{r.key}'({r.label})" for r in profile.relations)
 
 
-def geopolitics(profile: "Profile", query: str, time_window: str, raw_intel: str = "") -> str:
+def geopolitics(profile: Any, query: str, time_window: str, raw_intel: str = "") -> str:
     return f"""
     你是一个隶属于 PHSL 的高级地缘战略与经济情报审计专家。
 
@@ -34,6 +31,8 @@ def geopolitics(profile: "Profile", query: str, time_window: str, raw_intel: str
        - 90-100：超级大国或拥有绝对定价权/技术垄断权的实体。
        - 70-89：区域强国或掌握不可替代供应链的关键节点。
        - 50-69：具备一定博弈能力但高度依赖外部的节点。
+       - 若知道 GDP，请填 gdp_usd_tn（万亿美元），power 可按基准换算。
+    2b. 环节控制力 (control, 1-100) = 100 × 该实体对被切断环节的供给份额（如掌控 25% 关键资源填 25；不掌握卡口则与 power 相同）。
     3. 战略缓冲（天，0-365）：**优先给可复算的输入，而不是拍一个分数**：
        - stock_days：若有权威储备天数（IEA 石油储备义务、粮食库存天数、关键矿产库存）直接填；
        - 否则填 reserves_usd_bn（外汇储备，十亿美元）与 monthly_import_usd_bn（月度进口额，十亿美元/月），
@@ -58,7 +57,7 @@ def geopolitics(profile: "Profile", query: str, time_window: str, raw_intel: str
     """
 
 
-def macro(profile: "Profile", query: str, time_window: str, raw_intel: str = "") -> str:
+def macro(profile: Any, query: str, time_window: str, raw_intel: str = "") -> str:
     return f"""
     你是一个隶属于 PHSL 的高级地缘战略与大国博弈审计专家。
 
@@ -97,7 +96,7 @@ def macro(profile: "Profile", query: str, time_window: str, raw_intel: str = "")
     """
 
 
-def micro(profile: "Profile", query: str, time_window: str, raw_intel: str = "") -> str:
+def micro(profile: Any, query: str, time_window: str, raw_intel: str = "") -> str:
     return f"""
     你是一个隶属于 PHSL 的高级企业审计与供应链排雷专家。
 

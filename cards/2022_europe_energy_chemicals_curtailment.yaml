@@ -1,0 +1,236 @@
+key: 2022_europe_energy_chemicals_curtailment
+label: 2022 欧洲高气价下高耗能化工与电解铝企业减产外迁
+profile: micro
+profiles:
+- micro
+epicenter: GAZPROM_EU
+instrument: outage
+phenomenon: 供应链断点
+steps: 5
+step_days: 60
+time_window: 2022年3月—2023年3月
+narrative: 2022 年俄欧管道气锐减使欧洲 TTF 气价与工业电价飙升数倍，高固定成本与高能源密集型欧洲重资产企业首当其冲：欧洲电解铝冶炼产能半数关停、雅苒化肥（Yara）大幅停产欧洲合成氨产线、巴斯夫（BASF）路德维希港基地被迫永久裁撤部分高耗能装置；而低气耗多区域布局的西门子影响甚微，坐拥廉价页岩气原料的北美陶氏化学（Dow）与中东 SABIC 承接全球化工份额明显受益。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（企业历史同构补强 2026-12-20）
+updated_at: '2026-12-20'
+sources:
+- BASF / Yara International / Norsk Hydro / Covestro / Dow Inc. / SABIC FY2022—FY2023 公开年报
+- European Aluminium & Cefic 2022 欧洲高耗能工业产能关停统计报告
+notes: 企业级「重资产高固定成本 + 能源要素价格剧变 → 产能洗牌与海外低成本竞争者抄底」经典史料锚点。
+
+actors:
+- id: GAZPROM_EU
+  label: 欧洲管道气断供与工业能源成本飙升源
+  role: 震中
+  power: 92
+  control: 62
+  asset_multiplier: 1.8
+  cash_usd_bn: 30.0
+  daily_opex_usd_bn: 0.250
+  stock_days: 90
+  transit_import_share: 0.20
+  self_sufficiency: 0.90
+  fixed_cost_share: 0.35
+  volatility: 0.65
+  export_markets: 8
+  export_to_shock_share: 0.15
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: high
+- id: EU_SMELTERS
+  label: 欧洲电解铝冶炼厂群 (成本倒挂关停约 50% 产能)
+  role: 受害方
+  power: 30
+  control: 16
+  asset_multiplier: 3.1
+  cash_usd_bn: 0.45
+  daily_opex_usd_bn: 0.011
+  stock_days: 22
+  transit_import_share: 0.90
+  self_sufficiency: 0.10
+  fixed_cost_share: 0.44
+  volatility: 0.60
+  export_markets: 4
+  export_to_shock_share: 0.72
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: YARA_EU
+  label: 雅苒化肥欧洲产能 (Yara · 合成氨大面积停产)
+  role: 受害方
+  power: 44
+  control: 28
+  asset_multiplier: 2.5
+  cash_usd_bn: 1.00
+  daily_opex_usd_bn: 0.036
+  stock_days: 28
+  transit_import_share: 0.80
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.52
+  volatility: 0.56
+  export_markets: 6
+  export_to_shock_share: 0.60
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: BASF_EU
+  label: 巴斯夫路德维希港 (BASF · 高气耗一体化工被迫重组)
+  role: 受害方
+  power: 72
+  control: 46
+  asset_multiplier: 2.2
+  cash_usd_bn: 3.20
+  daily_opex_usd_bn: 0.165
+  stock_days: 35
+  transit_import_share: 0.72
+  self_sufficiency: 0.30
+  fixed_cost_share: 0.48
+  volatility: 0.48
+  export_markets: 10
+  export_to_shock_share: 0.48
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: COVESTRO
+  label: 科思创 (Covestro · 欧洲聚氨酯利润骤降)
+  role: 受害方
+  power: 46
+  control: 26
+  asset_multiplier: 2.1
+  cash_usd_bn: 1.25
+  daily_opex_usd_bn: 0.042
+  stock_days: 42
+  transit_import_share: 0.65
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.46
+  volatility: 0.50
+  export_markets: 8
+  export_to_shock_share: 0.45
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: SIEMENS_IND
+  label: 西门子工业 (Siemens · 低气耗数字化装备抗压)
+  role: 第三方
+  power: 84
+  control: 52
+  asset_multiplier: 2.2
+  cash_usd_bn: 10.5
+  daily_opex_usd_bn: 0.160
+  stock_days: 75
+  transit_import_share: 0.25
+  self_sufficiency: 0.68
+  fixed_cost_share: 0.32
+  volatility: 0.30
+  export_markets: 14
+  export_to_shock_share: 0.20
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: DOW_US
+  label: 陶氏化学北美 (Dow · 廉价页岩气原料承接化工转单)
+  role: 受益方
+  power: 74
+  control: 48
+  asset_multiplier: 2.3
+  cash_usd_bn: 3.90
+  daily_opex_usd_bn: 0.120
+  stock_days: 70
+  transit_import_share: 0.15
+  self_sufficiency: 0.85
+  fixed_cost_share: 0.38
+  volatility: 0.36
+  export_markets: 12
+  export_to_shock_share: 0.18
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: SABIC_ME
+  label: 沙特基础工业 (SABIC · 低价天然气原料套利出口)
+  role: 受益方
+  power: 72
+  control: 46
+  asset_multiplier: 1.6
+  cash_usd_bn: 12.5
+  daily_opex_usd_bn: 0.095
+  stock_days: 80
+  transit_import_share: 0.10
+  self_sufficiency: 0.92
+  fixed_cost_share: 0.35
+  volatility: 0.32
+  export_markets: 12
+  export_to_shock_share: 0.12
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: high
+
+relations:
+- source: GAZPROM_EU
+  target: EU_SMELTERS
+  type: supply_chain
+  weight: 9
+  buffer: physical
+  evidence: [S2]
+  note: 欧洲电价飙升迫使 Slovalco、Alcoa 等冶炼厂关停约 110 万吨/年原生铝产能
+- source: GAZPROM_EU
+  target: YARA_EU
+  type: supply_chain
+  weight: 8
+  buffer: physical
+  evidence: [S1]
+  note: 天然气既是合成氨能源也是原料，雅苒 2022Q3 一度关停欧洲约 65% 合成氨产能
+- source: GAZPROM_EU
+  target: BASF_EU
+  type: supply_chain
+  weight: 7
+  buffer: physical
+  evidence: [S1]
+  note: 巴斯夫 2022 年欧洲天然气采购成本大增 22 亿欧元，永久关停路德维希港部分合成氨与 TDI 产线
+- source: BASF_EU
+  target: COVESTRO
+  type: supply_chain
+  weight: 5
+  buffer: physical
+  evidence: [S1]
+  note: 基础化工原料与欧洲工业蒸汽成本双重推升压垮科思创 2022 净利润转亏
+- source: GAZPROM_EU
+  target: SIEMENS_IND
+  type: supply_chain
+  weight: 2
+  buffer: physical
+  evidence: [S1]
+  note: 西门子低气耗且自动化订单强劲，几乎不受气价直接冲击
+- source: BASF_EU
+  target: DOW_US
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S1]
+  note: 欧洲基础化学品减产后北美页岩气化工承接全球出口份额
+- source: YARA_EU
+  target: SABIC_ME
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S1]
+  note: 中东低价气源化肥与基础化工趁欧洲停产扩大对欧与亚洲出口
+
+ground_truth:
+  ranked:
+  - EU_SMELTERS
+  - YARA_EU
+  - BASF_EU
+  - COVESTRO
+  - SIEMENS_IND
+  beneficiaries:
+  - DOW_US
+  - SABIC_ME
+  basis: 欧洲原生铝产能关停约 50% 创半世纪新低；雅苒一度停产欧洲 65% 合成氨产能；巴斯夫 2022 年净亏 6.27 亿欧元并启动路德维希港结构性裁员减产；科思创 2022 年由盈转亏 2.72 亿欧元；西门子工业保持高盈利增长；北美陶氏与中东 SABIC 凭借低廉原料成本获得显著成本套利优势。
+  evidence: [S1, S2]
+  magnitude_gap: 企业级能源要素成本倒挂与产能关停按物理断链口径建图，仅验证行业减产洗牌排序与海外低成本受益方向。
+
+calibration:
+  sourced: [cash_usd_bn, daily_opex_usd_bn, asset_multiplier]
+  judgment: [control, stock_days, fixed_cost_share, power, volatility]
+  note: 产能停产比例与财务数据来自各公司 FY2022 年报及 European Aluminium 统计。

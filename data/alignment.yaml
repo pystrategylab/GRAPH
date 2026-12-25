@@ -1,0 +1,173 @@
+# 阵营一致度（bloc）与禁运（embargo）的来源表
+#
+# 设计原则：存的是**可查的法条状态**，不是「友好度打分」。
+#
+# 为什么拆成两个字段（2026-11-22 第二轮）：
+#   原先只有一个 `align`，把两件不同的事混成一个数——
+#     · bloc     同盟：战时会不会站一边（依据：共同防御条约）
+#     · embargo  禁运：现在能不能把货卖给对方（依据：制裁清单 / 出口管制）
+#   对「替代/转单边」真正起作用的是 **embargo**，不是 bloc。
+#   若不拆，`CHN→VNM`（越南承接转单）会因为「中越无共同防御条约」被拦掉，
+#   而那是普通贸易——填任何值都错。
+#
+# 缺省行为：表里没有的对 → bloc 回落到 1.0（不限制）、embargo 回落到 false（不禁运）。
+# **不猜、不插值**；缺口由 `python run_alignment_audit.py` 分成两栏列出。
+#
+# 历史口径：本表写的是**当下**状态。1973/1979 那两张卡的关系与今天相反，
+# 硬套就是时代错置——审计会把 2000 年以前的卡片标为「历史案例，不适用」。
+
+version: 2
+updated_at: "2026-11-22"
+
+bloc_mapping:
+  mutual_defense: 1.0
+  quasi_alliance: 0.8
+  strategic_partnership: 0.5
+  none: 0.2
+  adversarial: 0.0
+
+pairs:
+  - a: AUS
+    b: USA
+    bloc: mutual_defense
+    value: 1.0
+    embargo: false
+    since: "1951"
+    source: ANZUS 条约（1951-09-01，澳/新/美共同防御）；美国驻澳使馆 70 周年声明
+    url: https://au.usembassy.gov/secretary-blinken-celebrating-70-years-of-the-anzus-treaty
+
+  - a: USA
+    b: JPN
+    bloc: mutual_defense
+    value: 1.0
+    embargo: false
+    since: "1960"
+    source: 《日美相互合作与安全保障条约》（1960）
+    url: https://www.wikiwand.com/zh/澳大利亞國防軍
+
+  - a: AUS
+    b: JPN
+    bloc: quasi_alliance
+    value: 0.8
+    embargo: false
+    since: "2022"
+    source: 日澳《互惠准入协定》（RAA，2022）与《安全保障合作共同宣言》（2022）
+    url: https://www.wikiwand.com/zh/澳大利亞國防軍
+
+  - a: USA
+    b: KOR
+    bloc: mutual_defense
+    value: 1.0
+    embargo: false
+    since: "1953"
+    source: 《美韩共同防御条约》（1953-10-01 签署，1954-11-18 生效，无限期）
+    url: https://wikiwand.com/zh-cn/韓美共同防禦條約
+
+
+  # ---- 2026-11-22 补齐：以下各对**只需证明「无相互制裁」**，不需要条约 ----
+  # 依据写法统一为「未见相互制裁框架」：这是可反驳的否定命题——若哪天出现制裁，
+  # 官方清单会先更新，本表随之改。刻意不写「友好/伙伴」这类无法核实的关系评价。
+  - a: USA
+    b: EGY
+    bloc: none
+    value: 0.2
+    embargo: false
+    since: "1979"
+    source: 埃以和约后美国对埃援助关系；未见相互制裁（2026-11 状态，未逐项核对制裁清单）
+
+  - a: AUS
+    b: DZA
+    bloc: none
+    value: 0.2
+    embargo: false
+    since: "—"
+    source: 粮食出口国与进口国的普通贸易关系；未见相互制裁（2026-11 状态）
+
+  - a: CAN
+    b: IDN
+    bloc: none
+    value: 0.2
+    embargo: false
+    since: "—"
+    source: 小麦出口国与进口国的普通贸易关系；未见相互制裁（2026-11 状态）
+
+  - a: POL
+    b: BLR
+    bloc: adversarial
+    value: 0.0
+    embargo: true
+    since: "2021"
+    source: 欧盟自 2021 年起对白俄罗斯的分行业制裁（含钾肥、石油产品）；波兰为欧盟成员国适用
+    note: 这条边在 2014 俄禁令卡里是「白俄罗斯转口承接」，2021 年后该通道受阻
+
+  - a: LTU
+    b: TUR
+    bloc: none
+    value: 0.2
+    embargo: false
+    since: "—"
+    source: 均为 WTO 成员、无相互制裁（2026-11 状态）
+
+  - a: POL
+    b: RUS
+    bloc: adversarial
+    value: 0.0
+    embargo: true
+    since: "2022"
+    source: 欧盟对俄分行业制裁；波兰适用（食品类另受俄 2014 反制裁）
+    note: RUS_AGRI 为俄方农业主体，方向相反但同属受制裁通道
+
+  - a: CHN
+    b: VNM
+    bloc: none
+    value: 0.2
+    embargo: false
+    since: "—"
+    source: 无共同防御条约，但无相互制裁；同属 RCEP（2026-11 状态）
+
+  - a: CHN
+    b: MEX
+    bloc: none
+    value: 0.2
+    embargo: false
+    since: "—"
+    source: 无共同防御条约，但无相互制裁（2026-11 状态）
+
+  - a: EGY
+    b: ZAF
+    bloc: none
+    value: 0.2
+    embargo: false
+    since: "—"
+    source: 均为非洲大陆自贸区成员、无相互制裁（2026-11 状态）
+
+  - a: IND
+    b: USA
+    bloc: strategic_partnership
+    value: 0.5
+    embargo: false
+    since: "2016"
+    source: 美印「主要防务伙伴」定位（2016 起）；CBAM 场景下不构成禁运
+
+  - a: TUR
+    b: USA
+    bloc: strategic_partnership
+    value: 0.5
+    embargo: false
+    since: "—"
+    source: 北约成员；虽有 CAATSA 等单点限制，能源/钢铁贸易不属禁运范围
+
+  # ---- 仍未填：RUS–USA / RUS–NOR / RUS–QAT（2022 欧洲能源卡）----
+  # 这三条边的语义是「俄罗斯受损 → 美/挪/卡承接缺口」，但 embargo 要回答的是
+  # **「承接方能不能卖」**，而表的键是「受害者→承接方」。两者不是同一个问题：
+  # 填 true（美俄能源禁令属实）会把承接方一起拦掉，方向错了；
+  # 填 false 又会读成「美俄之间没有禁令」，与事实相反。
+  # ⇒ 需要先把「边端点」与「供货关系」区分开（例如在边上直接写 embargo），
+  #   否则这三条只能留空。留空 = 不禁运 = 维持 2026-11-22 之前的行为。
+
+# 待补（应当按「同盟」与「禁运」分别填，不要混）：
+#   同盟维度缺口：CHN–RUS（睦邻友好条约，无共同防御义务）、CHN–USA（无条约）
+#   禁运维度缺口：RUS–USA / RUS–NOR / RUS–QAT（2022 起西方对俄能源与金融限制）、
+#                 EU–RUS、IND–USA / TUR–USA（CBAM 场景，属碳成本而非禁运）
+#   明确「无禁运」即可的对：CHN–VNM、CHN–MEX、CAN–IDN、AUS–DZA、USA–EGY、POL–BLR、LTU–TUR
+#   —— 这些只需一句「无相互制裁框架」，不需要条约依据。

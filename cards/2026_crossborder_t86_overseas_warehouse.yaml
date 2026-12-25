@@ -1,0 +1,265 @@
+key: 2026_crossborder_t86_overseas_warehouse
+label: 2026—2027 跨境电商取消 T86 小额免税与海外仓重资产切换现金流压测
+profile: micro
+profiles:
+- micro
+epicenter: US_CBP
+instrument: tariff
+instruments:
+- tariff
+- compliance_cost
+as_of: '2026-12-20'
+assumption_status: scenario
+steps: 6
+step_days: 60
+time_window: 情景假设：美方全面取消 800 美元以下 T86 小额包裹免税清关并加征正式报关合规费，迫使出海平台与大卖从“空运直邮轻资产”切换至“海运备货海外仓重资产”的 12 个月阵痛期
+narrative: |
+  面向中国出海电商平台、年营收 5–50 亿深圳/杭州品牌大卖 CFO 与跨境物流企业的实战压力测试卡：
+  美国海关（US_CBP）取消 T86 小额免税并升级正式报关查验（叠加关税与清关合规成本 regulatory_burden），
+  全链被迫从“7 天空运小包轻资产”转入“45—90 天海运备货 + 北美海外仓固定租金”的重资产模式。
+  图谱对照厚现金多渠道品牌大卖（安克类 ANKER_TOP）、高韧性出海平台（TEMU_SHEIN）、
+  资金链紧张的深圳腰部铺货大卖（MID_SELLER）、骤然失血的中美空运包机商（AIR_FREIGHT）与承接海运备货转单的美线海运货代（SEA_LOGISTICS），
+  定量揭示“跨境卖家的死穴往往不在关税本身，而在备货账期拉长导致的现金跑道骤降与海外仓固定成本刚性”。
+status: draft
+version: 1
+reviewer: 企业版情景推演（非史料案例）
+updated_at: '2026-12-20'
+sources:
+- 美国海关与边境保护局（CBP）Section 321 / T86 正式报关合规口径与行业清关费率估算（2025—2026）
+- 安克创新 / 跨境电商上市大卖公开年报现金周转、海外仓费用与库存天数行业基线（2024—2025）
+notes: >
+  企业版跨境电商资金链与合规洗牌压测卡（status: draft，无 ground_truth）：
+  同时通电「市场准入（market_access）+ 海外仓备货资金挤兑（capital_flow → cash_runway）+ 正式报关合规成本（regulatory_burden）
+  + 空转海替代受益（substitute）」，适合为出海企业做资金安全垫与海外仓重资产节奏决策。
+
+actors:
+- id: US_CBP
+  label: 美国海关与关税新规 (US CBP · 取消 T86 源)
+  role: 震中
+  power: 100
+  control: 42
+  gdp_usd_tn: 0.500
+  asset_multiplier: 1.2
+  cash_usd_bn: 100.0
+  daily_opex_usd_bn: 0.500
+  stock_days: 120
+  transit_import_share: 0.20
+  self_sufficiency: 0.80
+  fixed_cost_share: 0.15
+  volatility: 0.25
+  export_markets: 12
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: TEMU_SHEIN
+  label: 头部跨境出海平台 (全托管/半托管龙头)
+  role: 摇摆枢纽
+  power: 72
+  control: 62
+  gdp_usd_tn: 0.085
+  asset_multiplier: 2.1
+  cash_usd_bn: 22.0
+  daily_opex_usd_bn: 0.165
+  stock_days: 45
+  transit_import_share: 0.55
+  self_sufficiency: 0.45
+  fixed_cost_share: 0.36
+  regulatory_burden: 0.07
+  volatility: 0.48
+  export_markets: 8
+  export_to_shock_share: 0.42
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: medium
+- id: ANKER_TOP
+  label: 头部品牌出海大卖 (高毛利多渠道标杆)
+  role: 第三方
+  power: 52
+  control: 34
+  gdp_usd_tn: 0.0038
+  asset_multiplier: 2.0
+  cash_usd_bn: 0.72
+  daily_opex_usd_bn: 0.0068
+  stock_days: 78
+  transit_import_share: 0.42
+  self_sufficiency: 0.38
+  fixed_cost_share: 0.32
+  regulatory_burden: 0.05
+  volatility: 0.36
+  export_markets: 9
+  export_to_shock_share: 0.46
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: medium
+- id: MID_SELLER
+  label: 深圳腰部铺货大卖 (切海外仓压货高杠杆样本)
+  role: 受害方
+  power: 24
+  control: 12
+  gdp_usd_tn: 0.0005
+  asset_multiplier: 3.4
+  cash_usd_bn: 0.042
+  daily_opex_usd_bn: 0.00085
+  stock_days: 92
+  transit_import_share: 0.85
+  self_sufficiency: 0.12
+  fixed_cost_share: 0.52
+  regulatory_burden: 0.08
+  volatility: 0.62
+  export_markets: 3
+  export_to_shock_share: 0.76
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: medium
+- id: AIR_FREIGHT
+  label: 中美跨境空运包机商 (直邮小包核心运力)
+  role: 受害方
+  power: 30
+  control: 22
+  gdp_usd_tn: 0.0022
+  asset_multiplier: 3.0
+  cash_usd_bn: 0.28
+  daily_opex_usd_bn: 0.0048
+  stock_days: 20
+  transit_import_share: 0.88
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.58
+  regulatory_burden: 0.08
+  volatility: 0.58
+  export_markets: 4
+  export_to_shock_share: 0.74
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: medium
+- id: CN_FACTORY
+  label: 珠三角柔性供应链代工厂 (中小跨境外贸厂)
+  role: 受害方
+  power: 34
+  control: 24
+  gdp_usd_tn: 0.0018
+  asset_multiplier: 2.8
+  cash_usd_bn: 0.18
+  daily_opex_usd_bn: 0.0028
+  stock_days: 55
+  transit_import_share: 0.68
+  self_sufficiency: 0.40
+  fixed_cost_share: 0.60
+  regulatory_burden: 0.08
+  volatility: 0.50
+  export_markets: 5
+  export_to_shock_share: 0.62
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: medium
+- id: OVERSEAS_WH
+  label: 北美第三方海外仓运营商 (重资产租赁枢纽)
+  role: 摇摆枢纽
+  power: 38
+  control: 26
+  gdp_usd_tn: 0.0028
+  asset_multiplier: 3.4
+  cash_usd_bn: 0.35
+  daily_opex_usd_bn: 0.0046
+  stock_days: 60
+  transit_import_share: 0.35
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.72
+  regulatory_burden: 0.05
+  volatility: 0.42
+  export_markets: 6
+  export_to_shock_share: 0.35
+  strategic_intent_group: 3
+  evidence: [S1, S2]
+  confidence: medium
+- id: SEA_LOGISTICS
+  label: 美线海运与头程货代 (空转海替代受益方)
+  role: 受益方
+  power: 46
+  control: 32
+  gdp_usd_tn: 0.0065
+  asset_multiplier: 2.2
+  cash_usd_bn: 1.40
+  daily_opex_usd_bn: 0.0110
+  stock_days: 70
+  transit_import_share: 0.25
+  self_sufficiency: 0.65
+  fixed_cost_share: 0.54
+  volatility: 0.38
+  export_markets: 10
+  export_to_shock_share: 0.30
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: medium
+
+relations:
+- source: US_CBP
+  target: TEMU_SHEIN
+  type: regulation
+  weight: 7
+  buffer: market_access
+  evidence: [S1]
+  note: 取消 T86 小额免税直接抬高全托管直邮清关与合规门槛，倒逼转向半托管/欧洲拉美多元市场
+- source: US_CBP
+  target: MID_SELLER
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 正式报关关税垫资 + 被迫切海运海外仓备货 90 天，瞬间抽干腰部高杠杆卖家 49 天现金跑道
+- source: US_CBP
+  target: ANKER_TOP
+  type: regulation
+  weight: 5
+  buffer: market_access
+  evidence: [S2]
+  note: 头部品牌原本即走一般贸易与北美本土仓，合规增量可控且欧洲/日本多市场缓冲厚
+- source: TEMU_SHEIN
+  target: AIR_FREIGHT
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1]
+  note: 平台大幅削减空运直邮包机运力，高固定折旧（74%）的包机商现金流首当其冲
+- source: MID_SELLER
+  target: CN_FACTORY
+  type: capital_flow
+  weight: 6
+  buffer: cash_runway
+  evidence: [S2]
+  note: 腰部卖家压货回款拉长并向珠三角工厂转嫁 120–180 天账期，二跳挤压代工厂资金链
+- source: MID_SELLER
+  target: OVERSEAS_WH
+  type: capital_flow
+  weight: 4
+  buffer: cash_runway
+  evidence: [S2]
+  note: 中小卖家滞销弃货与仓储坏账对高杠杆海外仓形成次级信用反噬
+- source: AIR_FREIGHT
+  target: SEA_LOGISTICS
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S1]
+  note: 「空转海」大迁移把原直邮空运货量转移至美线海运整柜与拼箱货代
+- source: TEMU_SHEIN
+  target: OVERSEAS_WH
+  type: substitute
+  semantics: relief
+  weight: 4
+  evidence: [S1]
+  note: 半托管与本地履约需求扩张带来海外仓上架与尾程增量订单
+- source: MID_SELLER
+  target: US_CBP
+  type: demand_loss
+  weight: 4
+  revenue_share: 0.12
+  evidence: [S1]
+  note: 低价日用品提价 20–35% 后抑制美国中低收入消费需求并抬升海关查验行政摩擦
+
+export_loss:
+- source: TEMU_SHEIN
+  target: US_CBP
+  share: 0.15
+  export_revenue_usd_bn: 28.0
+  note: 美国本土航空快递尾程（USPS/UPS）与数字广告投放（Meta/Google）承受的反向需求萎缩卫星账

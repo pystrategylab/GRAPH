@@ -1,0 +1,121 @@
+key: 2022_mississippi_drought
+label: 2022 密西西比河水位下降（内河航运中断）
+profile: macro
+phenomenon: 航运通道
+epicenter: USA
+instrument: blockade
+steps: 5
+step_days: 60
+time_window: 2022年6月—2023年1月
+narrative: 美国中西部干旱使密西西比河水位降至数十年来最低，驳船吃水受限、运价飙升，农产品与化肥南下运输受阻，墨西哥湾出口装船放缓。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- USDA AMS：Mississippi River barge rates 2022
+- US Army Corps of Engineers：低水位作业公告 2022
+- USDA Grain Transportation Report 2022
+actors:
+- id: USA
+  label: 美国（内河系统）
+  role: 震中
+  power: 90
+  control: 11
+  gdp_usd_tn: 26.0
+  evidence:
+  - S1
+  confidence: low
+- id: FARMER
+  label: 美国农产品出口方（聚合）
+  role: 受害方
+  power: 45
+  buffer_days: 30
+  evidence:
+  - S1
+  confidence: low
+- id: BARGE
+  label: 驳船承运方（聚合）
+  role: 受害方
+  power: 35
+  buffer_days: 15
+  evidence:
+  - S1
+  confidence: low
+- id: FERT_IN
+  label: 化肥进口方（聚合）
+  role: 受害方
+  power: 40
+  buffer_days: 30
+  evidence:
+  - S1
+  confidence: low
+- id: RAIL
+  label: 铁路承运方（聚合）
+  role: 受益方
+  power: 45
+  buffer_days: 45
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: USA
+  target: BARGE
+  type: sanction
+  weight: 9
+  buffer: physical
+  evidence:
+  - S1
+  note: 吃水限制 → 单船载重下降
+- source: USA
+  target: FARMER
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: 出口装船排队
+- source: USA
+  target: FERT_IN
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: FARMER
+  target: RAIL
+  type: substitute
+  weight: 4
+  semantics: reroute
+  evidence:
+  - S1
+  note: 转铁路，但运力有限
+ground_truth:
+  ranked:
+  - BARGE
+  - FARMER
+  - FERT_IN
+  beneficiaries:
+  - RAIL
+  basis: 驳船承运方运力直接受限、单位成本上升；出口方因装船延迟承担仓储与违约成本；铁路承接部分转移货量而受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是驳船运价与装船量，不是产出损失。
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - control
+  - gdp_usd_tn
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡**承重字段为 0**：以 ±30% 扰动任一判断字段，受损前三的集合都不变。也就是说本卡的排序不依赖任何判断值的具体取值。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal: []
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  与海峡案例的区别：**瓶颈在内陆水道**，且冲击源是气候而非安全事件。'

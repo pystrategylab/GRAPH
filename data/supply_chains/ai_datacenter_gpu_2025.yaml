@@ -1,0 +1,37 @@
+key: ai_datacenter_gpu_2025
+label: 全球 AI 算力芯片与数据中心供应链矩阵（2025）
+sector: AI 算力半导体与云基础设施
+year: 2025
+default_epicenter: TSMC
+default_shock_mode: supply_disruption
+sources:
+- ASML / TSMC / SK Hynix / NVIDIA / Foxconn / Supermicro / Microsoft / Amazon FY2024–FY2025 年报
+- TrendForce 2025 全球 CoWoS 先进封装与 HBM 供给链追踪
+notes: >
+  多跳非星型 4 层企业产业链：光刻设备（ASML）→ 晶圆与 HBM 制造（TSMC / SKHYNIX）→
+  芯片设计（NVDA / AMD / HUAWEI）→ 机柜代工（FOXCONN / SMCI）→ 云买方（MSFT / AMZN / CRWV）。
+  同时包含 AMD/华为 竞品替代边，以及向下游大客户砍单反噬的自动 demand_loss 反向回流边。
+
+flows:
+  # Tier 0 → Tier 1（设备 → 晶圆与存储）
+  - {supplier: ASML, customer: TSMC, annual_usd_bn: 11.8, relation_type: supply_chain, note: EUV 与高数值孔径光刻机独家供给}
+  - {supplier: ASML, customer: SKHYNIX, annual_usd_bn: 4.2, relation_type: supply_chain, note: HBM/DRAM 先进光刻设备}
+  - {supplier: AMAT, customer: TSMC, annual_usd_bn: 6.4, relation_type: supply_chain, note: 先进制程沉积与刻蚀设备}
+  # Tier 1 → Tier 2（制造与 HBM → AI 芯片设计）
+  - {supplier: TSMC, customer: NVDA, annual_usd_bn: 28.5, relation_type: supply_chain, note: 4nm/3nm 与 CoWoS 封装 100% 单源承接}
+  - {supplier: SKHYNIX, customer: NVDA, annual_usd_bn: 18.0, relation_type: supply_chain, note: HBM3E 主力高带宽存储供给}
+  - {supplier: TSMC, customer: AMD, annual_usd_bn: 6.8, relation_type: supply_chain, note: MI300/EPYC 先进制程代工}
+  - {supplier: SMIC, customer: HUAWEI, annual_usd_bn: 3.6, relation_type: supply_chain, note: 昇腾 AI 芯片本土代工通道}
+  # Tier 2 → Tier 3（芯片 → AI 服务器与机柜集成）
+  - {supplier: NVDA, customer: FOXCONN, annual_usd_bn: 36.0, relation_type: supply_chain, note: GB200/HGX 整机机柜核心配额}
+  - {supplier: NVDA, customer: SMCI, annual_usd_bn: 13.5, relation_type: supply_chain, note: 液冷 AI 服务器芯片供给（高度依赖配额）}
+  # Tier 3 → Tier 4（机柜与芯片 → 云巨头与算力新云）
+  - {supplier: FOXCONN, customer: MSFT, annual_usd_bn: 28.0, relation_type: supply_chain, note: Azure 数据中心 AI 机柜交付}
+  - {supplier: FOXCONN, customer: AMZN, annual_usd_bn: 22.0, relation_type: supply_chain, note: AWS 数据中心服务器交付}
+  - {supplier: SMCI, customer: CRWV, annual_usd_bn: 4.8, relation_type: supply_chain, note: CoreWeave 算力集群整机交付}
+  - {supplier: MSFT, customer: CRWV, annual_usd_bn: 1.5, relation_type: capital_flow, note: 微软为 CoreWeave 核心大客户与算力租约信用锚}
+
+substitutes:
+  - {source: NVDA, target: AMD, type: competition, weight: 7, semantics: relief, note: 云厂商将部分推理与训练负载转向 AMD MI325}
+  - {source: NVDA, target: HUAWEI, type: competition, weight: 6, semantics: relief, note: 中国本土智算中心转向华为昇腾生态}
+  - {source: SMCI, target: FOXCONN, type: substitute, weight: 7, semantics: reroute, note: 超微配额或合规受阻时订单转回鸿海机柜产线}

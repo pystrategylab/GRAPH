@@ -1,0 +1,227 @@
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+key: 2007_08_food_price_crisis
+label: 2007—2008 全球粮食价格危机（出口禁令叠加）
+profile: macro
+phenomenon: 粮食价格
+epicenter: IND
+instrument: price_shock
+steps: 6
+step_days: 60
+time_window: 2007年1月—2008年12月
+narrative: 小麦、玉米、大米价格在两年内翻倍以上。印度 2007 年 10 月禁止大米出口、越南跟进，出口国相继限制，进口依赖国出现抢购与出口限制的自我强化循环。FAO
+  粮食价格指数在 2008 年中达到当时历史峰值。
+sources:
+- FAO Food Price Index 2007—2008
+- World Bank：Global Economic Prospects 2009（粮价与贫困章节）
+- 'USDA Grain: World Markets and Trade 2008'
+- 印度商工部 2007 年 10 月大米出口禁令公告
+- FAO 谷物价格指数年度值（2006 年 123 / 2007 年 169 / 2008-06 峰值 274）
+- IndexMundi（UN Comtrade）：埃及硬粒小麦进口额 2007 年 15.62 亿、2008 年 21.08 亿美元
+- World Bank WDI：埃及 2008 年 GDP 1,628 亿美元
+actors:
+- id: IND
+  label: 印度
+  role: 震中
+  power: 70
+  control: 14
+  gdp_usd_tn: 1.2
+  net_exporter: 0
+  evidence:
+  - S1
+  confidence: low
+- id: EGY
+  label: 埃及
+  role: 受害方
+  power: 42
+  commodity_import_share: 0.03
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: BGD
+  label: 孟加拉国
+  role: 受害方
+  power: 25
+  commodity_import_share: 0.04
+  buffer_days: 30
+  evidence:
+  - S1
+  confidence: low
+- id: MAR
+  label: 摩洛哥
+  role: 受害方
+  power: 30
+  commodity_import_share: 0.028
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: IDN
+  label: 印度尼西亚
+  role: 受害方
+  power: 48
+  commodity_import_share: 0.015
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: PHL
+  label: 菲律宾
+  role: 受害方
+  power: 40
+  commodity_import_share: 0.035
+  buffer_days: 45
+  evidence:
+  - S1
+  confidence: low
+- id: THA
+  label: 泰国
+  role: 受益方
+  power: 45
+  commodity_export_share: 0.02
+  evidence:
+  - S1
+  confidence: low
+- id: USA
+  label: 美国
+  role: 受益方
+  power: 88
+  commodity_export_share: 0.006
+  evidence:
+  - S1
+  confidence: low
+- id: BRA
+  label: 巴西
+  role: 受益方
+  power: 50
+  commodity_export_share: 0.012
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: IND
+  target: BGD
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: 大米出口禁令
+- source: IND
+  target: PHL
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: 菲律宾是最大大米进口国
+- source: IND
+  target: EGY
+  type: sanction
+  weight: 5
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IND
+  target: MAR
+  type: sanction
+  weight: 4
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IND
+  target: IDN
+  type: sanction
+  weight: 5
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: THA
+  target: PHL
+  type: substitute
+  weight: 5
+  evidence:
+  - S1
+  note: 泰国补位，但同步限价
+  semantics: relief
+- source: USA
+  target: EGY
+  type: substitute
+  weight: 4
+  evidence:
+  - S1
+  note: ''
+  semantics: relief
+- source: BRA
+  target: MAR
+  type: substitute
+  weight: 3
+  evidence:
+  - S1
+  note: ''
+  semantics: relief
+price_shock:
+  multiple: 2.2
+  caliber: peak
+  share_caliber: grain_import_bill
+  basis: '**已核**（2026-12-04 联网查证）：FAO 谷物价格指数（2002—2004=100）由 2006 年均值 123 升至 2007
+    年均值 169，2008 年 6 月创 274 点峰值。本卡取峰值/2006 基期 = 2.23， 记为 2.2。口径是 peak——指数峰值是「冲击期内最高」，不是全年均值；
+    若按 2008 年均值（约 238）则为 1.9 倍。'
+ground_truth:
+  ranked:
+  - BGD
+  - PHL
+  - EGY
+  - MAR
+  - IDN
+  beneficiaries:
+  - THA
+  - USA
+  - BRA
+  basis: 孟加拉国与菲律宾大米进口依存度高、财政缓冲薄，最先出现抢购与限价；埃及、摩洛哥补贴支出激增；印尼库存相对充足。出口国普遍获得涨价收益，但泰国等实施限价，收益被部分截留。
+  evidence:
+  - S1
+  - S2
+  magnitude_gap: 只判方向：史料给的是价格指数与政策反应，不是各国产出损失。
+calibration:
+  sourced: []
+  judgment:
+  - net_exporter
+  - commodity_import_share
+  - commodity_export_share
+  - buffer_days
+  - control
+  - power
+  - gdp_usd_tn
+  card_level_sourced:
+  - price_shock.multiple
+  - price_shock.caliber
+  note: 已核（卡片级，2026-12-04）：price_shock.multiple=2.2 与 caliber=peak， 依据 FAO 谷物价格指数
+    2006 年均 123 → 2008-06 峰值 274。 部分核到节点级（但不进 sourced，因为只核了埃及一国）：埃及硬粒小麦进口 2008 年 21.08
+    亿美元 ÷ GDP 1628 亿 = 1.29%（IndexMundi/UN Comtrade + World Bank）； 本卡填的 EGY 3.0% 是把玉米与大米一并算入后的判断值，约为硬粒小麦的
+    2.3 倍。 仍为判断值：其余全部节点字段；埃及/摩洛哥的补贴财政通道未建模，收益侧偏乐观。；【buffer_days 查证结论 2026-12-05】本卡的缓冲天数**无法逐国查证**：FAO
+    只公布全球谷物库存消费比（2021/22 约 28.7%，折合约 105 天），不分国别；该年代也无公开的分国库存天数序列。因此 buffer_days 保留为判断值，并在
+    run_signoff_kit.py 中被标为承重字段——引用本卡排序时必须声明这一点。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：buffer_days、control（关键环节供给份额，无公开统计，只能是判断值）。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    control: control=14（震中 IND）。分子：印度 2007 年 10 月禁止非巴斯马蒂大米出口；该品类约占印度大米出口的 77%。分母：全球大米贸易量。争议点必须先说：**「印度占全球大米贸易
+      40%」是 2022—23 年的数据，不是 2007 年**。按 2007 年口径印度份额更低（约 20—25%），覆盖份额 = 20% × 0.77
+      ≈ 15%，与 control=14 接近；若误用 40%，则会算出 31%，把这张卡的打击强度高估一倍。本卡取 14，对应的是 2007 年口径。可反驳点：若查到
+      2007 年印度大米出口的确切份额与量，此值应据实重算；此外越南、柬埔寨跟进禁令放大了全球效果，这部分未计入 control（记在受影响的进口国缓冲上）。
+    buffer_days: buffer_days 逐节点取值（EGY 60 / BGD 30 / MAR 60 / IDN 90 / PHL 45）。查证结论：FAO
+      只公布全球谷物库存消费比（2007/08 降至约 20%，为当时历史低位），不分国别，故无法 sourced。取值依据：孟加拉国与菲律宾库存薄、进口依赖高，取
+      30—45；印尼国内产量较高、库存相对充裕，取 90；埃及与摩洛哥国家储备与补贴体系较强，取 60。可反驳点：全球库存消费比降到 20% 意味着**所有**进口国的实际缓冲都比常态薄，若把这一层统一折减计入，本卡所有
+      buffer_days 应下调约 20%。
+  pivotal:
+  - buffer_days
+  - control
+notes: '【draft 骨架，2026-12-04 生成】结构与字段合法，数值全部为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 确认 price_shock.multiple 的 caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。'

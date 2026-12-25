@@ -125,7 +125,7 @@ class Row:
 
     @property
     def code_shock_class(self) -> str:
-        return analogue.PHENOMENON.get(self.key, "")
+        return analogue.phenomenon_for(self.key)
 
 
 def nearest_key(label: str, key_by_label: dict[str, str]) -> str:
@@ -215,7 +215,7 @@ def run(
     """
     repeat = max(1, int(repeat))
     fps = {fp.key: fp for fp in analogue.fingerprints(include_scenario=False)}
-    pool = [fp for fp in fps.values() if fp.key in analogue.PHENOMENON]
+    pool = [fp for fp in fps.values() if analogue.is_historical(fp)]
     key_by_label = {fp.label: fp.key for fp in fps.values()}
     code_nearest: dict[str, str] = {}
     for row in analogue.leave_one_out():
@@ -314,10 +314,10 @@ def run(
         except Exception as exc:
             entry.error = (entry.error + " | " + str(exc))[:200]
 
-        entry.code_class = analogue.PHENOMENON.get(
-            nearest_key(code_nearest.get(fp.key, ""), key_by_label), ""
+        entry.code_class = analogue.phenomenon_for(
+            nearest_key(code_nearest.get(fp.key, ""), key_by_label)
         )
-        entry.llm_class = analogue.PHENOMENON.get(key_by_label.get(entry.llm_nearest, ""), "")
+        entry.llm_class = analogue.phenomenon_for(key_by_label.get(entry.llm_nearest, ""))
         rows.append(entry)
     return rows
 

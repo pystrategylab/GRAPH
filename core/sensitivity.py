@@ -13,7 +13,7 @@ import copy
 from dataclasses import dataclass, field
 from statistics import mean
 
-from . import backtest
+from . import cases
 from .engine import StrategicSandboxModel
 
 #: 需要接受敏感性检验的判断类字段（sourced 字段不在此列：它们由公式决定）
@@ -94,7 +94,7 @@ class CaseStability:
         return self.stability >= 0.6
 
 
-def _top(graph, profile, case: backtest.Case, seeds) -> tuple[str, ...]:
+def _top(graph, profile, case: cases.Case, seeds) -> tuple[str, ...]:
     scores: list[dict[str, float]] = []
     for seed in seeds:
         model = StrategicSandboxModel(
@@ -136,7 +136,7 @@ def _apply(graph: dict, field_name: str, factor: float) -> int:
 
 
 def analyze_case(
-    case: backtest.Case,
+    case: cases.Case,
     factors: tuple[float, ...] = (-0.3, 0.3),
     seeds: tuple[int, ...] = (7, 42, 2024),
 ) -> CaseStability:
@@ -163,7 +163,7 @@ def analyze_case(
 
 
 def run_suite(seeds: tuple[int, ...] = (7, 42, 2024)) -> list[CaseStability]:
-    return [analyze_case(case, seeds=seeds) for case in backtest.load_cases()]
+    return [analyze_case(case, seeds=seeds) for case in cases.load_cases()]
 
 
 def summary(results: list[CaseStability]) -> str:

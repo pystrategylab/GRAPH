@@ -4,6 +4,8 @@ profile: micro
 profiles:
 - micro
 epicenter: FED
+instrument: compliance_cost
+phenomenon: 合规成本
 steps: 6
 step_days: 60
 time_window: 2011-10-01 — 2012-09（Regulation II 生效后首年）

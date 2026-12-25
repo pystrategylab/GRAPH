@@ -13,7 +13,7 @@ import copy
 from dataclasses import dataclass
 from typing import Callable
 
-from . import backtest, cards
+from . import cards, cases
 from .engine import StrategicSandboxModel
 
 
@@ -134,7 +134,7 @@ class ProbeResult:
         }
 
 
-def _run_one(case: backtest.Case, probe: Probe, seed: int = 7) -> ProbeResult:
+def _run_one(case: cases.Case, probe: Probe, seed: int = 7) -> ProbeResult:
     profile = case.profile
     seeds = (seed, 42, 2024)  # 多种子取均值：单次随机会掩盖真实的因果方向
 
@@ -189,7 +189,7 @@ def _run_one(case: backtest.Case, probe: Probe, seed: int = 7) -> ProbeResult:
 
 def run_suite(seed: int = 7) -> list[ProbeResult]:
     """跑全部反事实检验；案例缺卡片时自动跳过。"""
-    case_index = {case.key: case for case in backtest.load_cases()}
+    case_index = {case.key: case for case in cases.load_cases()}
     results: list[ProbeResult] = []
     for probe in PROBES:
         case = case_index.get(probe.case)

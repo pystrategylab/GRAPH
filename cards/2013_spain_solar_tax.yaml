@@ -1,0 +1,127 @@
+key: 2013_spain_solar_tax
+label: 2013 西班牙「太阳能税」（自发自用收费）
+profile: micro
+phenomenon: 监管定价
+epicenter: ES_GOV2
+instrument: compliance_cost
+steps: 6
+step_days: 120
+time_window: 2013年—2018年
+narrative: 西班牙在 2013 年电力行业法中引入对自发自用电量的收费（俗称「太阳能税」），并对已投产项目按「合理收益率」重算补贴，自用与储能项目的经济性被显著压低。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- Spain：Ley 24/2013 del Sector Eléctrico 与 RD 900/2015（自用电收费）
+- CNMC：2014—2016 年自用电登记与收费报告
+- 'IEA National Survey Report: Spain (PVPS)'
+actors:
+- id: ES_GOV2
+  label: 西班牙政府
+  role: 震中
+  power: 65
+  control: 13
+  evidence:
+  - S1
+  confidence: low
+- id: SELFUSE
+  label: 自发自用项目业主（聚合）
+  role: 受害方
+  power: 40
+  approved_capacity_share: 0.35
+  fixed_cost_share: 0.55
+  evidence:
+  - S1
+  confidence: low
+- id: STORAGE
+  label: 储能与自用设备商（聚合）
+  role: 受害方
+  power: 42
+  approved_capacity_share: 0.4
+  fixed_cost_share: 0.6
+  evidence:
+  - S1
+  confidence: low
+- id: UTIL_ES2
+  label: 传统电力公司（聚合）
+  role: 受益方
+  power: 70
+  approved_capacity_share: 1.0
+  fixed_cost_share: 0.7
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: ES_GOV2
+  target: SELFUSE
+  type: regulation
+  weight: 9
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 自发自用电量按度计费
+- source: ES_GOV2
+  target: STORAGE
+  type: regulation
+  weight: 8
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 储能放电同样计费
+- source: ES_GOV2
+  target: UTIL_ES2
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: SELFUSE
+  target: UTIL_ES2
+  type: substitute
+  weight: 3
+  semantics: comp
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - SELFUSE
+  - STORAGE
+  beneficiaries:
+  - UTIL_ES2
+  basis: 自用业主的项目回收期被直接拉长，储能的经济性被同时削弱（充放两次计费）；传统电力因竞争者成本上升而相对受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是法规条款与自用登记量，不是企业损益。
+regulatory_cost:
+  burden: 0.04
+  duration_years: 4
+  basis: 判断值：自用收费对项目营收的折减，待以 RD 900/2015 费率核对
+  exempt_actors: []
+calibration:
+  sourced: []
+  judgment:
+  - approved_capacity_share
+  - control
+  - fixed_cost_share
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：fixed_cost_share。 其余字段扰动后不改变受损前三，留 judgment 不影响本卡结论。
+    **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    fixed_cost_share: 【fixed_cost_share 区间校验 2026-12-05】现值 0.55（自用业主）—0.70（传统电力）。公开代理指标：电力公用事业成本率通常
+      70—85%（折旧与资产为主）；分布式项目业主成本率较低、可变部分更大。结论：现值方向正确（公用事业 > 项目业主），**不改**。**口径差异必须记下**：CIR
+      / 成本率是*总成本率*（含随收入变动的部分），而 fixed_cost_share 是*收入下滑时不跟着降的成本占比*——前者是后者的**上界**。因此本字段**不写
+      sourced**，只做区间校验。
+  reasoned_basis:
+    fixed_cost_share: proxy-interval
+  pivotal:
+  - fixed_cost_share
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  这是「**对不买电的行为收费**」——监管定价里最特殊的一档。与 2012 西班牙补贴暂停卡互补：那张削补贴，这张削自用。'

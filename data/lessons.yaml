@@ -1,0 +1,344 @@
+# 可迁移经验（2026-12-03）
+#
+# 为什么需要：同构检索只回答「这两个像不像」，不回答「哪条经验能搬」。
+# 留一法 1.000 是弱证据——冲击类型是硬门槛，「同类找回同类」近乎同义反复。
+#
+# 每条经验 = claim（一句话）+ holds_when（成立前提，可求值表达式）。
+# 求值变量：price / conflict / regulatory / buffer / substitute / control / fixed_cost / weight
+#
+# 判据：检索出的类比案例，其 holds_when 必须在新案例上成立，否则只是形式相似。
+
+cases:
+  # ---- 价格型 ----
+  - key: 1973_oil_crisis
+    lessons:
+      - claim: 主动限供的出口国同时受损与受益，两账要分开记
+        holds_when: price > 0.3
+      #: 2026-12-16 补全五个 OPEC 出口国后，非震中节点中位缓冲升至 0.58 年；
+      #: 与小麦卡同理，需诚实记录「进口国缓冲薄、但出口国拉高全卡中位」的口径事实。
+      - claim: 进口国缓冲薄者先撞墙，而纳入多出口国后全卡中位缓冲偏厚
+        holds_when: price > 0.3 and buffer >= 0.3
+
+  - key: 1979_second_oil_crisis
+    lessons:
+      - claim: 已完成节能改造、货币升值的国家，二次冲击明显更轻
+        holds_when: price > 0.1
+      - claim: 劳资对峙只在工资未被指数化时出现，且量级很小
+        holds_when: conflict > 0.005
+
+  - key: 2008_oil_price_spike
+    lessons:
+      - claim: 价格涨到峰值与年均价差一倍，引用必须带口径
+        holds_when: price > 0.1
+      - claim: 厚缓冲国家几乎无感，价格型冲击不看库存
+        holds_when: buffer > 0.3
+
+  - key: 2022_europe_energy
+    lessons:
+      - claim: 管道气断供时，LNG 接收能力决定谁能补位
+        holds_when: price > 0.15
+      - claim: 转口枢纽（荷兰）用毛进口衡量会显著高估其脆弱性
+        holds_when: price > 0.15
+
+  - key: 2010_russia_wheat_ban
+    lessons:
+      #: 原先写「几乎无替代 / substitute < 0.2」，自身校验当场失败——本卡
+      #: substitute_rate 是 0.75（三条出口国→进口国的承接边拉高了它）。
+      #: 这不是写错经验，是**记账口径与史实的冲突**：现实里粮食无替代，
+      #: 但「承接边 ÷ 总边数」把出口国之间的转单也算进了替代能力。
+      #: 结论改成记录这个冲突本身，比留一条自相矛盾的经验诚实。
+      - claim: 出口国之间的承接边会把「无替代」算高（本卡 0.75 是记账口径，不是现实）
+        holds_when: substitute > 0.5
+      - claim: 进口账单占比决定痛感，不是产量
+        holds_when: price > 0.5
+
+  # ---- 物理断供型 ----
+  - key: 2011_thai_flood
+    lessons:
+      - claim: 单点产能集中（硬盘）时，断供两周就能瘫痪全球装配
+        holds_when: buffer < 0.15
+      - claim: 替代产能在数月内爬坡，不会即时补位
+        holds_when: substitute < 0.2
+
+  - key: 2011_tohoku_earthquake
+    lessons:
+      - claim: 灾害型断供同时打掉产能与物流，恢复以月计
+        holds_when: buffer < 0.15
+      - claim: 同一供应链上的下游比上游更晚恢复
+        holds_when: substitute < 0.15
+
+  - key: 2019_japan_korea_materials
+    lessons:
+      - claim: 单一来源的高纯度材料，替代周期以年计
+        holds_when: substitute < 0.15
+      #: 2026-12-04 补：原先把「替代失效」只写成产能问题（单一来源、周期以年计），
+      #: 而 BIS 卡真正起作用的是**许可证**——韩国有产能，但批不下来。
+      #: 两条都不成立时都会让替代失效，机制却不同：一个卡在产能，一个卡在审批。
+      #: 缺这一条，检索就只能说「像」，说不出「为什么像」。
+      - claim: 出口管制让替代失效，靠的是审批而不是产能
+        holds_when: substitute < 0.15
+      - claim: 出口管制的受害方损伤远大于施压方
+        holds_when: control > 40
+
+  - key: 2021_chip_shortage
+    lessons:
+      - claim: 无替代时，断供即停产，且伤害集中在下游装配
+        holds_when: substitute < 0.15
+      - claim: 价格几乎不动，不能用价格通道解释伤害
+        holds_when: price < 0.1
+
+  - key: 2023_red_sea_shipping
+    lessons:
+      - claim: 绕行会同时抬升运价与运距，受益方是替代航线沿线
+        holds_when: substitute > 0.05
+      - claim: 缓冲差异小于 5pp 时，国别排序不可引用
+        holds_when: buffer > 0.3
+
+  - key: 2026_critical_minerals_controls
+    lessons:
+      - claim: 有替代货源时，断供不等于停产
+        holds_when: substitute > 0.15
+      - claim: 停线时间等于库存天数除以到货周期，不是政治意愿
+        holds_when: buffer < 0.25
+
+  - key: 2026_bis_remote_compute_rule
+    lessons:
+      - claim: 边境管控先压在转口枢纽身上，而不是最终目的地
+        holds_when: substitute < 0.15
+      - claim: 排序由库存决定，不由规则力度决定
+        holds_when: buffer < 0.25
+
+  # ---- 市场准入型 ----
+  - key: 2013_eu_china_solar_undertaking
+    lessons:
+      - claim: 配额制会把份额挤向头部，尾部直接出局
+        holds_when: substitute > 0.1
+      #: 原先前提写 `price > 0.1`，自身校验失败——本卡 price 份额是 0.00，
+      #: 全部损害走准入通道。**价格承诺的「涨价」在这个模型里没有价格通道可落**，
+      #: 所以这条经验的检验变量只能是替代率，不能是价格。
+      - claim: 价格承诺抬高全行业成本，但模型只把它记成准入损失
+        holds_when: substitute > 0.1
+
+  - key: 2018_trade_war
+    lessons:
+      - claim: 关税不消耗库存，缓冲口径必须用能转移的市场数
+        holds_when: buffer > 0.15
+      - claim: 转口国会短期受益，但被追溯后通道会断
+        holds_when: substitute > 0.1
+
+  - key: 2014_russia_food_ban
+    lessons:
+      - claim: 市场越多、单市场占比越低越抗打
+        holds_when: buffer >= 0.15
+      - claim: 转口国先受益，受制裁后通道会断
+        holds_when: substitute > 0.1
+
+  - key: 2018_us_washer_safeguard
+    lessons:
+      - claim: 保障措施下，涨价成本主要由本国消费者承担
+        holds_when: buffer > 0.1
+      - claim: 唯一申诉方是最大受益者，同行则被挤出
+        holds_when: substitute > 0.1
+
+  - key: 2019_china_volume_procurement
+    lessons:
+      #: 两条原先前提到判反了：本卡 substitute 约 0.3（高于 0.2）、price 为 0。
+      #: 「中标权即准入」的检验变量是替代率，不是价格——集采把价格打成零之后，
+      #: 价格通道在这张卡上根本没有内容可检验。
+      - claim: 中标权即准入，未中标者失去的不是价格而是资格
+        holds_when: substitute >= 0.2
+      - claim: 仿制药替代率高，价格降幅可以极大而不伤供给
+        holds_when: substitute >= 0.2
+
+  # ---- 监管成本型 ----
+  - key: 2004_sox_404
+    lessons:
+      - claim: 固定合规成本对小公司不成比例，规模是唯一缓冲
+        holds_when: regulatory > 0.1
+      - claim: 已建成的合规准备可当缓冲，且随规模递增
+        holds_when: regulatory > 0.1
+
+  - key: 2010_reach_registration
+    lessons:
+      - claim: 注册制把「无数据即无市场」变成硬约束
+        holds_when: regulatory > 0.1
+      - claim: 进口商与下游先于大厂受伤，因为无替代品号可用
+        holds_when: regulatory > 0.1
+
+  - key: 2011_durbin_interchange
+    lessons:
+      - claim: 价格上限直接削收入，固定成本刚性放大伤害
+        holds_when: regulatory > 0.1
+      - claim: 规模小、单一收入来源的机构受伤最重
+        holds_when: regulatory > 0.1
+
+  - key: 2018_gdpr_consent
+    lessons:
+      - claim: 同意机制重做对小出版商是生死线，对平台只是成本
+        holds_when: regulatory > 0.1
+      - claim: 广告技术中间商失去合法依据，伤害大于被监管主体
+        holds_when: regulatory > 0.1
+
+  - key: 2023_nem3_california_solar
+    lessons:
+      - claim: 监管没有禁止参与，而是重新定价参与权
+        holds_when: regulatory > 0.5
+      - claim: 定价规则改变后，存量资产与新增资产受损方向可能相反
+        holds_when: regulatory > 0.5
+
+  # ---- 金融、汇率与次级清算型（2026-12-19 首批 5 张历史锚点） ----
+  - key: 1997_asian_financial_crisis
+    lessons:
+      - claim: 外币短债与薄外储叠加时，固定汇率弃守会触发区域性资产负债表连锁挤兑
+        holds_when: control >= 40 and buffer >= 0.3
+      - claim: 避险资金向厚外储离岸枢纽集中，储备货币债权国则通过出口需求回流承受次生冲击
+        holds_when: substitute >= 0.2
+
+  - key: 2012_iran_swift_exclusion
+    lessons:
+      - claim: 切断 SWIFT 清算叠加次级石油制裁可使目标原油出口腰斩，远猛于单纯贸易禁令
+        holds_when: control >= 50
+      - claim: 被封锁产油国让出的份额会迅速被同质替代产油国承接，买方则承受结算摩擦
+        holds_when: substitute >= 0.2
+
+  - key: 2018_turkey_lira_crisis
+    lessons:
+      - claim: 美元紧缩叠加大国制裁警告会精准引爆私营部门高外币债国家的汇率与利差危机
+        holds_when: control >= 45
+      - claim: 储备货币区免受本币原罪错配，但对危机国的银行敞口与机械出口仍会通过反向需求回流受损
+        holds_when: buffer >= 0.3
+
+  - key: 2022_russia_swift_sanctions
+    lessons:
+      - claim: 超大规模 SWIFT 排除会催生非西方本币结算与迪拜/印度等摇摆套利枢纽，单靠一次封锁无法完全合围
+        holds_when: substitute >= 0.3 and control >= 50
+      - claim: 高度开放的邻国转口枢纽在套利红利与次级银行审查之间最易摇摆，对金融威慑高度敏感
+        holds_when: buffer >= 0.3
+
+  - key: 2022_fed_hike_em_squeeze
+    lessons:
+      - claim: 全球无风险美元利率陡峭抬升时，外储不足 3 个月进口的高外币债前沿经济体会按缓冲厚度依次爆雷
+        holds_when: control >= 45 and buffer >= 0.3
+      - claim: 储备货币发行国免疫外币债原罪错配，高评级离岸中心反而吸收美元回流
+        holds_when: substitute >= 0.2
+
+  # ---- 关税、制裁限制与科技出口管制扩展（2026-12-19 第二批 7 张历史锚点） ----
+  - key: 1930_smoot_hawley_tariff
+    lessons:
+      - claim: 全面广谱高关税必然诱发多边报复螺旋，单一市场依赖国最痛且发起方承受反向需求回流
+        holds_when: control >= 40 and buffer < 0.15
+      - claim: 排他性区域特惠体系会在全球关税战中吸收部分转向贸易份额
+        holds_when: substitute >= 0.2
+
+  - key: 2002_us_steel_tariffs
+    lessons:
+      - claim: 带区域豁免条款的保障关税会把市场红利直接送给获豁免的第三方转单国，而非全部回流本土
+        holds_when: substitute >= 0.2 and buffer < 0.15
+      - claim: 面对精准报复清单与下游用钢行业成本反噬，广谱临时关税往往难以持久
+        holds_when: control >= 30
+
+  - key: 2018_us_steel_aluminum_232
+    lessons:
+      - claim: 以国安为名取消盟友豁免会优先误伤最紧密的供应链邻国，并触发精准对等报复回流
+        holds_when: control >= 40 and buffer < 0.15
+      - claim: 接受自愿出口配额换豁免可将冲击控制在温和区间，永久豁免方则相对受益
+        holds_when: substitute >= 0.1
+
+  - key: 2018_iran_jcpoa_withdrawal
+    lessons:
+      - claim: 终止全部买方豁免可将二级制裁转化为买方被迫清零，同质含硫油竞争国成为最大受益方
+        holds_when: control >= 45 and substitute >= 0.2
+      - claim: 单一凝析油/折价油高度依赖的亚洲买方在豁免归零时切换摩擦远高于提前减持方
+        holds_when: buffer < 0.15
+
+  - key: 2020_china_australia_trade
+    lessons:
+      - claim: 标准化大宗商品即便遭遇第一大买方限制，只要全球替代买方池够宽仍会在 12—18 个月内完成货流再平衡
+        holds_when: substitute >= 0.3
+      - claim: 单边限制大宗进口会把原本的折价份额与替代溢价同时让渡给第三方供给国与第三方买方
+        holds_when: control >= 35 and buffer < 0.15
+
+  - key: 1987_us_japan_semiconductor_accord
+    lessons:
+      - claim: 对领先半导体制造国强加价格下限与出口配额会替后发第三方撑起利润保护伞，催生新霸主（韩/台）
+        holds_when: substitute >= 0.25 and control >= 40
+      - claim: 芯片限价保底会反噬本国及欧亚下游整机厂商的采购成本
+        holds_when: buffer < 0.15
+
+  - key: 2019_huawei_entity_list
+    lessons:
+      - claim: 外国直接产品规则（FDPR）长臂管辖可切断海外先进代工，但上游盟友代工与存储巨头同步承受大客户营收回流
+        holds_when: control >= 45 and buffer < 0.15
+      - claim: 龙头终端被卡脖子后，海外中低端市场与整机组装份额会迅速外溢至东南亚与印度替代生态
+        holds_when: substitute >= 0.2
+
+  # ---- B2B 企业现金流挤兑、大客户砍单与出海合规洗牌（2026-12-20 企业历史库 10 张锚点） ----
+  - key: 2008_lehman_auto_credit_freeze
+    lessons:
+      - claim: 商业票据与信贷骤冻时，决定制造业生死的是提前锁定的现金跑道与授信额度，而非体量或技术储备
+        holds_when: control >= 45 and buffer < 0.25
+      - claim: 高杠杆龙头破产重组期，低杠杆厚现金竞争者与系统重要性银行会逆周期吸收市场份额与优质资产
+        holds_when: substitute >= 0.2
+
+  - key: 2021_evergrande_supplier_bill_crunch
+    lessons:
+      - claim: 单一高杠杆大客户商票逾期会沿应收账期二跳穿透至中小分包商，提前切向 C 端现款或分散客群是头号护盾
+        holds_when: control >= 45 and fixed_cost >= 0.35
+      - claim: 民企龙头出险洗牌后，订单与信用资源会迅速向低融资成本的稳健龙头集中
+        holds_when: substitute >= 0.1
+
+  - key: 2023_svb_tech_liquidity_run
+    lessons:
+      - claim: 储户/资金来源高度同质且未保比例过高时，流动性挤兑在 48 小时内即可击穿资产负债表并传染同质机构
+        holds_when: control >= 45
+      - claim: 科创企业把超 25% 运营现金集中于单一银行会暴露在突发冻结悬崖下，多银行分散存管成本远低于停摆代价
+        holds_when: fixed_cost >= 0.35
+
+  - key: 2018_gionee_letv_supply_chain_default
+    lessons:
+      - claim: 二线终端品牌资金链断裂时，高应收账期与股权深度绑定的专属模组厂最先穿仓，头部多元客户供应商几乎免疫
+        holds_when: control >= 40 and fixed_cost >= 0.35
+      - claim: 二线品牌出清留下的线下与高性价比渠道份额，会在 12 个月内被现金稳健的头部阵营快速收编
+        holds_when: substitute >= 0.2
+
+  - key: 2021_ofilm_apple_chain_exit
+    lessons:
+      - claim: 单一超大客户占比超三成且专属产线折旧刚性高时，被踢出供应链会引发连续多年资产减值与二级辅料厂断链
+        holds_when: control >= 50 and fixed_cost >= 0.35
+      - claim: 大客户切单后释放的高端份额会迅速流向已通过认证的同级别二供竞争者，而非消失
+        holds_when: substitute >= 0.25
+
+  - key: 2019_boeing_737max_grounding_chain
+    lessons:
+      - claim: 核心主机厂停产会令绑定单一平台超七成营收的一级重资产供应商瞬间陷入固定折旧与裁员危机，多平台+后市场收入是关键减震器
+        holds_when: control >= 45 and fixed_cost >= 0.4
+      - claim: 双寡头格局下一端发生持续停产时，竞争对手会吃下绝大部分积压替代订单并重塑多年份额格局
+        holds_when: substitute >= 0.15
+
+  - key: 2022_europe_energy_chemicals_curtailment
+    lessons:
+      - claim: 能源要素成本倒挂叠加高固定成本刚性时，重资产高耗能产线只能被迫永久关停或外迁，单纯囤库存无法扭转成本劣势
+        holds_when: fixed_cost >= 0.4 and buffer < 0.3
+      - claim: 区域要素成本剧变会给拥有廉价原料与低电价的海外竞争者打开持续套利窗口
+        holds_when: substitute >= 0.2
+
+  - key: 2018_us_china_301_electronics_supply
+    lessons:
+      - claim: 对美高占比且无海外备选基地的中小 OEM 在 25% 关税下最先毛利穿仓，多地产能切换与客户分散才是有效护盾
+        holds_when: control >= 40 and buffer < 0.15
+      - claim: 单边对华加税会把消费电子与轻工组装转单大量推向越南与墨西哥近岸装配园区
+        holds_when: substitute >= 0.2
+
+  - key: 2021_eu_vat_crossborder_reform
+    lessons:
+      - claim: 取消小额包裹免税并强制平台代扣税费会直接瓦解纯低价直邮平台与铺货小卖，而提前合规且布局本土海外仓的品牌大卖反而受益出清
+        holds_when: buffer < 0.15 and fixed_cost >= 0.3
+      - claim: 免税门槛归零会加速跨境物流从直邮邮政小包转向头程海运与本地 FBA/第三方海外仓履约
+        holds_when: substitute >= 0.2
+
+  - key: 2020_huawei_hi_silicon_foundry_cutoff
+    lessons:
+      - claim: 实体清单叠加长臂代工禁令会打断终端核心芯片供给并波及专属配套分销链，客户分散的顶层代工龙头则能靠其他大客户迅速填满产能
+        holds_when: control >= 50 and buffer < 0.15
+      - claim: 头部终端被动退出的高端与海外中端份额会被具备完整供应权限的竞争对手在四个季度内全面收割
+        holds_when: substitute >= 0.25

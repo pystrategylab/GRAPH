@@ -2,6 +2,8 @@ key: 1973_oil_crisis
 label: 1973 第一次石油危机
 profile: macro
 epicenter: SAU
+instrument: price_shock
+phenomenon: 能源价格
 steps: 6
 step_days: 40
 time_window: 1973年10月—1974年6月
@@ -14,6 +16,7 @@ sources:
 - OECD Economic Outlook, 1974—1975
 - M. Yergin, The Prize (1991), 第 30—32 章
 - IMF Annual Report 1974
+- EIA Monthly Energy Review：International Crude Oil Production for Major Petroleum Producing Countries, 1973（沙特 7,596、伊朗 5,861、科威特 3,020、利比亚 2,175、伊拉克 2,018、阿联酋 1,535 千桶/日；世界 55,755、OPEC 30,965）
 profiles:
 - geo
 - macro
@@ -61,10 +64,11 @@ actors:
   gdp_usd_tn: 0.015
 - id: IRN
   label: 伊朗
-  role: 施压方
+  role: OPEC 价格鹰派（未参与对美荷禁运）
   power: 52
   volatility: 0.65
-  strategic_intent_group: 1
+  # 2026-12-15 史实修正：伊朗不是 OAPEC/阿拉伯对美荷禁运参与方；1973 伊朗是 OPEC 产油国、借涨价受益，不能与沙特同列“施压方/政治同阵营”。
+  strategic_intent_group: 4
   evidence:
   - S2
   confidence: medium
@@ -83,6 +87,86 @@ actors:
   producer_impairment: 0.10
   indexation: 0.0
   gdp_usd_tn: 0.02
+- id: IRQ
+  label: 伊拉克
+  role: 施压方
+  power: 38
+  volatility: 0.6
+  strategic_intent_group: 1
+  evidence:
+  - S4
+  confidence: medium
+  asset_multiplier: 1.1
+  buffer_days: 150
+  stock_days: 0
+  control: 7
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.25
+  commodity_import_share: 0.0
+  commodity_export_share: 0.25
+  producer_impairment: 0.10
+  indexation: 0.0
+  gdp_usd_tn: 0.008
+- id: KWT
+  label: 科威特
+  role: 施压方
+  power: 40
+  volatility: 0.55
+  strategic_intent_group: 1
+  evidence:
+  - S4
+  confidence: medium
+  asset_multiplier: 1.1
+  buffer_days: 150
+  stock_days: 0
+  control: 10
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.20
+  commodity_import_share: 0.0
+  commodity_export_share: 0.50
+  producer_impairment: 0.10
+  indexation: 0.0
+  gdp_usd_tn: 0.006
+- id: LBY
+  label: 利比亚
+  role: 施压方
+  power: 38
+  volatility: 0.65
+  strategic_intent_group: 1
+  evidence:
+  - S4
+  confidence: medium
+  asset_multiplier: 1.1
+  buffer_days: 150
+  stock_days: 0
+  control: 7
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.25
+  commodity_import_share: 0.0
+  commodity_export_share: 0.35
+  producer_impairment: 0.10
+  indexation: 0.0
+  gdp_usd_tn: 0.008
+- id: ARE
+  label: 阿拉伯联合酋长国
+  role: 施压方
+  power: 32
+  volatility: 0.55
+  strategic_intent_group: 1
+  evidence:
+  - S4
+  confidence: low
+  asset_multiplier: 1.0
+  buffer_days: 150
+  stock_days: 0
+  control: 5
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.20
+  commodity_import_share: 0.0
+  commodity_export_share: 0.40
+  producer_impairment: 0.10
+  indexation: 0.0
+  gdp_usd_tn: 0.004
 - id: SUN
   label: 苏联
   role: 受益方
@@ -352,8 +436,7 @@ relations:
   rent: 0.10
   evidence:
   - S1
-  note: 同阵营产油国；价格租金主体已由 IRN 自己的 commodity_export_share 承担，
-    这条边只保留「同阵营协调带来的次要溢价」，避免与出口收益重复计数
+  note: OPEC 产油国价格协调（伊朗未参与对美荷禁运；这里只表示价格联动，不表示政治同阵营）；价格租金主体已由 IRN 自己的 commodity_export_share 承担，这条边只保留次要价格协调溢价。
   semantics: relay
 - source: SAU
   target: SUN
@@ -364,6 +447,146 @@ relations:
   - S1
   note: 苏联为石油出口国，涨价改善其外汇收入；与上面同理由 0.30 降到 0.05
   semantics: relay
+- source: IRQ
+  target: FRA
+  type: trade
+  weight: 4
+  evidence:
+  - S4
+  note: 1973 伊拉克原油出口主要目的地（近似权重）
+- source: IRQ
+  target: ITA
+  type: trade
+  weight: 4
+  evidence:
+  - S4
+  note: 1973 伊拉克原油出口主要目的地（近似权重）
+- source: IRQ
+  target: JPN
+  type: trade
+  weight: 4
+  evidence:
+  - S4
+  note: 1973 伊拉克原油出口主要目的地（近似权重）
+- source: IRQ
+  target: GBR
+  type: trade
+  weight: 3
+  evidence:
+  - S4
+  note: 1973 伊拉克原油出口主要目的地（近似权重）
+- source: IRQ
+  target: NLD
+  type: trade
+  weight: 3
+  evidence:
+  - S4
+  note: 1973 伊拉克原油出口主要目的地（近似权重）
+- source: KWT
+  target: JPN
+  type: trade
+  weight: 6
+  evidence:
+  - S4
+  note: 1973 上半年科威特原油出口目的地（近似权重）
+- source: KWT
+  target: GBR
+  type: trade
+  weight: 6
+  evidence:
+  - S4
+  note: 1973 上半年科威特原油出口目的地（近似权重）
+- source: KWT
+  target: FRA
+  type: trade
+  weight: 5
+  evidence:
+  - S4
+  note: 1973 上半年科威特原油出口目的地（近似权重）
+- source: KWT
+  target: NLD
+  type: trade
+  weight: 5
+  evidence:
+  - S4
+  note: 1973 上半年科威特原油出口目的地（近似权重）
+- source: KWT
+  target: ITA
+  type: trade
+  weight: 3
+  evidence:
+  - S4
+  note: 1973 上半年科威特原油出口目的地（近似权重）
+- source: KWT
+  target: DEU
+  type: trade
+  weight: 2
+  evidence:
+  - S4
+  note: 1973 上半年科威特原油出口目的地（近似权重）
+- source: LBY
+  target: ITA
+  type: trade
+  weight: 5
+  evidence:
+  - S4
+  note: 1973 利比亚原油出口主要目的地（近似权重）
+- source: LBY
+  target: DEU
+  type: trade
+  weight: 4
+  evidence:
+  - S4
+  note: 1973 利比亚原油出口主要目的地（近似权重）
+- source: LBY
+  target: FRA
+  type: trade
+  weight: 4
+  evidence:
+  - S4
+  note: 1973 利比亚原油出口主要目的地（近似权重）
+- source: LBY
+  target: GBR
+  type: trade
+  weight: 3
+  evidence:
+  - S4
+  note: 1973 利比亚原油出口主要目的地（近似权重）
+- source: ARE
+  target: JPN
+  type: trade
+  weight: 4
+  evidence:
+  - S4
+  note: 1973 阿布扎比/阿联酋原油出口主要目的地（近似权重）
+- source: ARE
+  target: GBR
+  type: trade
+  weight: 3
+  evidence:
+  - S4
+  note: 1973 阿布扎比/阿联酋原油出口主要目的地（近似权重）
+- source: ARE
+  target: FRA
+  type: trade
+  weight: 3
+  evidence:
+  - S4
+  note: 1973 阿布扎比/阿联酋原油出口主要目的地（近似权重）
+- source: ARE
+  target: NLD
+  type: trade
+  weight: 3
+  evidence:
+  - S4
+  note: 1973 阿布扎比/阿联酋原油出口主要目的地（近似权重）
+- source: ARE
+  target: ITA
+  type: trade
+  weight: 2
+  evidence:
+  - S4
+  note: 1973 阿布扎比/阿联酋原油出口主要目的地（近似权重）
 indicators:
 - entity: JPN
   name: 石油进口依存度
@@ -400,6 +623,10 @@ ground_truth:
   - SAU
   - IRN
   - SUN
+  - IRQ
+  - KWT
+  - LBY
+  - ARE
   basis: 按 1974—1975 年工业产出下滑与通胀冲击幅度排序：日本（石油近乎全部进口，CPI 1974 年 +23%、GDP 负增长）最重，意大利次之，英国受通胀与罢工叠加，法国、西德居中，美国因国内产油与油价管制相对最轻。
   evidence:
   - S1

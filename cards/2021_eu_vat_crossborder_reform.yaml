@@ -1,0 +1,229 @@
+key: 2021_eu_vat_crossborder_reform
+label: 2021 欧盟取消 22 欧元跨境小包免税与 IOSS 合规洗牌
+profile: micro
+profiles:
+- micro
+epicenter: EU_VAT_2021
+instrument: tariff
+phenomenon: 贸易准入
+steps: 5
+step_days: 60
+time_window: 2021年7月—2022年6月
+narrative: 2021 年 7 月 1 日欧盟正式取消 22 欧元以下跨境小额包裹增值税免税（De Minimis）并启用 IOSS 平台代扣代缴。高度依赖中国直邮低价小包的 Wish 营收与活跃买家腰斩式暴跌，华南低价直邮铺货卖家与传统邮政小包物流货量骤减；原本已合规缴税并采用欧洲本土仓履约的品牌大卖（安克等）几乎无感；亚马逊欧洲 FBA 本土仓与欧洲第三方海外仓服务商承接大量合规备货需求显著受益。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（企业历史同构补强 2026-12-20）
+updated_at: '2026-12-20'
+sources:
+- European Commission VAT e-Commerce Package Impact Review (July 2021 — 2022)
+- ContextLogic (Wish) / Amazon / Anker Innovations FY2021—FY2022 Form 10-K 与公开年报
+- IPC Cross-Border E-Commerce Shopper Survey & 欧洲邮政小包货量下降统计（2021—2022）
+notes: 2026 美国取消 T86 800 美元小额免税的 1-to-1 精准历史孪生卡！真实复现“直邮低价模式崩盘 → 品牌本土仓稳健 → FBA 与海外仓受益”。
+
+actors:
+- id: EU_VAT_2021
+  label: 欧盟取消 22 欧元免税与 IOSS 代扣新政
+  role: 震中
+  power: 100
+  control: 62
+  asset_multiplier: 1.2
+  cash_usd_bn: 100.0
+  daily_opex_usd_bn: 0.500
+  stock_days: 120
+  self_sufficiency: 0.80
+  fixed_cost_share: 0.15
+  volatility: 0.24
+  export_markets: 14
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: WISH_DIRECT
+  label: Wish (ContextLogic · 纯低价直邮平台崩盘)
+  role: 受害方
+  power: 36
+  control: 18
+  asset_multiplier: 2.6
+  cash_usd_bn: 1.05
+  daily_opex_usd_bn: 0.0082
+  stock_days: 20
+  self_sufficiency: 0.12
+  fixed_cost_share: 0.36
+  volatility: 0.66
+  export_markets: 3
+  export_to_shock_share: 0.72
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: high
+- id: SMALL_DIRECT
+  label: 华南低价直邮铺货中小卖家 (失价差大面积出清)
+  role: 受害方
+  power: 24
+  control: 10
+  asset_multiplier: 2.6
+  cash_usd_bn: 0.03
+  daily_opex_usd_bn: 0.0007
+  stock_days: 25
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.36
+  volatility: 0.62
+  export_markets: 3
+  export_to_shock_share: 0.78
+  strategic_intent_group: 2
+  evidence: [S1, S3]
+  confidence: medium
+- id: POST_AIR_PKT
+  label: 传统跨境邮政直邮小包物流 (货量骤降)
+  role: 受害方
+  power: 32
+  control: 18
+  asset_multiplier: 2.6
+  cash_usd_bn: 0.35
+  daily_opex_usd_bn: 0.0050
+  stock_days: 25
+  self_sufficiency: 0.25
+  fixed_cost_share: 0.54
+  volatility: 0.54
+  export_markets: 4
+  export_to_shock_share: 0.68
+  strategic_intent_group: 3
+  evidence: [S3]
+  confidence: high
+- id: ALIEXPRESS_EU
+  label: 速卖通欧洲 (短期阵痛后加速转海外仓)
+  role: 受害方
+  power: 56
+  control: 36
+  asset_multiplier: 1.9
+  cash_usd_bn: 10.0
+  daily_opex_usd_bn: 0.080
+  stock_days: 45
+  self_sufficiency: 0.45
+  fixed_cost_share: 0.36
+  volatility: 0.44
+  export_markets: 8
+  export_to_shock_share: 0.45
+  strategic_intent_group: 2
+  evidence: [S1, S3]
+  confidence: medium
+- id: ANKER_EU
+  label: 安克类品牌大卖 (合规缴税 + FBA 本土仓极稳)
+  role: 第三方
+  power: 52
+  control: 34
+  asset_multiplier: 1.8
+  cash_usd_bn: 0.65
+  daily_opex_usd_bn: 0.0055
+  stock_days: 75
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.28
+  volatility: 0.30
+  export_markets: 10
+  export_to_shock_share: 0.28
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: high
+- id: AMAZON_FBA
+  label: 亚马逊欧洲 FBA 本地履约 (承接合规消费回流)
+  role: 受益方
+  power: 96
+  control: 64
+  asset_multiplier: 2.1
+  cash_usd_bn: 65.0
+  daily_opex_usd_bn: 0.950
+  stock_days: 80
+  self_sufficiency: 0.72
+  fixed_cost_share: 0.32
+  volatility: 0.28
+  export_markets: 14
+  export_to_shock_share: 0.15
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: high
+- id: EU_3PL_WH
+  label: 欧洲第三方海外仓服务商 (备货本地化需求暴增)
+  role: 受益方
+  power: 40
+  control: 28
+  asset_multiplier: 2.3
+  cash_usd_bn: 0.50
+  daily_opex_usd_bn: 0.0055
+  stock_days: 65
+  self_sufficiency: 0.60
+  fixed_cost_share: 0.38
+  volatility: 0.34
+  export_markets: 9
+  export_to_shock_share: 0.22
+  strategic_intent_group: 3
+  evidence: [S1, S3]
+  confidence: medium
+
+relations:
+- source: EU_VAT_2021
+  target: WISH_DIRECT
+  type: regulation
+  weight: 9
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 取消 22 欧免税直接瓦解 Wish 低价直邮获客模型，2021H2 营收同比暴跌超 60%
+- source: EU_VAT_2021
+  target: SMALL_DIRECT
+  type: regulation
+  weight: 8
+  buffer: market_access
+  evidence: [S1, S3]
+  note: 低价自发货小卖被迫加收 19–27% 增值税与清关费，大批退出欧洲直邮市场
+- source: WISH_DIRECT
+  target: POST_AIR_PKT
+  type: supply_chain
+  weight: 7
+  buffer: market_access
+  evidence: [S3]
+  note: 欧盟外邮政直邮小包进境货量 2021H2 骤降逾 30%—50%
+- source: EU_VAT_2021
+  target: ALIEXPRESS_EU
+  type: regulation
+  weight: 5
+  buffer: market_access
+  evidence: [S1, S3]
+  note: 速卖通欧洲短期 GMV 承压，但凭借多市场与海外仓布局完成转型
+- source: EU_VAT_2021
+  target: ANKER_EU
+  type: regulation
+  weight: 2
+  buffer: market_access
+  evidence: [S2]
+  note: 头部品牌早已合规注册 VAT 并走 FBA 本土仓，新政反而肃清了低价无税竞争对手
+- source: WISH_DIRECT
+  target: AMAZON_FBA
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S2]
+  note: 欧洲消费者因直邮涨价与时效慢回流至亚马逊 FBA 本地次日达
+- source: POST_AIR_PKT
+  target: EU_3PL_WH
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S1, S3]
+  note: 跨境卖家被迫从直邮小包切换至提前备货欧洲第三方海外仓
+
+ground_truth:
+  ranked:
+  - WISH_DIRECT
+  - SMALL_DIRECT
+  - POST_AIR_PKT
+  - ALIEXPRESS_EU
+  - ANKER_EU
+  beneficiaries:
+  - AMAZON_FBA
+  - EU_3PL_WH
+  basis: Wish 2021Q4 营收同比暴跌 64%、月活跌逾 50% 最终廉价出售；华南低价自发货小卖大批出清；欧洲邮政直邮小包量锐减逾三成；速卖通欧洲出现数个季度增长放缓；安克欧洲营收保持高速正增长；亚马逊欧洲 FBA 与欧洲海外仓吃下合规切换红利。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 跨境小包免税取消属准入叠加合规洗牌，仅检验直邮 vs 品牌本土仓的受损排序与 FBA/海外仓受益方向。
+
+calibration:
+  sourced: [cash_usd_bn, daily_opex_usd_bn, asset_multiplier]
+  judgment: [control, export_markets, export_to_shock_share, fixed_cost_share, power, volatility]
+  note: 营收与货量变化依据 Wish/Anker/Amazon FY2021—FY2022 公开年报及欧盟委员会评估报告。

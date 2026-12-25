@@ -47,7 +47,9 @@ FEATURES = analogue.FEATURES
 
 FEATURE_TEXT = {
     "price_share": "价格份额",
-    "conflict_share": "对峙成本",
+    #: 限定词不能省：只写「对峙」时，模型在能源/中东语境里会补成「地缘对峙」，
+    #: 而模型里没有这个机制（2026-11-21 实测，见 reports/ 里的截图复盘）。
+    "conflict_share": "劳资对峙成本",
     "regulatory_share": "监管成本",
     "buffer": "缓冲（年）",
     "substitute_rate": "补偿供给",
@@ -55,7 +57,9 @@ FEATURE_TEXT = {
 
 CHANNEL_TEXT = {
     "price": "价格（贸易条件）",
-    "conflict": "对峙（停产 / 制裁）",
+    #: 原先写作「对峙（停产 / 制裁）」——「制裁」不在这一通道里，
+    #: 它属于 access（市场准入）。多列一个词，模型就会拿它编机制。
+    "conflict": "劳资对峙（罢工 / 停产）",
     "regulatory": "监管（固定成本刚性）",
     "none": "无显著通道",
 }
@@ -195,15 +199,21 @@ def scene_profile(
     model.run(max(int(steps), 1))
     rows = [row for row in model.damage_report() if row["id"] != shock]
 
-    total = sum(row["damage_pct"] for row in rows) or 1.0
+    #: 三条通道的占比走 **静态** 口径（``analogue.static_components``），与参照库
+    #: 的坐标同源。原来用 ``Σ通道折损 / Σ总折损``，分母含级联 ⇒ 同一个沙盘
+    #: 换个种子或改一处传导强度，坐标就变——而库里那些坐标是静态的，
+    #: 两者不可比，且距离不会报错，只会静默偏移（2026-12-04）。
+    price_sum, conflict_sum, regulatory_sum, buffer = analogue.static_components(
+        data, profile, exclude=shock
+    )
+    total = price_sum + conflict_sum + regulatory_sum
     values: dict[str, float] = {
-        "price_share": round(sum(row.get("price_pct", 0.0) for row in rows) / total, 4),
-        "conflict_share": round(sum(row.get("conflict_pct", 0.0) for row in rows) / total, 4),
-        "regulatory_share": round(sum(row.get("regulatory_pct", 0.0) for row in rows) / total, 4),
+        "price_share": round(price_sum / total, 4) if total > 0 else 0.0,
+        "conflict_share": round(conflict_sum / total, 4) if total > 0 else 0.0,
+        "regulatory_share": round(regulatory_sum / total, 4) if total > 0 else 0.0,
     }
     missing: list[str] = []
 
-    buffer = _buffer_median(rows)
     if buffer is None:
         missing.append("buffer")
         values["buffer"] = 0.0
@@ -284,30 +294,29 @@ def _compare(
     同构（或少一条差异）。判定口径与 ``compare`` 一致，只是跳过缺维。
     """
     left = analogue.conditions(_as_fingerprint(scene))
-    right = analogue.conditions(other)
     same: list[str] = []
     diff: list[str] = []
     for name in FEATURES:
         if name in scene.missing:
             continue
-        unit = "年" if name == "buffer" else ""
         ratio, counted = analogue._dim_diff(scene.values[name], other.values[name], spans.get(name) or 0.0)
         if not counted:
             continue
         if ratio <= analogue.SAME_TOLERANCE:
             same.append(left[name])
             continue
-        topic = analogue.CONDITION_RULES[name][0]
-        if left[name] == right[name]:
-            diff.append(
-                f"{topic}：双方都属「{left[name]}」，但强度 "
-                f"{scene.values[name]:.2f}{unit} vs {other.values[name]:.2f}{unit}"
+        #: 差异项统一走 ``analogue.describe_diff``：名字 + 档位 + 原始值 + 门槛，
+        #: 四处口径（报告、检索面板、AI 面板、md 导出）共用一份写法，
+        #: 免得改了一处、另外三处还在说「本案例/对方」。
+        diff.append(
+            analogue.describe_diff(
+                name,
+                scene.values[name],
+                other.values[name],
+                scene.label,
+                other.label,
             )
-        else:
-            diff.append(
-                f"{topic}：本案例 {left[name]}（{scene.values[name]:.2f}{unit}）"
-                f" / 对方 {right[name]}（{other.values[name]:.2f}{unit}）"
-            )
+        )
     return same, diff
 
 
@@ -321,7 +330,7 @@ def candidates(
     history = [
         fp
         for fp in pool
-        if fp.key in analogue.PHENOMENON and fp.key != scene.card_key
+        if analogue.is_historical(fp) and fp.key != scene.card_key
     ]
     same = [fp for fp in history if fp.shock_type == scene.shock_type]
     ranked = sorted(same, key=lambda fp: _distance(scene, fp, spans))
@@ -352,7 +361,7 @@ def cross_reference(
     中断，硬类比会得出方向相反的结论。让 AI 主动点名诱饵，比让它多找三个
     "同构"有用得多。
     """
-    history = [fp for fp in pool if fp.key in analogue.PHENOMENON and fp.key != scene.card_key]
+    history = [fp for fp in pool if analogue.is_historical(fp) and fp.key != scene.card_key]
     others = [fp for fp in history if fp.shock_type != scene.shock_type]
     ranked = sorted(others, key=lambda fp: _distance(scene, fp, spans, ignore_type=True))
     out: list[Candidate] = []
@@ -389,7 +398,7 @@ def library_gap(scene: SceneProfile, pool: Sequence[analogue.Fingerprint]) -> st
     same = [
         fp
         for fp in pool
-        if fp.key in analogue.PHENOMENON and fp.shock_type == scene.shock_type and fp.key != scene.card_key
+        if analogue.is_historical(fp) and fp.shock_type == scene.shock_type and fp.key != scene.card_key
     ]
     if not same:
         return (
@@ -467,6 +476,13 @@ def build_prompt(
         f"{_fmt_candidates(decoys, with_type=True)}\n\n"
         f"## 候选池实况\n{gap_note}\n\n"
         f"## 库里已有的全部案例（key｜名称）\n{known}\n\n"
+        "## 维度语义（读数字之前必须先看，写错就会被判为机制幻觉）\n"
+        "- **劳资对峙成本**：罢工 / 收入政策谈崩导致的停产损失。"
+        "**与地缘对抗、军事冲突、经济制裁无关**——那三类本模型都不建模。\n"
+        "- **价格份额**：贸易条件损失（进口账单变贵）占该节点总折损的比例。\n"
+        "- **监管成本**：与收入无关的强制支出（合规费、配额溢价）经固定成本刚性放大后的损失。\n"
+        "- **缓冲（年）**：受损方缓冲天数的中位数。\n"
+        "- **补偿供给**：能承接缺口的替代边（替代供给源 / 受害转单）占比。\n\n"
         "## 硬约束\n"
         "1. **禁止输出任何数字**：不写距离、百分比、分数、排名序号、年份以外的量。"
         "所有数值由代码给出，你只解释机制。\n"
@@ -479,7 +495,10 @@ def build_prompt(
         "上面「库里已有的全部案例」里出现过的，一律不许放进 outside_library——"
         "那是库内案例，只是没进候选。每条必须写 missing_fields：把它做成一张可比的"
         "卡片还缺哪些字段。写不出就说明这个联想目前不可用。\n"
-        "6. 只输出 JSON，不要任何解释性文字。\n\n"
+        "6. **只许使用上面「维度语义」里出现过的机制名**。禁止发明模型里不存在的机制，"
+        "例如「地缘对峙成本」「制裁溢价」「军事风险溢价」——本模型没有这些变量，"
+        "写出来就是编造。需要一个词时，用「劳资对峙」或「市场准入」。\n"
+        "7. 只输出 JSON，不要任何解释性文字。\n\n"
         "## 输出格式\n"
         '{"mechanism": "一句话说清这次冲击的主传导路径",\n'
         ' "matches": [{"case_key": "", "why": "", "limits": "", "lesson": ""}],\n'
@@ -502,6 +521,22 @@ def _strip_fence(text: str) -> str:
 #: 只抓「数字 + 百分号」和「距离：数字」两类——这是模型最容易越界写的东西。
 #: 不追求覆盖所有数字：宁可漏检几条，也不要为了完备去猜中文数词（"三成"）。
 _NUMERIC = re.compile(r"\d+(?:\.\d+)?\s*%|距离\s*[:：]?\s*\d|相似度\s*[:：]?\s*\d")
+
+#: 模型里**不存在**的机制名。命中即「机制幻觉」，与数字幻觉同级。
+#:
+#: 为什么需要它（2026-11-21 实例）：代码把 `conflict_share` 标成「对峙成本」，
+#: AI 在能源/中东语境下把它扩写成「存在**明确的**地缘对峙成本」——
+#: 模型里没有这个变量，而且那张卡的 `conflict_share` 只有 0.006。
+#: **数字幻觉有正则抓，机制幻觉此前没有任何人抓**，而后者更危险：
+#: 它读起来通顺、专业，没人会去查模型里到底有没有这个变量。
+#:
+#: 只收**确定不存在**的词（地缘/军事/制裁溢价这类）。语义相近但合法的说法
+#: （"供应链中断""替代供给"）一律不收——否则会退化成关键词警察，
+#: 误报一多，真信号就没人看了。
+_MECHANISM_TERMS = re.compile(
+    r"地缘对峙|地缘对抗成本|地缘溢价|制裁成本|制裁溢价|"
+    r"军事风险|军事冲突|战争溢价|政治风险溢价|主权风险溢价|汇率战|货币战"
+)
 
 
 def _library_echo(event: str, library: Sequence[analogue.Fingerprint]) -> str:
@@ -590,9 +625,12 @@ def parse_verdict(
         )
 
     blobs = [str(payload.get("mechanism") or "")]
-    blobs += [f"{m['why']} {m['limits']}" for m in matches]
+    blobs += [f"{m['why']} {m['limits']} {m['lesson']}" for m in matches]
     blobs += [f"{d['looks_like']} {d['why_not']}" for d in decoys]
+    blobs += [f"{o['why']}" for o in outside]
     claims = [hit.group(0) for blob in blobs for hit in _NUMERIC.finditer(blob)]
+    #: 机制幻觉：模型造了本模型没有的变量名。**不过滤、不改写**，原样报出来。
+    invented = sorted({hit.group(0) for blob in blobs for hit in _MECHANISM_TERMS.finditer(blob)})
 
     return {
         "mechanism": str(payload.get("mechanism") or "").strip(),
@@ -602,6 +640,7 @@ def parse_verdict(
         "dropped": dropped,
         "duplicates": duplicates,
         "numeric_claims": claims,
+        "invented_mechanisms": invented,
     }
 
 
@@ -667,6 +706,15 @@ def render_markdown(
             "",
             f"AI 输出里出现了数字（{'、'.join(verdict['numeric_claims'][:6])}）。"
             "本工具的数字一律由代码给出，这些数字未经复算，不应引用。",
+            "",
+        ]
+    if verdict.get("invented_mechanisms"):
+        lines += [
+            "> ⚠ **AI 使用了模型里不存在的机制**："
+            + "、".join(verdict["invented_mechanisms"])
+            + "。本模型只有五类通道——价格（贸易条件）、物理断供、市场准入、"
+            "监管成本、劳资对峙。上面这些词是模型自己造的，**不得当作系统结论引用**；"
+            "若它出现在论证里，那段论证的因果链需要重写。",
             "",
         ]
     if verdict.get("duplicates"):

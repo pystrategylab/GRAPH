@@ -1,0 +1,233 @@
+key: 2026_bis_remote_compute_rule
+label: 美国 BIS 限制远程获取先进半导体（2026-11-19 生效）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: USA
+instrument: export_control
+as_of: 2026-12-01
+assumption_status: scenario
+steps: 6
+step_days: 60
+time_window: 情景假设：新规执行首年（2026-11-19 → 2027-11）
+narrative: 2026-11-16 美国 BIS 发布《限制远程获取先进半导体》临时最终规则，11-19 生效。三个抓手：① 境外数据中心向总部或最终母公司位于中国（含澳门）及 D:5 国家的主体提供超过 1200 万 TPP 聚合算力，须逐案申请许可；② 对印尼、马来西亚、新加坡、泰国、巴西五国进口受控 AI 芯片及服务器加许可管控；③ 先进逻辑代工与封测：设计公司或最终母公司位于 D:5 国家者，出货前须获许可，海外代工发货第三国亦不例外。存量合同 90 天过渡。震中取美国（规则制定方），control 表示其可切断的先进算力供给份额。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-12-13'
+sources:
+- 美国商务部 BIS《限制远程获取先进半导体》临时最终规则（2026-11-16 发布，11-19 生效）
+- 中国商务部 2026-11-18《两用物项出口管制清单》
+- 中国贸促会江苏省分会《预警信息 2026 年 11 月第 3 期》对新规三点的归纳
+notes: '情景卡，非史料案例：无 ground_truth，不参与回测打分，只给排序与幅度。
+  参数全部是判断值，可信度低：① 美国对先进算力（AI 加速卡 + 先进制程代工）的可切断份额取 75
+  （设计工具、EDA、设备与代工能力集中在美及其盟友手中，但存储与成熟制程不受控，故不到 100）；
+  ② 五国的"缓冲"取数据中心与封测产线的可转售天数（30–90 天），无公开统计，按行业惯例估；
+  ③ 中国的缓冲取"存量算力 + 国产替代爬坡"，给 120 天，同样无锚点。
+  未建模：① 灰市与第三国转运（新规已明确第三国发货亦需许可，但执行率未知）；
+  ② 云厂商的"算力租赁"重构（把训练任务拆到多地）；③ 国产替代的产能爬坡曲线。
+  这三项都会让结果偏悲观或偏乐观，方向不一。引用时只能读排序，不能读绝对值。
+  2026-12-05 类型修正与准入参数：制裁边由 physical 改为 market_access（冲击类型 → access），
+  与 2022 美国对华芯片管制同一口径。节点补 export_markets（判断值 5—6）与
+  export_to_shock_share（对美出口占总出口，2024 口径：中国 14.7%、新加坡 11%、
+  马来西亚 13%、泰国 18%、印尼 10%、巴西 12%）。缓冲改由准入公式计算，
+  原 stock_days 仅作 fallback。市场数 ±1 扫描显示前三集合不变，内部次序会动。'
+actors:
+- id: USA
+  label: 美国（规则制定方）
+  power: 100
+  control: 75
+  gdp_usd_tn: 27.4
+  asset_multiplier: 1.6
+  stock_days: 90
+  volatility: 0.3
+  strategic_intent_group: 1
+  commodity_import_share: 0.004
+  indexation: 0.3
+  self_sufficiency: 0.9
+  net_exporter: 0
+  confidence: low
+- id: CHN
+  label: 中国（受限主体）
+  power: 70
+  control: 30
+  gdp_usd_tn: 18.0
+  asset_multiplier: 2.0
+  #: 缓冲 60 天，由公开缺口折算（不再是拍的 120 天）：
+  #: TrendForce 2026 口径：中国高端 AI 芯片需求约 400 万颗、实际交付约 300 万颗
+  #: ⇒ 缺口 25%，按「缺口 ÷ 半年需求」折 ≈ 1.5 个月，取 60 天。
+  #: IDC 2026H1：NVIDIA 67.8 万颗(34%)、华为昇腾 57.2 万颗(28%)。
+  stock_days: 60
+  buffer_days: 60
+  export_markets: 5
+  export_to_shock_share: 0.147
+  volatility: 0.45
+  strategic_intent_group: 2
+  commodity_import_share: 0.02
+  indexation: 0.3
+  self_sufficiency: 0.35
+  net_exporter: 0
+  confidence: low
+- id: SGP
+  label: 新加坡（转口与数据中心枢纽）
+  power: 12
+  control: 8
+  gdp_usd_tn: 0.5
+  asset_multiplier: 1.9
+  stock_days: 45
+  buffer_days: 45
+  export_markets: 5
+  export_to_shock_share: 0.11
+  volatility: 0.35
+  strategic_intent_group: 3
+  commodity_import_share: 0.08
+  indexation: 0.3
+  self_sufficiency: 0.05
+  net_exporter: 0
+  confidence: low
+- id: MYS
+  label: 马来西亚（封测与数据中心）
+  power: 14
+  control: 6
+  gdp_usd_tn: 0.45
+  asset_multiplier: 2.0
+  stock_days: 40
+  buffer_days: 40
+  export_markets: 5
+  export_to_shock_share: 0.13
+  volatility: 0.4
+  strategic_intent_group: 3
+  commodity_import_share: 0.12
+  indexation: 0.3
+  self_sufficiency: 0.1
+  net_exporter: 0
+  confidence: low
+- id: THA
+  label: 泰国（组装与转口）
+  power: 10
+  control: 4
+  gdp_usd_tn: 0.55
+  asset_multiplier: 1.8
+  stock_days: 35
+  buffer_days: 35
+  export_markets: 5
+  export_to_shock_share: 0.18
+  volatility: 0.4
+  strategic_intent_group: 3
+  commodity_import_share: 0.1
+  indexation: 0.3
+  self_sufficiency: 0.08
+  net_exporter: 0
+  confidence: low
+- id: IDN
+  label: 印尼（数据中心与组装）
+  power: 12
+  control: 4
+  gdp_usd_tn: 1.4
+  asset_multiplier: 1.9
+  stock_days: 30
+  buffer_days: 30
+  export_markets: 5
+  export_to_shock_share: 0.1
+  volatility: 0.4
+  strategic_intent_group: 3
+  commodity_import_share: 0.05
+  indexation: 0.35
+  self_sufficiency: 0.08
+  net_exporter: 0
+  confidence: low
+- id: BRA
+  label: 巴西（转口通道）
+  power: 10
+  control: 3
+  gdp_usd_tn: 2.2
+  asset_multiplier: 1.8
+  stock_days: 30
+  buffer_days: 30
+  export_markets: 6
+  export_to_shock_share: 0.12
+  volatility: 0.4
+  strategic_intent_group: 2
+  commodity_import_share: 0.02
+  indexation: 0.4
+  self_sufficiency: 0.1
+  net_exporter: 0
+  confidence: low
+- id: KOR
+  label: 韩国（存储与设备，间接受益）
+  power: 26
+  control: 18
+  gdp_usd_tn: 1.9
+  asset_multiplier: 1.9
+  stock_days: 60
+  volatility: 0.35
+  strategic_intent_group: 3
+  commodity_import_share: 0.06
+  indexation: 0.3
+  self_sufficiency: 0.2
+  net_exporter: 0
+  confidence: low
+relations:
+- source: USA
+  target: CHN
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence: []
+  note: 先进算力与代工封测的直接限制
+- source: USA
+  target: SGP
+  type: sanction
+  weight: 6
+  buffer: market_access
+  evidence: []
+  note: 五国清单；数据中心转口被点名
+- source: USA
+  target: MYS
+  type: sanction
+  weight: 6
+  buffer: market_access
+  evidence: []
+  note: 封测产线与数据中心
+- source: USA
+  target: THA
+  type: sanction
+  weight: 4
+  buffer: market_access
+  evidence: []
+  note: 组装与转口通道
+- source: USA
+  target: IDN
+  type: sanction
+  weight: 4
+  buffer: market_access
+  evidence: []
+  note: 数据中心与组装
+- source: USA
+  target: BRA
+  type: sanction
+  weight: 3
+  buffer: market_access
+  evidence: []
+  note: 转口通道
+- source: KOR
+  target: CHN
+  type: substitute
+  semantics: relief
+  weight: 3
+  evidence: []
+  #: 边级禁运/许可约束（2026-11-29）：韩国向中国供存储与非受控设备**需美方许可**，
+  #: 现实中多数批不下来。若不标这一行，模型会把这条边当成无条件可用，
+  #: 于是韩国的替代收益虽然算出来接近 0，却是「没建模」的 0，不是「事实上没有」的 0。
+  #: 只在开启地缘通道（geo_channels）后生效；关闭时维持旧读数。
+  embargo: true
+  note: 存储与非受控设备的边际替代（受美方许可约束，批不下来的占多数）
+
+export_loss:
+- source: CHN
+  target: USA
+  share: 0.30
+  export_revenue_usd_bn: 60
+  note: 美国对华先进芯片/设备出口收入约 60 十亿美元（2024 判断值，未核）；30% 为对华占比。卫星账，不入级联。
+

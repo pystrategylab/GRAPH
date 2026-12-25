@@ -1,0 +1,205 @@
+key: 2008_lehman_auto_credit_freeze
+label: 2008 雷曼破产与全球汽车制造业信贷冻结
+profile: micro
+profiles:
+- micro
+epicenter: LEHMAN
+instrument: financial_sanction
+phenomenon: 金融汇率
+steps: 5
+step_days: 60
+time_window: 2008年9月—2009年6月
+narrative: 2008 年 9 月雷曼兄弟破产引爆全球商业票据与汽车消费信贷冻结。高杠杆且现金跑道枯竭的通用、克莱斯勒及深度绑定的一级汽配商德尔福接连破产重整；提前抵押资产锁定 236 亿美元信用额度的福特免于破产；低杠杆厚现金的丰田虽录得首次亏损但迅速反弹；摩根大通与沃尔玛凭借强流动性逆周期吸收份额。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（企业历史同构补强 2026-12-20）
+updated_at: '2026-12-20'
+sources:
+- U.S. Treasury TARP Automotive Industry Financing Program Report (2009)
+- GM / Ford / Toyota / JPMorgan Chase FY2008—FY2009 Form 10-K 公开年报
+- Federal Reserve Commercial Paper Market Distress Review (2009)
+notes: 企业级信贷冻结与现金跑道检验史料卡：所有 capital_flow 边均绑定 2008Q3 公开财报级现金与日耗，用以区分“破产重整组（GM/克莱斯勒/德尔福）”与“提前备足信用额度组（福特/丰田）”。
+
+actors:
+- id: LEHMAN
+  label: 雷曼兄弟与全球商业票据冻结源
+  role: 震中
+  power: 90
+  control: 58
+  asset_multiplier: 3.5
+  cash_usd_bn: 1.0
+  daily_opex_usd_bn: 0.200
+  stock_days: 30
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.45
+  volatility: 0.70
+  strategic_intent_group: 1
+  evidence: [S1, S3]
+  confidence: high
+- id: GM
+  label: 通用汽车 (GM · 2009 破产重整)
+  role: 受害方
+  power: 72
+  control: 35
+  asset_multiplier: 4.5
+  cash_usd_bn: 16.2
+  daily_opex_usd_bn: 0.430
+  stock_days: 42
+  self_sufficiency: 0.25
+  fixed_cost_share: 0.56
+  volatility: 0.65
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: CHRYSLER
+  label: 克莱斯勒 (Chrysler · 2009 破产重整)
+  role: 受害方
+  power: 45
+  control: 18
+  asset_multiplier: 4.6
+  cash_usd_bn: 4.0
+  daily_opex_usd_bn: 0.140
+  stock_days: 35
+  self_sufficiency: 0.18
+  fixed_cost_share: 0.46
+  volatility: 0.68
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: DELPHI
+  label: 德尔福汽配 (Delphi · 一级供应商重整)
+  role: 受害方
+  power: 32
+  control: 16
+  asset_multiplier: 4.2
+  cash_usd_bn: 1.2
+  daily_opex_usd_bn: 0.048
+  stock_days: 38
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.54
+  volatility: 0.62
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: medium
+- id: FORD
+  label: 福特汽车 (Ford · 提前备足 236 亿信用额度未破产)
+  role: 受害方
+  power: 68
+  control: 30
+  asset_multiplier: 2.8
+  cash_usd_bn: 29.0
+  daily_opex_usd_bn: 0.340
+  stock_days: 50
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.44
+  volatility: 0.48
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: high
+- id: TOYOTA
+  label: 丰田汽车 (Toyota · 低杠杆厚现金稳健抗压)
+  role: 受益方
+  power: 85
+  control: 42
+  asset_multiplier: 1.9
+  cash_usd_bn: 35.0
+  daily_opex_usd_bn: 0.420
+  stock_days: 65
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.32
+  volatility: 0.35
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: high
+- id: JPM
+  label: 摩根大通 (JPMorgan · 强流动性逆势收购)
+  role: 受益方
+  power: 92
+  control: 48
+  asset_multiplier: 1.6
+  cash_usd_bn: 120.0
+  daily_opex_usd_bn: 0.350
+  stock_days: 90
+  self_sufficiency: 0.70
+  fixed_cost_share: 0.25
+  volatility: 0.30
+  strategic_intent_group: 1
+  evidence: [S2, S3]
+  confidence: high
+
+relations:
+- source: LEHMAN
+  target: CHRYSLER
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1, S3]
+  note: 汽车金融信贷冻结直接抽干克莱斯勒不足 30 天的可用现金跑道
+- source: LEHMAN
+  target: GM
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 商业票据停摆与销量骤降令通用现金跑道不足 40 天，被迫申请破产保护
+- source: LEHMAN
+  target: FORD
+  type: capital_flow
+  weight: 5
+  buffer: cash_runway
+  evidence: [S2]
+  note: 福特提前于 2006 年抵押锁定大额现金与授信，跑道逾 85 天免于破产
+- source: GM
+  target: DELPHI
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 通用停产减单与应收账款回收冻结对一级汽配德尔福造成二跳致命挤压
+- source: CHRYSLER
+  target: DELPHI
+  type: capital_flow
+  weight: 6
+  buffer: cash_runway
+  evidence: [S1]
+  note: 底特律整车同步缩量放大汽配固定产能折旧亏损
+- source: LEHMAN
+  target: TOYOTA
+  type: capital_flow
+  weight: 3
+  buffer: cash_runway
+  evidence: [S2]
+  note: 丰田因低杠杆与丰厚现金储备仅承受温和需求回落
+- source: GM
+  target: TOYOTA
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S2]
+  note: 底特律破产重组期间丰田与亚洲车企在北美市场承接份额
+- source: LEHMAN
+  target: JPM
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S2, S3]
+  note: 避险存款与优质投行客户向摩根大通集中
+
+ground_truth:
+  ranked:
+  - CHRYSLER
+  - GM
+  - DELPHI
+  - FORD
+  - TOYOTA
+  beneficiaries:
+  - JPM
+  - TOYOTA
+  basis: 2009 年克莱斯勒与通用汽车相继申请第 11 章破产保护（需政府 800 亿美元 TARP 救助），德尔福深陷破产重整退出核心资产；福特因提前锁定 236 亿美元现金池未破产；丰田当年小幅亏损后迅速夺回北美份额，摩根大通借危机低价收购华盛顿互惠与贝尔斯登成为最大金融赢家。
+  evidence: [S1, S2]
+  magnitude_gap: 非价格型企业信贷挤兑案例只验证受损与破产排序（方向），不声明营收/利润绝对跌幅锚点（分配层受杠杆放大，非财务报表净利降幅）。
+
+calibration:
+  sourced: [cash_usd_bn, daily_opex_usd_bn, asset_multiplier]
+  judgment: [control, fixed_cost_share, power, volatility]
+  note: 现金与日耗取 2008Q3 公开年报/季报估算口径；固定成本率与控制力为行业判断值。

@@ -1,0 +1,406 @@
+key: 2026_secondary_financial_sanctions
+label: 美元紧缩叠加次级金融/SWIFT 制裁：跨境清算冻结与转口枢纽承压情景（2026）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: USA
+instrument: financial_sanction
+as_of: '2026-12-19'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 情景假设：美方叠加美元加息与次级银行/SWIFT 清算制裁的 12 个月冲击期
+narrative: >
+  情景假设美方对受制裁能源/工业贸易链条实施强化次级金融制裁（冻结代理行与美元 SWIFT 结算），
+  并伴随全球美元紧缩与新兴市场资本外流。网络覆盖规则发起方（美国）、直接目标（俄罗斯、伊朗）、
+  关键摇摆转口/清算枢纽（土耳其、阿联酋、新加坡、印度）、大型制造与贸易大国（中国、德国）
+  以及高外币债薄外储脆弱新兴经济体（阿根廷），同时挂载平行定向反向需求回流边（demand_loss），
+  用于检验「金融资产负债表错配 + 次级清算冻结 + 第三方摇摆枢纽套利/配合博弈」的联动效应。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-12-19'
+power_anchor:
+  reference_usd_tn: 28.8
+  note: 基于 IMF 2024 GDP 基准缩放
+financial_shock:
+  rate_hike_bps: 300
+  fx_depreciation: 0.22
+  capital_flight_intensity: 0.55
+  swift_freeze: 0.75
+  targeted_actors:
+  - RUS
+  - IRN
+  - TUR
+  - UAE
+  basis: 情景假设：+300bp 美元紧缩 + 新兴市场资本外流 + 对涉俄/伊清算银行次级 SWIFT 冻结（0.75 强度）
+sources:
+- IMF World Economic Outlook (Oct 2024) — GDP、外汇储备与月度进口口径
+- BIS / World Bank QEDS (2024) — 外债/GDP 与外币债占比口径
+- 公开能源与转口贸易流向统计（2024—2025）
+notes: >
+  草稿情景卡（无 ground_truth，不进入回测基准集）。
+  重点展示三类机制差异：
+  (1) 储备货币发行国（DEU）免受外币债原罪错配；
+  (2) 外储极薄+外币债高的 ARG 在资本外流与汇率贬值下承受典型资产负债表收缩；
+  (3) 高度开放的转口/清算枢纽（TUR、UAE、SGP）面临「次级清算冻结风险 vs 趁机套利承接转单」两难，
+      是攻防参谋与多方策略博弈的核心摇摆节点。
+actors:
+- id: USA
+  label: 美国（美元清算与次级制裁发起方）
+  role: 震中
+  power: 100
+  control: 48
+  gdp_usd_tn: 28.8
+  reserves_usd_bn: 245.0
+  monthly_import_usd_bn: 265.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.5
+  stock_days: 125
+  volatility: 0.25
+  strategic_intent_group: 1
+  fixed_cost_share: 0.0
+  external_debt_gdp: 0.96
+  fx_debt_share: 0.05
+  financial_openness: 0.95
+  swift_dependency: 0.15
+  evidence: [S1, S2]
+  confidence: medium
+- id: RUS
+  label: 俄罗斯（直接受制裁能源出口方）
+  role: 受害方
+  power: 62
+  control: 24
+  gdp_usd_tn: 2.06
+  reserves_usd_bn: 300.0
+  monthly_import_usd_bn: 24.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.8
+  stock_days: 65
+  volatility: 0.50
+  strategic_intent_group: 2
+  fixed_cost_share: 0.45
+  self_sufficiency: 0.45
+  export_markets: 5
+  export_to_shock_share: 0.55
+  external_debt_gdp: 0.15
+  fx_debt_share: 0.55
+  financial_openness: 0.25
+  swift_dependency: 0.80
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: IRN
+  label: 伊朗（直接受制裁原油出口方）
+  role: 受害方
+  power: 40
+  control: 12
+  gdp_usd_tn: 0.41
+  reserves_usd_bn: 35.0
+  monthly_import_usd_bn: 5.5
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.8
+  stock_days: 60
+  volatility: 0.50
+  strategic_intent_group: 2
+  fixed_cost_share: 0.48
+  self_sufficiency: 0.40
+  export_markets: 4
+  export_to_shock_share: 0.50
+  external_debt_gdp: 0.04
+  fx_debt_share: 0.70
+  financial_openness: 0.10
+  swift_dependency: 0.35
+  evidence: [S1, S3]
+  confidence: medium
+- id: TUR
+  label: 土耳其（黑海/欧亚清算与转口摇摆枢纽）
+  role: 摇摆枢纽
+  power: 50
+  control: 14
+  gdp_usd_tn: 1.34
+  reserves_usd_bn: 75.0
+  monthly_import_usd_bn: 29.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.9
+  stock_days: 45
+  volatility: 0.48
+  strategic_intent_group: 3
+  fixed_cost_share: 0.35
+  self_sufficiency: 0.20
+  export_markets: 10
+  export_to_shock_share: 0.22
+  external_debt_gdp: 0.42
+  fx_debt_share: 0.88
+  financial_openness: 0.75
+  swift_dependency: 0.85
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: UAE
+  label: 阿联酋（中东贸易与金融转口摇摆枢纽）
+  role: 摇摆枢纽
+  power: 46
+  control: 14
+  gdp_usd_tn: 0.53
+  reserves_usd_bn: 215.0
+  monthly_import_usd_bn: 34.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.6
+  stock_days: 90
+  volatility: 0.35
+  strategic_intent_group: 3
+  fixed_cost_share: 0.30
+  self_sufficiency: 0.25
+  export_markets: 12
+  export_to_shock_share: 0.20
+  external_debt_gdp: 0.75
+  fx_debt_share: 0.80
+  financial_openness: 0.88
+  swift_dependency: 0.82
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: SGP
+  label: 新加坡（亚太航运与美元贸易融资枢纽）
+  role: 摇摆枢纽
+  power: 46
+  control: 14
+  gdp_usd_tn: 0.53
+  reserves_usd_bn: 385.0
+  monthly_import_usd_bn: 36.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.5
+  stock_days: 80
+  volatility: 0.30
+  strategic_intent_group: 3
+  fixed_cost_share: 0.25
+  self_sufficiency: 0.15
+  export_markets: 14
+  export_to_shock_share: 0.18
+  external_debt_gdp: 1.20
+  fx_debt_share: 0.65
+  financial_openness: 0.95
+  swift_dependency: 0.85
+  evidence: [S1, S2]
+  confidence: medium
+- id: IND
+  label: 印度（折价油采购与本币结算套利方）
+  role: 摇摆枢纽
+  power: 68
+  control: 15
+  gdp_usd_tn: 3.89
+  reserves_usd_bn: 655.0
+  monthly_import_usd_bn: 58.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.7
+  stock_days: 74
+  volatility: 0.35
+  strategic_intent_group: 3
+  fixed_cost_share: 0.30
+  self_sufficiency: 0.30
+  export_markets: 12
+  export_to_shock_share: 0.18
+  external_debt_gdp: 0.19
+  fx_debt_share: 0.65
+  financial_openness: 0.45
+  swift_dependency: 0.65
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: CHN
+  label: 中国（本币结算大买方与制造业供应中心）
+  role: 相关方
+  power: 90
+  control: 35
+  gdp_usd_tn: 18.5
+  reserves_usd_bn: 3250.0
+  monthly_import_usd_bn: 215.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.8
+  stock_days: 115
+  volatility: 0.30
+  strategic_intent_group: 2
+  fixed_cost_share: 0.30
+  self_sufficiency: 0.65
+  export_markets: 18
+  export_to_shock_share: 0.14
+  external_debt_gdp: 0.14
+  fx_debt_share: 0.45
+  financial_openness: 0.35
+  swift_dependency: 0.45
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: DEU
+  label: 德国（欧元储备货币区核心经济体）
+  role: 相关方
+  power: 72
+  control: 20
+  gdp_usd_tn: 4.59
+  reserves_usd_bn: 330.0
+  monthly_import_usd_bn: 120.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.6
+  stock_days: 95
+  volatility: 0.28
+  strategic_intent_group: 1
+  fixed_cost_share: 0.35
+  self_sufficiency: 0.40
+  export_markets: 18
+  export_to_shock_share: 0.12
+  external_debt_gdp: 1.45
+  fx_debt_share: 0.15
+  financial_openness: 0.92
+  swift_dependency: 0.25
+  evidence: [S1, S2]
+  confidence: medium
+- id: ARG
+  label: 阿根廷（高外币债薄外储脆弱新兴市场）
+  role: 金融外溢受压方
+  power: 35
+  control: 6
+  gdp_usd_tn: 0.60
+  reserves_usd_bn: 14.0
+  monthly_import_usd_bn: 5.5
+  reserve_currency_issuer: 0
+  asset_multiplier: 2.1
+  stock_days: 30
+  volatility: 0.60
+  strategic_intent_group: 3
+  fixed_cost_share: 0.45
+  self_sufficiency: 0.35
+  export_markets: 6
+  export_to_shock_share: 0.25
+  external_debt_gdp: 0.52
+  fx_debt_share: 0.92
+  financial_openness: 0.65
+  swift_dependency: 0.88
+  evidence: [S1, S2]
+  confidence: medium
+relations:
+- source: USA
+  target: RUS
+  type: sanction
+  weight: 9
+  buffer: import_cover
+  evidence: [S3]
+  note: 美元清算排除与银行次级制裁
+- source: USA
+  target: IRN
+  type: sanction
+  weight: 8
+  buffer: import_cover
+  evidence: [S3]
+  note: 原油结算与海运保险次级制裁
+- source: USA
+  target: TUR
+  type: sanction
+  weight: 6
+  buffer: import_cover
+  evidence: [S3]
+  note: 针对涉俄转口银行的次级金融警告
+- source: USA
+  target: UAE
+  type: sanction
+  weight: 5
+  buffer: import_cover
+  evidence: [S3]
+  note: 针对迪拜大宗贸易商与银行的美元清算审查
+- source: USA
+  target: ARG
+  type: trade
+  weight: 5
+  buffer: import_cover
+  evidence: [S1]
+  note: 美元融资与外部流动性传导
+- source: RUS
+  target: IND
+  type: substitute
+  semantics: reroute
+  weight: 7
+  evidence: [S3]
+  note: 折价海运原油绕道转向印度炼厂（套利窗口）
+- source: RUS
+  target: TUR
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S3]
+  note: 土耳其承接黑海原油与机械工业品转口
+- source: RUS
+  target: UAE
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S3]
+  note: 迪拜承接大宗贸易商结算与转运
+- source: RUS
+  target: CHN
+  type: trade
+  weight: 8
+  buffer: physical
+  evidence: [S3]
+  note: 管道油气与本币结算双边贸易
+- source: IRN
+  target: CHN
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence: [S3]
+  note: 独立炼厂原油贸易
+- source: TUR
+  target: DEU
+  type: trade
+  weight: 7
+  buffer: physical
+  evidence: [S3]
+  note: 欧洲制造业近岸供应链连接
+- source: SGP
+  target: CHN
+  type: trade
+  weight: 7
+  buffer: physical
+  evidence: [S3]
+  note: 亚太大宗贸易与船运融资清算
+- source: SGP
+  target: IND
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence: [S3]
+  note: 东南亚-印度大宗与电子中间品转口
+- source: CHN
+  target: DEU
+  type: trade
+  weight: 7
+  buffer: physical
+  evidence: [S3]
+  note: 中欧工业中间品与汽车供应链
+- source: RUS
+  target: USA
+  type: demand_loss
+  weight: 5
+  share: 0.18
+  export_revenue_usd_bn: 18.0
+  evidence: [S3]
+  note: 跨国金融服务、油服与航空备件对俄业务退出
+- source: TUR
+  target: DEU
+  type: demand_loss
+  weight: 7
+  share: 0.22
+  export_revenue_usd_bn: 28.0
+  evidence: [S3]
+  note: 土耳其若遭遇汇率与清算冲击，直接拖累德国对土机械/汽车部件出口
+- source: ARG
+  target: USA
+  type: demand_loss
+  weight: 4
+  share: 0.12
+  export_revenue_usd_bn: 11.0
+  evidence: [S1]
+  note: 新兴市场紧缩对美出口需求回流
+export_loss:
+- source: RUS
+  target: USA
+  share: 0.18
+  export_revenue_usd_bn: 18.0
+  note: 美元金融机构与跨国企业退出涉俄业务收入损失

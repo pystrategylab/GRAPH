@@ -1,0 +1,179 @@
+key: 1995_96_grain_price_spike
+label: 1995—1996 全球谷物价格冲高
+profile: macro
+phenomenon: 粮食价格
+epicenter: USA
+instrument: price_shock
+steps: 6
+step_days: 60
+time_window: 1995年6月—1996年8月
+narrative: 美国中西部 1995 年收获期降雨过多、1996 年又遇干旱，全球谷物库存降至历史低位；中国由净出口转为大量进口，小麦与玉米价格在两年内明显上涨。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- USDA：World Agricultural Supply and Demand Estimates 1995—1996
+- FAO Commodity Review and Outlook 1996
+- World Bank Pink Sheet：小麦年度均价序列
+actors:
+- id: USA
+  label: 美国
+  role: 震中
+  power: 85
+  control: 10
+  gdp_usd_tn: 7.6
+  producer_impairment: 0.08
+  evidence:
+  - S1
+  confidence: low
+- id: CHN
+  label: 中国
+  role: 受害方
+  power: 55
+  commodity_import_share: 0.01
+  buffer_days: 120
+  evidence:
+  - S1
+  confidence: low
+- id: EGY
+  label: 埃及
+  role: 受害方
+  power: 36
+  commodity_import_share: 0.028
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: JPN
+  label: 日本
+  role: 受害方
+  power: 70
+  commodity_import_share: 0.008
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: BGD
+  label: 孟加拉国
+  role: 受害方
+  power: 20
+  commodity_import_share: 0.03
+  buffer_days: 30
+  evidence:
+  - S1
+  confidence: low
+- id: AUS
+  label: 澳大利亚
+  role: 受益方
+  power: 34
+  commodity_export_share: 0.05
+  evidence:
+  - S1
+  confidence: low
+- id: ARG
+  label: 阿根廷
+  role: 受益方
+  power: 28
+  commodity_export_share: 0.05
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: USA
+  target: CHN
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: EGY
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: BGD
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: JPN
+  type: sanction
+  weight: 5
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: AUS
+  target: BGD
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S1
+  note: ''
+- source: ARG
+  target: EGY
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - BGD
+  - EGY
+  - CHN
+  - JPN
+  beneficiaries:
+  - AUS
+  - ARG
+  basis: 孟加拉国与埃及进口占比高、缓冲薄；中国当年转为净进口但库存与外汇充足；日本购买力强。出口国获得涨价收益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是价格与库存，不是各国产出损失。
+price_shock:
+  multiple: 1.45
+  caliber: annual_avg
+  share_caliber: grain_import_bill
+  basis: 判断值：待以史料年度序列核对
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - commodity_export_share
+  - commodity_import_share
+  - control
+  - gdp_usd_tn
+  - producer_impairment
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。；【buffer_days 查证结论 2026-12-05】本卡的缓冲天数**无法逐国查证**：FAO
+    只公布全球谷物库存消费比（2021/22 约 28.7%，折合约 105 天），不分国别；该年代也无公开的分国库存天数序列。因此 buffer_days 保留为判断值，并在
+    run_signoff_kit.py 中被标为承重字段——引用本卡排序时必须声明这一点。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：buffer_days、control（关键环节供给份额，无公开统计，只能是判断值）。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    control: control=10（震中 USA）。分子：美国占全球小麦出口约 30%、玉米出口约 70%，按贸易量加权谷物出口份额约 45%；1995—96
+      年减产幅度按 8—10% 估。有效冲击 = 45% × 0.1 ≈ 4.5%。取 10 而非 4.5 的理由：美国不只是出口国，还是全球库存的**调节者**——库存降到低位时它的减产被放大成价格信号；同期中国由净出口转为大量进口，需求侧同时右移。可反驳点：减产
+      8—10% 是估计值；若全球期初库存更厚（库存消费比高于 25%），同样的减产不会推动价格，control 应下调。
+    buffer_days: buffer_days 逐节点取值（CHN 120 / EGY 60 / JPN 90 / BGD 30）。查证结论：1995—96
+      年无分国谷物库存天数公开序列，无法 sourced。取值依据：中国当时连续丰收、库存处于历史高位（这也是它后来转为净进口的原因），取 120；日本储备体系成熟，取
+      90；埃及外汇与补贴能力中等，取 60；孟加拉国库存最薄且依赖进口，取 30。可反驳点：中国 120 天是本卡最承重的判断——若库存实际低于 90 天，中国的受损排名会上升，而它在史实排序里并不靠前。
+  pivotal:
+  - buffer_days
+  - control
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  multiple 为判断值：小麦年均价涨幅需以 World Bank Pink Sheet 年内序列核对。'

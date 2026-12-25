@@ -1,0 +1,259 @@
+key: 2026_ai_capex_slowdown_optical_chain
+label: 2026—2027 AI 算力 CAPEX 减速与推理价格战产业链压测（光模块 / 液冷 / 算力租赁）
+profile: micro
+profiles:
+- micro
+epicenter: HYPERSCALER
+instrument: outage
+instruments:
+- outage
+- financial_sanction
+as_of: '2026-12-20'
+assumption_status: scenario
+steps: 6
+step_days: 60
+time_window: 情景假设：北美头部云巨头将年度 AI 资本开支增速下修 20% 并引发推理算力价格战（持续 12 个月），向下穿透至 GPU、光模块、液冷与算力租赁商
+narrative: |
+  专为 AI 算力硬科技产业链（光模块 / 服务器 / 液冷 / 算力租赁）与 PE/VC 投委会设计的非星型多跳企业压测卡：
+  北美云大厂（HYPERSCALER）缩减 CAPEX 增速并非“泡沫归零”，而是放缓 20% + 推迟新机柜验收；
+  经由英伟达（NVDA）与整机代工（FII）多跳传导至 800G/1.6T 光模块（中际旭创 INNOLIGHT、新易盛 EOPTOLINK）、
+  液冷电源（维谛 VRT）、晶圆代工（TSMC）与高杠杆重资产算力租赁商（CoreWeave CRWV）。
+  同时挂载反向订单与折旧回流（demand_loss），对比「现金跑道 × 权益乘数 × 固定成本刚性 × 单一客户集中度」，
+  揭示“算力减速期谁先现金流穿仓、谁具备真护城河”。
+status: draft
+version: 1
+reviewer: 企业版情景推演（非史料案例）
+updated_at: '2026-12-20'
+sources:
+- 英伟达 / 台积电 / 中际旭创 / 新易盛 / 工业富联 / 维谛技术 / CoreWeave FY2024–FY2025 公开年报与招股披露
+- LightCounting / TrendForce (2025—2026) 光模块与北美云巨头 AI CAPEX 产业链口径
+notes: >
+  企业版 AI 算力 CAPEX 减速压测情景卡（status: draft，无 ground_truth）：
+  所有 capital_flow 边均绑定公开年报级 cash_usd_bn 与 daily_opex_usd_bn（cash_runway 实算）。
+  适合向光模块/服务器上市公司战略部与科技基金投委会展示：温和减速（-20%）如何通过杠杆与固定成本刚性在二线环节被放大。
+
+actors:
+- id: HYPERSCALER
+  label: 北美云巨头集群 (Hyperscalers · CAPEX 减速源)
+  role: 震中
+  power: 100
+  control: 36
+  gdp_usd_tn: 0.950
+  asset_multiplier: 1.8
+  cash_usd_bn: 280.0
+  daily_opex_usd_bn: 1.850
+  stock_days: 90
+  transit_import_share: 0.40
+  self_sufficiency: 0.60
+  fixed_cost_share: 0.42
+  volatility: 0.28
+  export_markets: 12
+  export_to_shock_share: 0.15
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: NVDA
+  label: 英伟达 (NVIDIA · 算力核心龙头)
+  role: 摇摆枢纽
+  power: 88
+  control: 80
+  gdp_usd_tn: 0.130
+  asset_multiplier: 1.5
+  cash_usd_bn: 43.2
+  daily_opex_usd_bn: 0.145
+  stock_days: 78
+  transit_import_share: 0.85
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.26
+  volatility: 0.46
+  export_markets: 10
+  export_to_shock_share: 0.52
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: TSMC
+  label: 台积电 (TSMC · 先进制程与 CoWoS 龙头)
+  role: 第三方
+  power: 82
+  control: 82
+  gdp_usd_tn: 0.090
+  asset_multiplier: 1.6
+  cash_usd_bn: 68.0
+  daily_opex_usd_bn: 0.148
+  stock_days: 85
+  transit_import_share: 0.35
+  self_sufficiency: 0.65
+  fixed_cost_share: 0.62
+  volatility: 0.32
+  export_markets: 12
+  export_to_shock_share: 0.30
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: CRWV
+  label: CoreWeave (高杠杆重资产 GPU 算力租赁商)
+  role: 受害方
+  power: 28
+  control: 14
+  gdp_usd_tn: 0.0045
+  asset_multiplier: 4.2
+  cash_usd_bn: 1.35
+  daily_opex_usd_bn: 0.024
+  stock_days: 30
+  transit_import_share: 0.92
+  self_sufficiency: 0.08
+  fixed_cost_share: 0.60
+  volatility: 0.68
+  export_markets: 3
+  export_to_shock_share: 0.77
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: medium
+- id: INNOLIGHT
+  label: 中际旭创 (800G/1.6T 光模块龙头)
+  role: 受害方
+  power: 42
+  control: 38
+  gdp_usd_tn: 0.0036
+  asset_multiplier: 1.7
+  cash_usd_bn: 0.95
+  daily_opex_usd_bn: 0.0072
+  stock_days: 62
+  transit_import_share: 0.72
+  self_sufficiency: 0.42
+  fixed_cost_share: 0.38
+  volatility: 0.56
+  export_markets: 5
+  export_to_shock_share: 0.72
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: medium
+- id: EOPTOLINK
+  label: 新易盛 (高弹性二线光模块厂商)
+  role: 受害方
+  power: 26
+  control: 20
+  gdp_usd_tn: 0.0014
+  asset_multiplier: 1.6
+  cash_usd_bn: 0.52
+  daily_opex_usd_bn: 0.0038
+  stock_days: 55
+  transit_import_share: 0.80
+  self_sufficiency: 0.30
+  fixed_cost_share: 0.42
+  volatility: 0.64
+  export_markets: 3
+  export_to_shock_share: 0.80
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: medium
+- id: FII
+  label: 工业富联 (AI 服务器整机代工)
+  role: 摇摆枢纽
+  power: 60
+  control: 36
+  gdp_usd_tn: 0.084
+  asset_multiplier: 2.3
+  cash_usd_bn: 12.5
+  daily_opex_usd_bn: 0.195
+  stock_days: 48
+  transit_import_share: 0.68
+  self_sufficiency: 0.40
+  fixed_cost_share: 0.52
+  volatility: 0.42
+  export_markets: 8
+  export_to_shock_share: 0.55
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+- id: VRT
+  label: 维谛技术 (Vertiv · 液冷与数据中心供电)
+  role: 第三方
+  power: 46
+  control: 32
+  gdp_usd_tn: 0.0085
+  asset_multiplier: 3.1
+  cash_usd_bn: 1.25
+  daily_opex_usd_bn: 0.0175
+  stock_days: 65
+  transit_import_share: 0.45
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.56
+  volatility: 0.48
+  export_markets: 9
+  export_to_shock_share: 0.42
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: medium
+
+relations:
+- source: HYPERSCALER
+  target: CRWV
+  type: capital_flow
+  weight: 9
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 云巨头缩减外租算力包与压低 GPU 租金单价，直击 CoreWeave 4.8× 高杠杆与 78% 固定折旧刚性
+- source: HYPERSCALER
+  target: NVDA
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 云巨头放缓新一代 GPU 集群资本开支并拉长旧卡折旧周期
+- source: HYPERSCALER
+  target: INNOLIGHT
+  type: supply_chain
+  weight: 7
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 北美云大厂直采 800G/1.6T 光模块订单推迟与年降压力
+- source: HYPERSCALER
+  target: EOPTOLINK
+  type: supply_chain
+  weight: 8
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 客户集中度更高的二线光模块厂商面临更陡峭的砍单与去库存波动
+- source: NVDA
+  target: FII
+  type: supply_chain
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1]
+  note: AI 机柜出货节奏放缓经英伟达二跳传导至服务器整机代工与营运资金占用
+- source: NVDA
+  target: TSMC
+  type: supply_chain
+  weight: 5
+  buffer: cash_runway
+  evidence: [S1]
+  note: CoWoS 与先进制程晶圆排产下修（但台积电多客户分散 + 459 天现金跑道缓冲极厚）
+- source: FII
+  target: VRT
+  type: supply_chain
+  weight: 5
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 机柜与液冷机房交付节奏放缓传导至数据中心供电/热管理供应商
+- source: CRWV
+  target: NVDA
+  type: demand_loss
+  weight: 6
+  revenue_share: 0.14
+  evidence: [S1, S2]
+  note: 重资产算力租赁商若融资受阻，反向削减高端 GPU 采购订单
+- source: INNOLIGHT
+  target: HYPERSCALER
+  type: demand_loss
+  weight: 3
+  revenue_share: 0.08
+  evidence: [S2]
+  note: 光学产能收缩后若需求反弹将引发交付瓶颈（温和反向约束）
+
+export_loss:
+- source: CRWV
+  target: NVDA
+  share: 0.12
+  export_revenue_usd_bn: 15.0
+  note: 新兴云算力租赁商若削减 GPU 资本开支对英伟达形成的渠道收入回流（卫星账）

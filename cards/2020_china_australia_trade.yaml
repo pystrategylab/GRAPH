@@ -1,0 +1,198 @@
+key: 2020_china_australia_trade
+label: 2020 中澳大麦、煤炭与葡萄酒贸易限制（市场多元化与全球货流再平衡）
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 贸易准入
+epicenter: CHN
+instrument: trade_restriction
+steps: 6
+step_days: 60
+time_window: 2020年5月—2021年5月
+narrative: 2020 年 5 月起中国陆续对澳大利亚大麦加征反倾销关税、对葡萄酒征收高额关税并收紧澳煤与龙虾通关。澳大利亚相关出口行业因对华高度集中短期承压，但凭借煤炭与大麦的全球大宗可替代买方池，12—18 个月内逐步向印度、中东与东南亚再平衡；印尼迅速填补中国动力煤缺口，法国承接中国高端进口葡萄酒份额，印度低价承接转向澳煤成为结构受益方。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库制裁限制池补强 2026-12-19）
+updated_at: '2026-12-19'
+sources:
+- Australian Department of Foreign Affairs and Trade (DFAT) & Reserve Bank of Australia (2021) — Trade Diversion Study
+- China Ministry of Commerce (MOFCOM 2020) — Barley & Wine Anti-Dumping Determinations
+- IEA Coal Market Report (2021) — China Coal Import Substitution (Indonesia/Russia) & Australian Rerouting to India
+actors:
+- id: CHN
+  label: 中国（进口限制发起方）
+  role: 震中
+  power: 92
+  control: 40
+  volatility: 0.25
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: medium
+- id: AUS
+  label: 澳大利亚
+  role: 受害方
+  power: 54
+  control: 16
+  export_markets: 7
+  export_to_shock_share: 0.39
+  buffer_days: 65
+  volatility: 0.34
+  strategic_intent_group: 1
+  fixed_cost_share: 0.28
+  evidence: [S1, S3]
+  confidence: medium
+- id: JPN
+  label: 日本（亚太煤炭与农产品货流重排方）
+  role: 受害方
+  power: 80
+  control: 18
+  export_markets: 11
+  export_to_shock_share: 0.14
+  buffer_days: 95
+  volatility: 0.24
+  strategic_intent_group: 1
+  fixed_cost_share: 0.15
+  evidence: [S3]
+  confidence: medium
+- id: KOR
+  label: 韩国（焦煤采购再平衡方）
+  role: 受害方
+  power: 58
+  control: 12
+  export_markets: 10
+  export_to_shock_share: 0.12
+  buffer_days: 90
+  volatility: 0.26
+  strategic_intent_group: 1
+  fixed_cost_share: 0.15
+  evidence: [S3]
+  confidence: medium
+- id: IDN
+  label: 印尼（动力煤最大替代受益方）
+  role: 受益方
+  power: 48
+  control: 14
+  export_markets: 9
+  export_to_shock_share: 0.05
+  buffer_days: 90
+  volatility: 0.28
+  strategic_intent_group: 3
+  evidence: [S3]
+  confidence: medium
+- id: FRA
+  label: 法国（葡萄酒替代受益方）
+  role: 受益方
+  power: 72
+  control: 16
+  export_markets: 14
+  export_to_shock_share: 0.04
+  buffer_days: 100
+  volatility: 0.22
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: medium
+- id: IND
+  label: 印度（低价承接转向澳煤受益方）
+  role: 受益方
+  power: 68
+  control: 14
+  export_markets: 10
+  export_to_shock_share: 0.05
+  buffer_days: 95
+  volatility: 0.28
+  strategic_intent_group: 3
+  evidence: [S1, S3]
+  confidence: medium
+- id: VNM
+  label: 越南（东南亚动力煤与粮食加工买方）
+  role: 相关方
+  power: 40
+  control: 8
+  export_markets: 9
+  export_to_shock_share: 0.08
+  buffer_days: 95
+  volatility: 0.28
+  strategic_intent_group: 3
+  evidence: [S3]
+  confidence: medium
+relations:
+- source: CHN
+  target: AUS
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 对澳大麦、葡萄酒加征高额关税并收紧煤炭与龙虾通关
+- source: AUS
+  target: JPN
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence: [S3]
+  note: 澳煤转向日本与亚太现货导致海运煤价差结构重排
+- source: AUS
+  target: KOR
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S3]
+  note: 焦煤与动力煤区域流向再配置
+- source: AUS
+  target: IDN
+  type: substitute
+  semantics: relief
+  weight: 8
+  rent: 0.14
+  evidence: [S3]
+  note: 印尼动力煤大幅增供填补中国进口缺口
+- source: AUS
+  target: FRA
+  type: substitute
+  semantics: relief
+  weight: 6
+  rent: 0.12
+  evidence: [S1, S2]
+  note: 法国与智利葡萄酒承接中国进口高端酒市场份额
+- source: AUS
+  target: IND
+  type: substitute
+  semantics: reroute
+  weight: 7
+  rent: 0.10
+  evidence: [S1, S3]
+  note: 印度以折价承接澳大利亚焦煤与动力煤转向货源
+- source: IDN
+  target: VNM
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S3]
+  note: 印尼动力煤大量改发中国后，东南亚电厂买方承受区域煤价波动
+- source: AUS
+  target: CHN
+  type: demand_loss
+  weight: 5
+  share: 0.14
+  export_revenue_usd_bn: 14.0
+  evidence: [S1, S3]
+  note: 双边限制导致中企高价采购替代焦煤并减少部分对澳消费品出货
+ground_truth:
+  ranked: [AUS, JPN, KOR]
+  beneficiaries: [IDN, FRA, IND]
+  basis: RBA 与 IEA 评估显示，澳大利亚受限品类（大麦/葡萄酒/煤炭）短期冲击最集中，日韩在亚太煤炭价差与长约重排中承受温和次生波及；印尼（对华动力煤）、法国（对华葡萄酒）与印度（承接转向澳煤）成为三大结构受益方。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 受限商品对华出口萎缩与亚太煤价重排综合排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡验证大宗商品在买方池可替代条件下的「全球货流再平衡」规律。
+calibration:
+  sourced: [export_to_shock_share]
+  judgment: [control, export_markets, fixed_cost_share]
+  card_level_sourced: []
+  note: 澳对华出口占比参考 DFAT 2020 公开口径；控制力与可转移市场数为结构判断。
+  signoff: experimental
+  signoff_note: trade_restriction 工具池第 5 例历史锚点（使该细分标签独立达 5 例门槛）。
+  pivotal: [control, export_to_shock_share]
+  reasoned:
+    control: control=40（震中 CHN）反映中国作为澳大利亚煤炭、大麦与高端葡萄酒第一大买方时的进口市场准入定价权。
+notes: 2020 中澳贸易限制非星型多跳历史卡：教科书级验证大宗商品转单与第三方受益结构。

@@ -48,11 +48,16 @@ class Derived:
     basis: str  # observed | computed | declared
     inputs: dict[str, Any]
 
-    def record(self, entity: str, field: str) -> dict[str, Any]:
+    def record(self, entity: str, field: str, digits: int = 1) -> dict[str, Any]:
+        """``digits`` 默认 1 是给"天数"用的（缓冲类派生全是天数）。
+
+        比例类派生（如 ``commodity_import_share`` ≈ 0.02）必须传 4——
+        否则留档值会被舍成 0.0，而 formula 又摆在那里，读者会以为程序算错了。
+        """
         return {
             "entity": entity,
             "field": field,
-            "value": round(self.value, 1),
+            "value": round(self.value, digits),
             "unit": self.unit,
             "formula": self.formula,
             "basis": self.basis,
@@ -73,6 +78,32 @@ def _number(attrs: dict[str, Any], key: str) -> float | None:
 
 def _clamp(value: float, hi: float = MAX_DAYS) -> float:
     return min(max(value, MIN_DAYS), hi)
+
+
+def commodity_share(attrs: dict[str, Any]) -> Derived | None:
+    """商品进口账单占 GDP 的比例：``账单(十亿美元) ÷ (GDP(万亿美元) × 1000)``。
+
+    为什么要派生而不是手填（2026-12-05）：这个比值决定价格通道的**国别次序**，
+    但手填一个比值等于让读者相信一个没有分子的数。抽验三个节点后发现实测值
+    比卡片值低 1.5—8 倍——填的是「占贸易额」而非「占 GDP」，两种口径都自洽，
+    靠内部不变量检不出来（「账单不得超过全部进口」这条 37 个节点全部通过）。
+
+    所以把它改成算术：卡上交发票（账单金额 + GDP），程序算比值并留档。
+    缺任一项就返回 ``None``，由调用方决定退回手填值还是报错——
+    **不在这里编一个默认占比**。
+    """
+    bill = _number(attrs, "commodity_import_usd_bn")
+    gdp = _number(attrs, "gdp_usd_tn")
+    if not bill or not gdp or bill <= 0 or gdp <= 0:
+        return None
+    share = bill / (gdp * 1000.0)
+    return Derived(
+        value=share,
+        unit="ratio",
+        formula="商品进口账单(十亿美元) ÷ (GDP(万亿美元) × 1000)",
+        basis="computed",
+        inputs={"commodity_import_usd_bn": bill, "gdp_usd_tn": gdp},
+    )
 
 
 def import_cover(attrs: dict[str, Any]) -> Derived | None:
@@ -400,9 +431,38 @@ FORMULAS: dict[str, Callable[[dict[str, Any]], Derived | None]] = {
 PHYSICAL_KINDS = frozenset({"physical", "binding_import"})
 
 
+#: 政治风险把「有效缓冲」打掉多少（2026-11-22 地缘通道）。
+#:
+#: 语义：**纸面库存 ≠ 可用库存**。出口管制、资产冻结、保险拒保、航运禁令、撤侨准备
+#: 都会让一个国家算得出来的储备天数用不满。risk=1 时缓冲打五折。
+#:
+#: 这是**判断值**，没有外部锚点——所以它不作用于任何没填 ``political_risk`` 的节点
+#: （缺省 0 ⇒ 乘数 1.0 ⇒ 读数一字不变）。宁可只用在一个显式承认它的人身上，
+#: 也不做「全球统一打折」那种看着严谨、其实是无处不在的暗参数。
+POLITICAL_RISK_CUT = 0.5
+
+
 def compute(kind: str, attrs: dict[str, Any]) -> Derived | None:
     formula = FORMULAS.get(kind)
-    return formula(attrs) if formula else None
+    if formula is None:
+        return None
+    derived = formula(attrs)
+    if derived is None:
+        return None
+    risk = float(attrs.get("political_risk") or 0.0)
+    if risk <= 0:
+        return derived
+    risk = min(max(risk, 0.0), 1.0)
+    factor = 1.0 - POLITICAL_RISK_CUT * risk
+    #: 公式文本要跟着变：否则读者看到「30 × 外储 ÷ 进口」却算不出界面上的天数，
+    #: 会以为程序写错了。这类「算式与读数对不上」是最难被发现的信任损耗。
+    return Derived(
+        value=derived.value * factor,
+        unit=derived.unit,
+        formula=f"({derived.formula}) × (1 − {POLITICAL_RISK_CUT:g} × 政治风险 {risk:.2f})",
+        basis=derived.basis,
+        inputs={**derived.inputs, "political_risk": risk},
+    )
 
 
 def describe(kind: str) -> str:

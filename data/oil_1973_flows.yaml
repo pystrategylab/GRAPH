@@ -1,0 +1,91 @@
+# 1973 年原油供给流量与政策层（多指标枢纽审计用）
+# 总量：EIA Monthly Energy Review, International Crude Oil Production 1973
+# 世界 55,755 千桶/日；OPEC 30,965 千桶/日。
+# 注意：这里是**原油产量**（近似出口能力），不是逐国出口海关值；
+# bilateral_share 为 1973 年主要目的地份额的近似值（不是逐批数据），用于有向流量层的敏感性/依赖结构，
+# 不用于声称精确双边贸易。
+world_kbd: 55755
+opec_kbd: 30965
+exporters:
+  SAU:
+    production_kbd: 7596
+    policy: 阿拉伯禁运领导（对美、荷禁运）
+    strategic_intent_group: 1
+  IRN:
+    production_kbd: 5861
+    policy: OPEC 价格鹰派；未参与对美荷禁运
+    strategic_intent_group: 4
+  KWT:
+    production_kbd: 3020
+    policy: 阿拉伯禁运参与
+    strategic_intent_group: 1
+  LBY:
+    production_kbd: 2175
+    policy: 阿拉伯禁运参与
+    strategic_intent_group: 1
+  IRQ:
+    production_kbd: 2018
+    policy: 阿拉伯禁运参与
+    strategic_intent_group: 1
+  ARE:
+    production_kbd: 1535
+    policy: 阿拉伯禁运参与
+    strategic_intent_group: 1
+importers:
+  - USA
+  - JPN
+  - DEU
+  - FRA
+  - GBR
+  - ITA
+  - NLD
+# 每个出口国的目的地份额（行和 = 1）；近似值
+bilateral_share:
+  SAU:
+    USA: 0.17
+    JPN: 0.22
+    DEU: 0.14
+    FRA: 0.14
+    GBR: 0.11
+    ITA: 0.11
+    NLD: 0.11
+  IRN:
+    USA: 0.10
+    JPN: 0.25
+    DEU: 0.15
+    FRA: 0.15
+    GBR: 0.10
+    ITA: 0.15
+    NLD: 0.10
+  KWT:
+    USA: 0.02
+    JPN: 0.30
+    DEU: 0.06
+    FRA: 0.15
+    GBR: 0.20
+    ITA: 0.12
+    NLD: 0.15
+  LBY:
+    USA: 0.0
+    JPN: 0.05
+    DEU: 0.25
+    FRA: 0.20
+    GBR: 0.15
+    ITA: 0.30
+    NLD: 0.05
+  IRQ:
+    USA: 0.0
+    JPN: 0.20
+    DEU: 0.05
+    FRA: 0.25
+    GBR: 0.15
+    ITA: 0.25
+    NLD: 0.10
+  ARE:
+    USA: 0.05
+    JPN: 0.35
+    DEU: 0.05
+    FRA: 0.15
+    GBR: 0.15
+    ITA: 0.10
+    NLD: 0.15

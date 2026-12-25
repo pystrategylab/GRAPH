@@ -20,6 +20,8 @@ from . import analogue
 from . import ai_analogue
 from . import geomap
 from . import glossary
+from . import glossary_qa
+from . import ledger
 from . import llm
 from . import manual as manual_kb
 from . import backtest, gdelt, state
@@ -27,9 +29,9 @@ from . import test_power
 from . import transmission as tx
 from . import cards as card_store
 from .kb import DEFAULT_DOCS_DIR, DEFAULT_PATH, Hit, KnowledgeBase
-from .advisor import ask_xuanji, build_context
+from .advisor import ask_xuanji, build_context, strategic_context
 from .compare import Outcome, run_comparison, verdict
-from .config import api_key_from_secrets, configure_network
+from .config import advisor_model_options, api_key_from_secrets, configure_network
 from .engine import StrategicSandboxModel
 from .intel import fetch_intelligence_graph, fetch_node_attributes, merge_attributes
 from .metrics import TopologyReport, analyze
@@ -57,6 +59,17 @@ _BUFFER_KIND = {
     "not_applicable": "不适用",
 }
 _BUFFER_BASIS = {"observed": "实测", "computed": "推算", "fallback": "声明值"}
+
+
+def _model_anchor(model: StrategicSandboxModel) -> ledger.DamageAnchor:
+    """提取当前沙盘推演的三档物理量纲分类（全界面共用同一套口径）。"""
+    rows = model.damage_report() if model.step_count > 0 else []
+    return ledger.classify_damage_anchor(
+        rows,
+        shock_target=str(model.shock_target or ""),
+        country_scale=bool(model.profile.country_scale),
+        step_days=getattr(model, "step_days", None),
+    )
 
 
 def _gain_sources(row: dict) -> str:
@@ -184,6 +197,17 @@ def _render_sidebar(profile: Profile) -> str:
 
         st.header(profile.collector_header)
         api_key = st.text_input("输入 API Key（千问 / Gemini）", value=api_key_from_secrets(), type="password")
+        _tier_opts = advisor_model_options()
+        _tier_labels = [lbl for lbl, _ in _tier_opts]
+        _tier_map = {lbl: mid for lbl, mid in _tier_opts}
+        _picked_tier = st.selectbox(
+            "🧠 璇玑参谋推理档位",
+            _tier_labels,
+            index=0,
+            key="advisor_model_tier",
+            help="深度参谋档适合复杂攻防/博弈综合推演；快速模式适合低延迟轻量问答。",
+        )
+        st.session_state["_advisor_model_id"] = _tier_map.get(_picked_tier)
         _render_kb_panel()
         spec = _render_collector_inputs(profile)
 
@@ -214,10 +238,182 @@ def _render_sidebar(profile: Profile) -> str:
 
         st.markdown("---")
         _render_card_panel(profile, api_key)
+        _render_trade_builder_panel(profile)
 
         _render_glossary(profile)
 
     return api_key
+
+
+def _render_trade_builder_panel(profile: Profile) -> None:
+    """侧栏真实数据矩阵一键建图：国家版加载双边贸易矩阵，企业版加载多跳供应链矩阵与 ERP CSV 导入。"""
+    if not profile.country_scale:
+        _render_supply_chain_builder_panel(profile)
+        return
+    with st.expander("🌐 真实贸易矩阵一键建图（多跳非星型）"):
+        from . import trade_data
+
+        matrices = trade_data.list_matrices()
+        if not matrices:
+            st.caption("未检测到 data/trade_matrices/*.yaml 贸易矩阵。")
+            return
+        by_key = {m["key"]: m for m in matrices}
+        chosen_m = st.selectbox(
+            "选择双边贸易矩阵",
+            [m["key"] for m in matrices],
+            format_func=lambda k: by_key[k]["label"],
+            key="trade_matrix_pick",
+        )
+        mode = st.selectbox(
+            "冲击模式",
+            ["export_control", "tariff", "supply_disruption", "financial_sanction"],
+            format_func=lambda v: {
+                "export_control": "出口管制（market_access）",
+                "tariff": "关税壁垒（market_access）",
+                "supply_disruption": "物理断供（physical）",
+                "financial_sanction": "金融/清算制裁（import_cover）",
+            }[v],
+            key="trade_mode_pick",
+        )
+        st.caption("自动生成非星型多跳前向网 + 平行定向反向需求回流边（demand_loss），可直接进沙盘与推演室。")
+        if st.button("🌐 编译并载入多跳贸易图谱", width="stretch", key="trade_build_load_btn"):
+            matrix = trade_data.load_trade_matrix(chosen_m)
+            payload, audit = trade_data.build_card_from_trade(
+                matrix,
+                epicenter=matrix.default_epicenter,
+                shock_mode=mode,
+            )
+            card_obj = card_store._card_from_payload(
+                payload, None, tuple(audit["validation_errors"]), tuple(audit["validation_warnings"])
+            )
+            st.session_state["_sim_epoch"] = int(st.session_state.get("_sim_epoch", 0)) + 1
+            st.session_state["_card_time"] = {
+                "steps": card_obj.steps,
+                "step_days": card_obj.step_days,
+                "label": card_obj.label,
+            }
+            st.session_state["_autorun"] = True
+            st.session_state["_card_shock"] = card_obj.epicenter
+            st.session_state["_enable_feedback_next"] = True
+            state.set_original(card_store.as_sandbox_data(card_obj, profile), profile)
+            st.rerun()
+
+
+def _render_supply_chain_builder_panel(profile: Profile) -> None:
+    """企业版专属：内置多跳行业供应链矩阵一键建图 + 自有 ERP/BOM 供应链 CSV 导入。"""
+    with st.expander("🏭 真实企业供应链矩阵一键建图（多跳非星型 / CSV）"):
+        from . import supply_chain
+
+        matrices = supply_chain.list_supply_chains()
+        by_key = {m["key"]: m for m in matrices}
+        st.caption(
+            "内置 28 家上市公司公开年报财务基线（现金跑道 / 权益乘数 / 存货天数 / 固定成本刚性），"
+            "一键生成非星型多跳产业链图谱与平行大客户砍单回流边（demand_loss）。"
+        )
+        if matrices:
+            chosen_m = st.selectbox(
+                "选择内置行业供应链矩阵",
+                [m["key"] for m in matrices],
+                format_func=lambda k: by_key[k]["label"],
+                key="ent_matrix_pick",
+            )
+            mode = st.selectbox(
+                "企业冲击模式",
+                list(supply_chain.VALID_SHOCK_MODES),
+                index=list(supply_chain.VALID_SHOCK_MODES).index(
+                    by_key[chosen_m].get("default_shock_mode", "supply_disruption")
+                ),
+                format_func=lambda v: {
+                    "supply_disruption": "上游核心断点断供（physical + 单源占比）",
+                    "credit_crunch": "180天账期拉长 / 现金流挤兑（cash_runway）",
+                    "customer_churn": "大客户砍单 / 准入收紧（market_access + 回流）",
+                    "regulatory_squeeze": "行业强监管 / 合规加码（approved_capacity）",
+                }[v],
+                key="ent_mode_pick",
+            )
+            if st.button("🏭 编译并载入多跳供应链图谱", width="stretch", key="ent_build_load_btn"):
+                matrix = supply_chain.load_supply_chain(chosen_m)
+                payload, audit = supply_chain.build_card_from_supply_chain(
+                    matrix,
+                    epicenter=matrix.default_epicenter,
+                    shock_mode=mode,
+                )
+                card_obj = card_store._card_from_payload(
+                    payload, None, tuple(audit["validation_errors"]), tuple(audit["validation_warnings"])
+                )
+                st.session_state["_sim_epoch"] = int(st.session_state.get("_sim_epoch", 0)) + 1
+                st.session_state["_card_time"] = {
+                    "steps": card_obj.steps,
+                    "step_days": card_obj.step_days,
+                    "label": card_obj.label,
+                }
+                st.session_state["_autorun"] = True
+                st.session_state["_card_shock"] = card_obj.epicenter
+                st.session_state["_enable_feedback_next"] = True
+                state.set_original(card_store.as_sandbox_data(card_obj, profile), profile)
+                st.rerun()
+
+        st.markdown("---")
+        st.markdown("**📂 导入本公司 ERP / BOM 供应商-客户 CSV**")
+        sample_csv = (
+            "supplier,customer,annual_usd_bn,relation_type,note\n"
+            "TSMC,NVDA,28.5,supply_chain,先进制程单源代工\n"
+            "SKHYNIX,NVDA,18.0,supply_chain,HBM3E 主力供应\n"
+            "NVDA,FOXCONN,36.0,supply_chain,AI 机柜核心配额\n"
+            "NVDA,SMCI,13.5,capital_flow,芯片预付款与现金跑道约束\n"
+            "FOXCONN,MSFT,28.0,supply_chain,云巨头整机交付\n"
+            "NVDA,AMD,7,competition,算力芯片替代竞争\n"
+        )
+        st.download_button(
+            "⬇ 下载企业供应链 CSV 模板",
+            sample_csv,
+            file_name="enterprise_supply_chain_template.csv",
+            mime="text/csv",
+            key="ent_csv_tpl_dl",
+            width="stretch",
+        )
+        uploaded = st.file_uploader(
+            "上传企业供需 CSV（列：supplier, customer, annual_usd_bn）",
+            type=["csv"],
+            key="ent_csv_uploader",
+        )
+        if uploaded is not None:
+            csv_mode = st.selectbox(
+                "CSV 导入冲击模式",
+                list(supply_chain.VALID_SHOCK_MODES),
+                format_func=lambda v: {
+                    "supply_disruption": "上游断点断供（physical）",
+                    "credit_crunch": "账期现金流挤兑（cash_runway）",
+                    "customer_churn": "大客户砍单（market_access）",
+                    "regulatory_squeeze": "行业强监管（approved_capacity）",
+                }[v],
+                key="ent_csv_mode_pick",
+            )
+            if st.button("📥 编译 CSV 并载入企业沙盘", width="stretch", key="ent_csv_load_btn"):
+                try:
+                    raw_bytes = uploaded.getvalue()
+                    try:
+                        csv_text = raw_bytes.decode("utf-8-sig")
+                    except UnicodeDecodeError:
+                        csv_text = raw_bytes.decode("gbk", errors="replace")
+                    matrix = supply_chain.parse_supply_chain_csv(csv_text, name=Path(uploaded.name).stem)
+                    payload, audit = supply_chain.build_card_from_supply_chain(matrix, shock_mode=csv_mode)
+                    card_obj = card_store._card_from_payload(
+                        payload, None, tuple(audit["validation_errors"]), tuple(audit["validation_warnings"])
+                    )
+                    st.session_state["_sim_epoch"] = int(st.session_state.get("_sim_epoch", 0)) + 1
+                    st.session_state["_card_time"] = {
+                        "steps": card_obj.steps,
+                        "step_days": card_obj.step_days,
+                        "label": card_obj.label,
+                    }
+                    st.session_state["_autorun"] = True
+                    st.session_state["_card_shock"] = card_obj.epicenter
+                    st.session_state["_enable_feedback_next"] = True
+                    state.set_original(card_store.as_sandbox_data(card_obj, profile), profile)
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"CSV 解析失败：{exc}")
 
 
 def _render_glossary(profile: Profile) -> None:
@@ -370,7 +566,12 @@ def _render_card_panel(profile: Profile, api_key: str) -> None:
                 st.json(card.to_payload())
 
         st.markdown("---")
-        title = st.text_input("事件名称（用于起草）", key=f"card_title_{profile.key}", placeholder="如：2026 台海半导体断供")
+        draft_ph = (
+            "如：2026 台海半导体断供"
+            if profile.country_scale
+            else "如：2026 新能源供应链账期挤兑与现金流压力测试"
+        )
+        title = st.text_input("事件名称（用于起草）", key=f"card_title_{profile.key}", placeholder=draft_ph)
         can_draft = bool(state.get_mutated() and title.strip())
         if st.button("✍️ 从当前沙盘起草", width="stretch", disabled=not can_draft):
             hits = _retrieve(title)
@@ -594,6 +795,20 @@ def _label_with_help(label: str, help_text: str, *, extra: str = "", key: str = 
                 st.caption(extra)
 
 
+#: 机制坐标表的五个列名（顺序即显示顺序）。
+#:
+#: 必须与 ``glossary.TERMS`` 的键**逐字一致**——``_table`` 是靠列名自动挂术语解释的。
+#: 名字差一个字，问号就静默消失，而「这一列没有解释」和「这一列不存在」在界面上
+#: 长得一模一样，没人会去查。所以测试里既钉「每个列名都有解释」，也钉
+#: 「不许再出现旧的『对峙成本』」——旧名会被读成地缘对峙。
+COORD_COLUMNS = ("价格份额", "劳资对峙成本", "监管成本", "缓冲（年）", "补偿供给")
+
+
+def _numbered(items: list[str]) -> str:
+    """多个差异项编号列出。实现放在 ``analogue.format_items``，界面与报告共用一份。"""
+    return analogue.format_items(items)
+
+
 def _table(rows: list[dict[str, Any]], **kwargs: Any) -> None:
     """渲染表格，并给已登记的列名挂上术语解释（列头出现问号，悬停/聚焦可看）。"""
     config: dict[str, Any] = {}
@@ -659,6 +874,11 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
     if notice:
         level, text = notice
         (st.warning if level == "warning" else st.info)(text)
+    #: 同类先验（2026-12-05）：把"我拍的这个数"变成"同类案例的区间是多少、
+    #: 你落在哪"。它问的是输入，不是结论——所以放在载入卡片处，而不是损害表下。
+    card_key = str((data.get("provenance") or {}).get("card") or "")
+    for warning in _prior_warnings(card_key, _cards_stamp()):
+        st.info(f"**同类先验**：{warning}")
     col_target, col_model = st.columns([1, 1])
     with col_target:
         # 不设 key：选项随新沙盘变化时自动归零，避免旧选中值不在候选集中
@@ -683,6 +903,49 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
         chosen_label = st.selectbox("⚙️ 传导模型", labels, index=default_index, key="transmission_label")
     model_option = next(option for option in options if option.label == chosen_label)
     st.caption(f"模型口径：{model_option.description}")
+
+    #: 地缘通道开关（2026-11-22）。**默认关闭**，且必须显式提示不可混比：
+    #: 打开后补给线按禁运/阵营通电、出口被封会抬高受害方损害——
+    #: 2014 俄禁令卡实测波兰 49.1% → 76.2%（+27.1pp），而核心常数
+    #: `REROUTE_BLOCKED_UPLIFT = 0.6` 没有史料锚点。这种量级的开关若默认开，
+    #: 全部 20 个历史案例的读数都会被悄悄改写。
+    col_t1, col_t2 = st.columns(2)
+    with col_t1:
+        geo_toggle_lbl = (
+            "🧭 启用政治封锁通道（实验）"
+            if profile.country_scale
+            else "🔒 启用商业排他/断供封锁通道（实验）"
+        )
+        geo_on = st.toggle(
+            geo_toggle_lbl,
+            value=bool(st.session_state.get("geo_channels_toggle", False)),
+            key="geo_channels_toggle",
+            help="打开后：① 替代/转单边按禁运或排他约束通电；② 替代渠道被封会抬高受害方损害。"
+            "幅度常数没有史料锚点，引用时必须同时给出关闭时的对照数。",
+        )
+    with col_t2:
+        if st.session_state.pop("_enable_feedback_next", False):
+            st.session_state["feedback_cascade_toggle"] = True
+        if "feedback_cascade_toggle" not in st.session_state:
+            st.session_state["feedback_cascade_toggle"] = False
+        fb_toggle_lbl = (
+            "🔄 启用双向需求回流级联（出口/市场反噬入图）"
+            if profile.country_scale
+            else "🔄 启用大客户砍单反向回流级联（订单反噬入图）"
+        )
+        feedback_on = st.toggle(
+            fb_toggle_lbl,
+            key="feedback_cascade_toggle",
+            help="打开后，卡片中的 export_loss 与 type: demand_loss 边会以琥珀色虚线箭头平行挂载在主图上，"
+            "实时结算定向反向需求/大客户营收损失及二阶供应商传染（绝不覆盖原有正向边）。",
+        )
+    tx.TransmissionModel.geo_channels = geo_on
+    if geo_on:
+        st.warning(
+            "已启用政治封锁通道：**本页读数不可与关闭时混比**。"
+            "实测同一张卡（2014 俄禁令）波兰 49%→76%，差额来自一个未锚常数。"
+            "引用时必须同时给出关闭时的数。"
+        )
 
     # 载入卡片时把时间尺度对齐到卡片假设：换 widget key（epoch）而不改 state，
     # 否则 Streamlit 会报"既给了默认值又设了 session_state"的告警
@@ -715,9 +978,132 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
         seed=int(seed),
         transmission_key=model_option.key,
         step_days=int(step_days),
+        feedback_cascade=feedback_on,
     ).model
+    if feedback_on:
+        if model.feedback_edges:
+            st.info(
+                f"已启用双向需求回流级联：当前挂载 **{len(model.feedback_edges)} 条** 平行有向回流边"
+                "（图谱中以琥珀色虚线箭头表示，不覆盖原有正向供给/制裁边）。"
+            )
+        else:
+            st.caption("已开启双向需求回流级联，但当前图谱未声明 `export_loss` 或 `type: demand_loss` 边。")
+
+    band = _analogue_band_of(card_key, model.transmission.key, _cards_stamp())
+    if band:
+        from . import analogue
+
+        pool_n = _pool_size_of(card_key, _cards_stamp())
+        with st.expander(
+            f"🔗 历史同构并列带（{len(band)} 例 / 池 {pool_n}，成员不得排序）"
+        ):
+            if pool_n < analogue.MIN_POOL:
+                st.warning(
+                    f"同工具历史池不足 {analogue.MIN_POOL} 例：这些候选只能当弱证据，"
+                    "不能单独支撑结论。"
+                )
+            if st.button(
+                "计算 5 模型命中（约 10–20 秒）",
+                key=f"robust_{card_key}",
+                help="默认只显示当前模型的点估计；这里按 5 个传导模型各跑一次。",
+            ):
+                with st.spinner("跑 5 个传导模型..."):
+                    rows = _model_hits_of(tuple(item[-1] for item in band))
+                    st.session_state[f"model_hits_{card_key}"] = {
+                        key: (hits, total) for key, hits, total in rows
+                    }
+            hits_map = st.session_state.get(f"model_hits_{card_key}") or {}
+            for distance, label, shock_type, instrument, anchor, anchor_text, key in band:
+                overlap = (
+                    f" · 自身 overlap@3 {anchor:.2f}（{anchor_text}）"
+                    if anchor is not None
+                    else ""
+                )
+                model_text = ""
+                if key in hits_map:
+                    hits, total = hits_map[key]
+                    model_text = (
+                        f" · 模型命中 {hits}/{total}"
+                        f"（{analogue.anchor_verdict(hits, total)}）"
+                    )
+                st.write(
+                    f"- {label}（{distance:.3f}｜{instrument or '未标工具'}/{shock_type}）"
+                    f"{overlap}{model_text}"
+                )
+            if len(band) > 1:
+                st.caption(
+                    "距离差 < 0.05 视为并列：这里列出的是**候选带**，不是排名；"
+                    "「第一个」不等于「最像」。overlap 分档沿用回测阈值："
+                    "≥0.66 方向命中、≥0.33 部分命中、<0.33 未命中（不可单独作证据）。"
+                )
+
+    if card_key:
+        with st.expander("🧭 历史同构推演对照（原卡假设 vs 同类历史先验）"):
+            st.caption(
+                "把本卡偏离历史同类的字段在内存副本上夹回同类边界/中位（绝不写回原卡），"
+                "同模型同种子重跑一遍，检验名次与受损幅度是否对偏离值敏感。"
+            )
+            if st.button(
+                "🧪 运行历史同构先验对照",
+                key=f"analogue_sim_run_{card_key}_{model.transmission.key}",
+            ):
+                from . import analogue_sim
+
+                with st.spinner("正在执行历史同构四段式推演对照…"):
+                    st.session_state[f"analogue_sim_{card_key}_{model.transmission.key}"] = (
+                        analogue_sim.run_analogue_simulation(
+                            card_key,
+                            model_key=model.transmission.key,
+                            allow_fact=True,
+                            check_robust=True,
+                        )
+                    )
+            sim_rep = st.session_state.get(f"analogue_sim_{card_key}_{model.transmission.key}")
+            if sim_rep is not None:
+                from . import analogue_sim
+
+                st.markdown(analogue_sim.format_markdown(sim_rep))
+
+        with st.expander("🛡️ 对象脆弱性与暴露解剖（依赖边消融 + 参数悬崖扫频）"):
+            st.caption(
+                "围绕单个主体做防御性压力测试：逐条切断关联边实测咽喉贡献，对保护参数做 ±50% 悬崖扫频，"
+                "并用历史同构检验角色是否对齐（绝不把规则制定方当受害者）。"
+            )
+            actor_ids = [str(node["id"]) for node in data["nodes"]]
+            chosen_actor = st.selectbox(
+                "选择解剖对象",
+                actor_ids,
+                key=f"exposure_actor_{card_key}",
+                format_func=lambda nid: node_labels.get(nid, nid),
+            )
+            if st.button(
+                "🔎 解剖该对象弱点与韧性杠杆",
+                key=f"exposure_run_{card_key}_{model.transmission.key}",
+            ):
+                from . import exposure
+
+                with st.spinner("正在执行依赖边消融与参数悬崖扫频…"):
+                    st.session_state[f"exposure_diag_{card_key}_{chosen_actor}_{model.transmission.key}"] = (
+                        exposure.diagnose_target(
+                            card_key,
+                            chosen_actor,
+                            model_key=model.transmission.key,
+                            allow_fact=True,
+                            check_robust=True,
+                        )
+                    )
+            diag_rep = st.session_state.get(
+                f"exposure_diag_{card_key}_{chosen_actor}_{model.transmission.key}"
+            )
+            if diag_rep is not None:
+                from . import exposure
+
+                st.markdown(exposure.format_diagnosis_markdown(diag_rep))
 
     # 载入卡片后自动跑一次：点一下卡片就直接落在"有结果"的页面上
+    # 始终预留固定占位槽位，避免下次 rerun 时 _autorun 消失导致下方所有元素 delta 索引位移，
+    # 从而彻底消除长耗时请求期间下方出现灰暗重影面板（Streamlit stale element ghosting）的问题。
+    autorun_slot = st.empty()
     if st.session_state.get("_autorun") and shock is not None and model.step_count == 0:
         st.session_state.pop("_autorun", None)
         with st.spinner("已按卡片假设自动推演…"):
@@ -727,7 +1113,7 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
             (node.get("label", node["id"]) for node in data["nodes"] if node["id"] == shock),
             shock,
         )
-        st.info(
+        autorun_slot.info(
             f"已切换到《{card_label}》：震中 → {shock_label}，周期 → {int(steps)} 步 × {int(step_days)} 天，"
             f"种子 {int(seed)}。\n\n"
             "**这是单次推演**；报告里的 overlap@3 与稳定性是 3 个种子的统计，两者数字不会完全相同。"
@@ -759,17 +1145,19 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
         f"修改震中/模型/种子/时间尺度/沙盘数据会自动重置"
     )
     card_time = st.session_state.get("_card_time")
+    time_warn_slot = st.empty()
     if card_time and (
         int(steps) != int(card_time.get("steps", steps))
         or int(step_days) != int(card_time.get("step_days", step_days))
     ):
-        st.warning(
+        time_warn_slot.warning(
             f"当前是 {int(steps)} 步 × {int(step_days)} 天（合计 {int(steps) * int(step_days)} 天），"
             f"与卡片《{card_time.get('label', '')}》的假设（{int(card_time['steps'])} 步 × "
             f"{int(card_time['step_days'])} 天）不一致——结果不能直接与该卡片的结论对照。"
         )
 
-    _render_comparison(state.get_comparison(compare_signature))
+    with st.container():
+        _render_comparison(state.get_comparison(compare_signature))
     _render_backtest()
     _render_analogue_panel()
     _render_ai_analogue(
@@ -788,23 +1176,96 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
 
     col_graph, col_report = st.columns([13, 7])
     with col_graph:
-        tab_net, tab_map = st.tabs(["🕸 关系图谱", "🗺 沙盘地图"])
-        with tab_net:
-            _embed_html(render_network_html(graph, report, profile), height=620)
-        with tab_map:
-            _render_sandbox_map(
-                data,
-                profile,
-                shock=shock,
-                steps=int(steps),
-                seed=int(seed),
-                step_days=int(step_days),
-                transmission_key=model_option.key,
+        if profile.country_scale:
+            tab_net, tab_map, tab_war = st.tabs(["🕸 关系图谱", "🗺 沙盘地图", "♟️ 攻防政策推演室"])
+            with tab_net:
+                _embed_html(render_network_html(graph, report, profile), height=620)
+            with tab_map:
+                _render_sandbox_map(
+                    data,
+                    profile,
+                    shock=shock,
+                    steps=int(steps),
+                    seed=int(seed),
+                    step_days=int(step_days),
+                    transmission_key=model_option.key,
+                    anchor=_model_anchor(model),
+                )
+            with tab_war:
+                _render_policy_warroom(
+                    profile,
+                    data,
+                    model,
+                    card_key=card_key,
+                    shock=shock,
+                    steps=int(steps),
+                    seed=int(seed),
+                    step_days=int(step_days),
+                    transmission_key=model_option.key,
+                    feedback_default=feedback_on,
+                    node_labels=node_labels,
+                )
+        else:
+            tab_net, tab_fin, tab_map, tab_war, tab_consult = st.tabs(
+                [
+                    "🕸 产业链关系图谱",
+                    "🏦 企业财务健康体检",
+                    "🗺 全球产业链地图",
+                    "♟️ 商业攻防推演室",
+                    "💼 咨询交付中心",
+                ]
             )
+            with tab_net:
+                _embed_html(render_network_html(graph, report, profile), height=620)
+            with tab_fin:
+                _render_enterprise_health_tab(data, model)
+            with tab_map:
+                _render_sandbox_map(
+                    data,
+                    profile,
+                    shock=shock,
+                    steps=int(steps),
+                    seed=int(seed),
+                    step_days=int(step_days),
+                    transmission_key=model_option.key,
+                    anchor=_model_anchor(model),
+                )
+            with tab_war:
+                _render_policy_warroom(
+                    profile,
+                    data,
+                    model,
+                    card_key=card_key,
+                    shock=shock,
+                    steps=int(steps),
+                    seed=int(seed),
+                    step_days=int(step_days),
+                    transmission_key=model_option.key,
+                    feedback_default=feedback_on,
+                    node_labels=node_labels,
+                )
+            with tab_consult:
+                _render_consulting_center_tab(
+                    profile,
+                    data,
+                    card_key=card_key,
+                    shock=shock,
+                    steps=int(steps),
+                    step_days=int(step_days),
+                    transmission_key=model_option.key,
+                    node_labels=node_labels,
+                )
     with col_report:
         _render_report(profile, graph, report, model)
 
-    _render_chat(profile, api_key, model, graph, report)
+    _render_chat(
+        profile,
+        api_key,
+        model,
+        graph,
+        report,
+        card_key=str((data.get("provenance") or {}).get("card") or ""),
+    )
 
 
 def _render_sandbox_map(
@@ -816,6 +1277,7 @@ def _render_sandbox_map(
     seed: int,
     step_days: int,
     transmission_key: str,
+    anchor: ledger.DamageAnchor | None = None,
 ) -> None:
     """沙盘地图：与拓扑图并列的第二个视角。
 
@@ -839,13 +1301,687 @@ def _render_sandbox_map(
         st.error(f"地图渲染失败：{exc}")
         return
     _embed_html(geomap.render_html(scene), height=640)
+    unit_hint = (
+        f"圆内的数字为 **{anchor.badge}**"
+        if anchor is not None and anchor.tier != "none"
+        else "圆内的数字是折损百分比"
+    )
     st.caption(
-        "示意投影：经纬网 + 点位 + 弧线，**不画国界**。圆内的数字是折损百分比，"
+        f"示意投影：经纬网 + 点位 + 弧线，**不画国界**。{unit_hint}，"
         "拖动滑块或点播放可看逐帧传导；悬停任意点可看精确值与承接份额。"
     )
+    if anchor is not None and anchor.tier == "unanchored_index" and anchor.saturation_examples:
+        st.caption(f"📏 物理翻译：{'；'.join(anchor.saturation_examples)}（不代表 GDP/营收跌幅）。")
     if scene.unmapped:
         # 缺口必须可见：未定位的点不是「没有受影响」，而是「我们不知道它在哪」。
         st.warning(f"未定位 {len(scene.unmapped)} 个节点（无经纬度，未上图）：{'、'.join(scene.unmapped)}")
+
+
+def _render_enterprise_health_tab(data: dict[str, Any], model: StrategicSandboxModel) -> None:
+    """企业版专属：财务缓冲与供应链单源风险四维亮灯体检面板。"""
+    from . import supply_chain
+
+    st.caption(
+        "按企业尺度四项硬指标（现金跑道 < 90 天、权益乘数 ≥ 3.2×、固定成本率 ≥ 65%、"
+        "低库存叠加单源集中 / 大客户依赖 ≥ 45%）对当前产业链全部企业逐一排雷。"
+    )
+    rows = supply_chain.firm_health_table(data)
+    if not rows:
+        st.info("当前沙盘暂无企业节点数据。")
+        return
+    dmg_map = {str(r["id"]): float(r.get("damage_pct", 0.0)) for r in model.damage_report()} if model.step_count > 0 else {}
+    health_anchor = _model_anchor(model)
+    dmg_col_name = "脆弱度指数%" if health_anchor.tier == "unanchored_index" else "当前受损%"
+    high_cnt = sum(1 for r in rows if "高危" in r["健康评级"])
+    warn_cnt = sum(1 for r in rows if "承压" in r["健康评级"])
+    ok_cnt = sum(1 for r in rows if "稳健" in r["健康评级"])
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("监测企业数", f"{len(rows)} 家")
+    c2.metric("🔴 高危预警", f"{high_cnt} 家")
+    c3.metric("🟡 承压关注", f"{warn_cnt} 家")
+    c4.metric("🟢 财务稳健", f"{ok_cnt} 家")
+
+    display_rows = []
+    for r in rows:
+        item = {
+            "企业": r["企业"],
+            "健康评级": r["健康评级"],
+            "现金跑道(天)": r["现金跑道(天)"],
+            "权益乘数": r["权益乘数(倍)"],
+            "库存天数": r["库存天数"],
+            "单源占比": r["单源占比"],
+            "固定成本率": r["固定成本率"],
+            "大客户敞口": r["大客户最大敞口"],
+            "关键风险点": r["关键风险点"],
+        }
+        if dmg_map:
+            item[dmg_col_name] = f"{dmg_map.get(r['id'], 0.0):.1f}%"
+        display_rows.append(item)
+    _table(display_rows)
+    if dmg_map and health_anchor.tier != "none":
+        st.caption(f"📏 物理口径：**{health_anchor.badge}** — {health_anchor.human_summary}")
+    st.caption(
+        "提示：企业尺度下「权益乘数」直接放大敞口（不同于国家尺度置为 1.0），"
+        "且 `capital_flow` 边自动走 `cash_runway` 现金跑道口径。可切至「♟️ 商业攻防推演室」测算去杠杆、增资授信与二供分流的减损幅度。"
+    )
+
+
+def _render_consulting_center_tab(
+    profile: Profile,
+    data: dict[str, Any],
+    *,
+    card_key: str,
+    shock: str | None,
+    steps: int,
+    step_days: int,
+    transmission_key: str,
+    node_labels: dict[str, str],
+) -> None:
+    """企业版专属第 5 页签：5 大高客单价战略咨询赛道 + 董事会/投委会一键交付报告导出。"""
+    from . import consulting_kit
+
+    st.caption(
+        "面向企业战略咨询师、CFO、董秘与 PE/VC 投委会：内置 5 条高客单价实战咨询赛道，"
+        "一键把当前沙盘（内置情景或上传的自有 ERP/BOM CSV）打包成可打印 PDF 的董事会交付件。"
+    )
+    track_keys = [t.key for t in consulting_kit.CONSULTING_TRACKS]
+    track_map = consulting_kit.TRACK_BY_KEY
+    chosen_track_key = st.selectbox(
+        "选择战略咨询服务包赛道",
+        track_keys,
+        format_func=lambda k: f"{track_map[k].title}（买单人：{track_map[k].buyer_persona}）",
+        key="consult_track_pick",
+    )
+    track = track_map[chosen_track_key]
+    st.info(
+        f"**核心商业痛点**：{track.pain_point}\n\n"
+        f"**标准交付范围**：{track.typical_scope} · 推荐底座卡片：`{track.default_card}`"
+    )
+    if st.button(f"📥 一键载入该咨询赛道默认沙盘（{track.default_card}）", key=f"consult_load_{chosen_track_key}"):
+        all_cards, _ = card_store.load_cards(card_store.CARDS_DIR, include_draft=True, kb=_active_kb())
+        target_card = next((c for c in all_cards if c.key == track.default_card), None)
+        if target_card is not None:
+            st.session_state["_enable_feedback_next"] = True
+            _load_card_into_sandbox(target_card, profile)
+            st.rerun()
+        else:
+            st.warning(f"未找到默认卡片：{track.default_card}")
+
+    st.markdown("---")
+    st.markdown("##### 📑 一键生成董事会 / 投委会级咨询交付报告（基于当前沙盘）")
+    nodes = data.get("nodes") or []
+    actor_ids = [str(n["id"]) for n in nodes if n.get("id")]
+    if len(actor_ids) < 2:
+        st.info("当前图谱节点不足 2 个，请先载入咨询赛道或导入企业 CSV。")
+        return
+
+    c1, c2 = st.columns(2)
+    with c1:
+        client_name = st.text_input("委托客户 / 汇报对象", value="目标客户董事会 / 战略投资委员会", key="consult_client_name")
+        default_ini = shock if shock in actor_ids else actor_ids[0]
+        ini_id = st.selectbox(
+            "施压源 / 外部冲击节点",
+            actor_ids,
+            index=actor_ids.index(default_ini),
+            format_func=lambda nid: node_labels.get(nid, nid),
+            key=f"consult_ini_{card_key or 'live'}",
+        )
+    with c2:
+        custom_title = st.text_input(
+            "咨询报告标题（留空自动生成）",
+            value="",
+            placeholder=track.deliverable_title,
+            key="consult_custom_title",
+        )
+        default_tgt = (
+            track.default_target
+            if track.default_target in actor_ids and track.default_target != ini_id
+            else next((nid for nid in actor_ids if nid != ini_id), actor_ids[0])
+        )
+        tgt_id = st.selectbox(
+            "焦点服务企业 / 尽调标的",
+            actor_ids,
+            index=actor_ids.index(default_tgt),
+            format_func=lambda nid: node_labels.get(nid, nid),
+            key=f"consult_tgt_{card_key or 'live'}",
+        )
+
+    rep_state_key = f"consult_rep_{card_key or 'live'}_{chosen_track_key}_{ini_id}_{tgt_id}"
+    if st.button("📑 生成完整咨询交付报告（Markdown + 可打印 PDF HTML）", key="consult_gen_btn", width="stretch"):
+        with st.spinner("正在执行全栈企业排雷、咽喉消融、悬崖扫频、攻防矩阵与多方排他博弈…"):
+            st.session_state[rep_state_key] = consulting_kit.generate_consulting_report(
+                track_key=chosen_track_key,
+                client_name=client_name,
+                project_title=custom_title,
+                card_key=card_key,
+                graph_data=data,
+                profile=profile,
+                initiator=ini_id,
+                target=tgt_id,
+                steps=steps,
+                step_days=step_days,
+                model_key=transmission_key,
+                check_robust=False,
+            )
+
+    rep = st.session_state.get(rep_state_key)
+    if rep is not None:
+        st.success(f"已生成《{rep.project_title}》—— 共识别 {len(rep.health_rows)} 家企业、{len(rep.defensive_options)} 项战略杠杆。")
+        for line in rep.executive_summary:
+            st.markdown(f"- {line}")
+        col_r1, col_r2 = st.columns(2)
+        with col_r1:
+            st.markdown("**🚀 30–90 天高杠杆优先行动**")
+            for item in (*rep.roadmap_30d, *rep.roadmap_90d)[:4]:
+                st.markdown(f"- {item}")
+        with col_r2:
+            st.markdown("**🛑 立即叫停清单（防白忙活惰性陷阱）**")
+            for item in rep.stop_doing[:4]:
+                st.markdown(f"- {item}")
+
+        md_out = consulting_kit.format_markdown(rep)
+        html_out = consulting_kit.format_html(rep)
+        dl1, dl2 = st.columns(2)
+        with dl1:
+            st.download_button(
+                "⬇ 下载咨询交付报告（Markdown）",
+                md_out,
+                file_name=f"consulting_{rep.track_key}_{rep.target_id.lower()}.md",
+                mime="text/markdown",
+                key=f"consult_dl_md_{rep_state_key}",
+                width="stretch",
+            )
+        with dl2:
+            st.download_button(
+                "⬇ 下载商务排版报告（HTML → 浏览器 Ctrl+P 导出 PDF）",
+                html_out,
+                file_name=f"consulting_{rep.track_key}_{rep.target_id.lower()}.html",
+                mime="text/html",
+                key=f"consult_dl_html_{rep_state_key}",
+                width="stretch",
+            )
+        with st.expander("展开完整 Markdown 交付稿全文预览"):
+            st.markdown(md_out)
+
+
+def _render_policy_warroom(
+    profile: Profile,
+    data: dict[str, Any],
+    model: StrategicSandboxModel,
+    *,
+    card_key: str,
+    shock: str | None,
+    steps: int,
+    seed: int,
+    step_days: int,
+    transmission_key: str,
+    feedback_default: bool,
+    node_labels: dict[str, str],
+) -> None:
+    """攻防政策推演室：实时自定义两轮博弈实验室 + 卡片完整参谋简报（3×3 矩阵 + 历史教训 + 导出）。"""
+    from . import policy_advisor
+
+    nodes = data.get("nodes") or []
+    actor_ids = [str(n["id"]) for n in nodes if n.get("id")]
+    if len(actor_ids) < 2:
+        st.info("当前图谱节点不足 2 个，无法展开攻防政策推演。")
+        return
+
+    st.caption(
+        "以历史同构与确定性传导仿真为底座，同时服务于**主动/攻势方案设计（含反噬与误伤账）**"
+        "与**防御/韧性护盾筛选（剔除惰性白忙活）**；情景假设一律披露事实闸，不作事实预测。"
+    )
+
+    default_ini = shock if shock in actor_ids else actor_ids[0]
+    default_tgt = next((nid for nid in actor_ids if nid != default_ini), actor_ids[0])
+    if model.step_count > 0:
+        victims = [
+            r for r in model.damage_report()
+            if r["id"] != default_ini and float(r.get("damage_pct", 0.0)) > 0
+        ]
+        if victims and str(victims[0]["id"]) in actor_ids:
+            default_tgt = str(victims[0]["id"])
+
+    scope_tag = card_key or f"live_{len(actor_ids)}"
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        initiator = st.selectbox(
+            "发起 / 施压主体",
+            actor_ids,
+            index=actor_ids.index(default_ini),
+            key=f"war_ini_{scope_tag}",
+            format_func=lambda nid: node_labels.get(nid, nid),
+        )
+    with c2:
+        target = st.selectbox(
+            "焦点受压主体",
+            actor_ids,
+            index=actor_ids.index(default_tgt),
+            key=f"war_tgt_{scope_tag}",
+            format_func=lambda nid: node_labels.get(nid, nid),
+        )
+    with c3:
+        stance = st.selectbox(
+            "参谋视角",
+            ["both", "offensive", "defensive"],
+            key=f"war_stance_{scope_tag}",
+            format_func=lambda v: {
+                "both": "攻防双视角 + 两轮博弈",
+                "offensive": "主动 / 攻势视角",
+                "defensive": "防御 / 韧性视角",
+            }[v],
+        )
+
+    war_fb = st.checkbox(
+        "在推演室中启用双向需求回流级联（export_loss / demand_loss 并行入图）",
+        value=True if (feedback_default or data.get("export_loss") or data.get("feedback_edges")) else False,
+        key=f"war_fb_{scope_tag}",
+    )
+
+    st.markdown("##### 🎛️ 第一区：自定义两轮攻防实验室（直接作用于当前沙盘图谱）")
+    col_m1, col_m2 = st.columns(2)
+    with col_m1:
+        st.markdown("**第一拍｜主动 / 攻势杠杆**")
+        control_scale = st.slider(
+            "发起方核心控制力倍数（control）",
+            0.5,
+            1.6,
+            1.2,
+            0.1,
+            key=f"war_ctrl_{scope_tag}",
+        )
+        has_price = float((data.get("price_shock") or {}).get("multiple") or 0.0) > 1.0
+        price_scale = (
+            st.slider(
+                "价格冲击倍数调整（price_shock）",
+                0.8,
+                1.6,
+                1.0,
+                0.1,
+                key=f"war_price_{scope_tag}",
+            )
+            if has_price
+            else 1.0
+        )
+        plug_trans = st.checkbox(
+            "封堵目标关联的替代/转单路径（加许可禁运）",
+            value=False,
+            key=f"war_plug_{scope_tag}",
+        )
+    with col_m2:
+        st.markdown("**第二拍｜守方防御 / 韧性对冲**")
+        diversify_boost = st.slider(
+            "多元化市场拓展力度（减单一市场依赖）",
+            0.0,
+            0.8,
+            0.4,
+            0.1,
+            key=f"war_div_{scope_tag}",
+        )
+        rigidity_cut = st.slider(
+            "压降固定成本/财政刚性（fixed_cost_share）",
+            0.0,
+            0.5,
+            0.2,
+            0.05,
+            key=f"war_rig_{scope_tag}",
+        )
+        stock_scale = st.slider(
+            "战略储备/缓冲天数扩容倍数",
+            1.0,
+            2.0,
+            1.0,
+            0.1,
+            key=f"war_stk_{scope_tag}",
+        )
+        self_suff_add = st.slider(
+            "提升国内自给与本土替代（+绝对值）" if profile.country_scale else "提升核心部件自研/自产率（+绝对值）",
+            0.0,
+            0.35,
+            0.0,
+            0.05,
+            key=f"war_ss_{scope_tag}",
+        )
+        leverage_cut = 0.0
+        cash_scale = 1.0
+        single_source_cut = 0.0
+        if not profile.country_scale:
+            leverage_cut = st.slider(
+                "资产负债表去杠杆幅度（权益乘数压降）",
+                0.0,
+                0.5,
+                0.2,
+                0.05,
+                key=f"war_lev_{scope_tag}",
+            )
+            cash_scale = st.slider(
+                "现金跑道扩容倍数（增资 / 银团授信）",
+                1.0,
+                2.5,
+                1.3,
+                0.1,
+                key=f"war_cash_{scope_tag}",
+            )
+            single_source_cut = st.slider(
+                "二供分流幅度（单一主供占比压降）",
+                0.0,
+                0.6,
+                0.25,
+                0.05,
+                key=f"war_dual_{scope_tag}",
+            )
+
+    lab_state_key = f"war_lab_res_{scope_tag}_{initiator}_{target}"
+    if st.button("▶ 执行自定义双轮攻防推演", key=f"war_lab_btn_{scope_tag}", width="stretch"):
+        with st.spinner("正在执行两轮博弈与单/双向回流对照…"):
+            st.session_state[lab_state_key] = policy_advisor.simulate_custom_two_turn(
+                data,
+                profile,
+                epicenter=shock or initiator,
+                initiator=initiator,
+                target=target,
+                steps=steps,
+                step_days=step_days,
+                model_key=transmission_key,
+                seed=seed,
+                feedback_cascade=war_fb,
+                control_scale=control_scale,
+                price_scale=price_scale,
+                plug_transshipment=plug_trans,
+                diversify_boost=diversify_boost,
+                rigidity_cut=rigidity_cut,
+                stock_scale=stock_scale,
+                self_suff_add=self_suff_add,
+                leverage_cut=leverage_cut,
+                cash_scale=cash_scale,
+                single_source_cut=single_source_cut,
+            )
+
+    war_anchor = _model_anchor(model)
+    lab_res = st.session_state.get(lab_state_key)
+    if isinstance(lab_res, dict):
+        b = lab_res["baseline"]
+        o = lab_res["after_offense"]
+        f = lab_res["after_counter"]
+        ow = lab_res["oneway_after_counter"]
+        k1_lbl = "目标基线脆弱度" if war_anchor.tier == "unanchored_index" else "目标基线受损"
+        k1_help = war_anchor.human_summary or None
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric(k1_lbl, f"{b['target_damage']:.1f}%", help=k1_help)
+        k2.metric(
+            "第一拍攻势后",
+            f"{o['target_damage']:.1f}%",
+            f"{o['target_damage'] - b['target_damage']:+.1f}pp",
+            delta_color="inverse",
+            help=k1_help,
+        )
+        k3.metric(
+            "第二拍对冲后净结果",
+            f"{f['target_damage']:.1f}%",
+            f"{f['target_damage'] - b['target_damage']:+.1f}pp",
+            delta_color="inverse",
+            help=k1_help,
+        )
+        k4.metric(
+            "发起方回流反噬",
+            f"-{f['initiator_blowback_rev']:.1f}%",
+            f"最高误伤 {f['collateral_max_node']} {f['collateral_max_pp']:.1f}%",
+            delta_color="off",
+        )
+        if war_anchor.tier != "none":
+            st.caption(f"📏 物理口径：**{war_anchor.badge}** — {war_anchor.human_summary}")
+        if lab_res["feedback_edge_count"] > 0:
+            st.caption(
+                f"单向 vs 双向回流对照（挂载 {lab_res['feedback_edge_count']} 条有向回流边）："
+                f"单向模式发起方反噬 -{ow['initiator_blowback_rev']:.1f}% → "
+                f"双向模式发起方出口/渠道反噬 -{f['initiator_blowback_rev']:.1f}%"
+                + (
+                    f"（折合实体口径 -{f['initiator_blowback_gdp']:.3f}%）"
+                    if f["initiator_blowback_gdp"] > 0
+                    else ""
+                )
+                + "；正向主图边未被覆盖。"
+            )
+        _table(lab_res["rows"])
+
+    st.markdown("---")
+    st.markdown("##### 📋 第二区：卡片完整攻防参谋简报（3×3 博弈矩阵 + 历史可迁移教训）")
+    if not card_key:
+        st.info(
+            "当前为自由采集/贸易建图图谱，第一区「自定义两轮实验室」与下方第三区「多方策略博弈」均已直接可用；"
+            "载入或保存事件卡片后，本区还将解锁 3×3 预置博弈矩阵与历史可迁移教训（lessons.yaml）。"
+        )
+    else:
+        robust_check = st.checkbox(
+            "启用 5 模型历史锚点稳健性核验（更严谨，首次约需 5–10 秒）",
+            value=False,
+            key=f"war_robust_{card_key}",
+        )
+        brief_state_key = f"war_brief_{card_key}_{initiator}_{target}_{stance}_{transmission_key}_{int(war_fb)}_{int(robust_check)}"
+        if st.button("♟️ 生成完整攻防政策参谋简报", key=f"war_brief_btn_{card_key}", width="stretch"):
+            with st.spinner("正在计算攻防杠杆、3×3 两轮矩阵与历史可迁移教训…"):
+                st.session_state[brief_state_key] = policy_advisor.advise_policy(
+                    card_key,
+                    initiator=initiator,
+                    target=target,
+                    stance=stance,
+                    model_key=transmission_key,
+                    allow_fact=True,
+                    check_robust=robust_check,
+                    feedback_cascade=war_fb,
+                )
+
+        brief = st.session_state.get(brief_state_key)
+        if brief is not None:
+            md_text = policy_advisor.format_markdown(brief)
+            if getattr(brief, "anchor_badge", ""):
+                st.info(f"**📏 物理口径｜{brief.anchor_badge}**\n\n{getattr(brief, 'anchor_summary', '')}")
+            elif war_anchor.tier != "none":
+                st.caption(f"📏 物理口径：**{war_anchor.badge}** — {war_anchor.human_summary}")
+            for tip in brief.inspirations:
+                st.success(tip)
+            for warn in brief.cautions:
+                st.warning(warn)
+
+            if brief.stance in ("both", "offensive"):
+                st.markdown("**主动 / 攻势政策杠杆对照**")
+                _table(
+                    [
+                        {
+                            "政策选项": o.label,
+                            "目标损害%": f"{o.target_damage:.1f}%" + (" ⚠封顶" if o.saturated else ""),
+                            "相对基线": f"{o.target_delta_pp:+.1f}pp",
+                            "发起方反噬": f"-{o.self_blowback_pct:.1f}% ({o.self_blowback_delta_pp:+.1f})",
+                            "第三方最高误伤": f"{o.collateral_max_node} {o.collateral_max_pp:.1f}%",
+                            "判读": "✅ 显著" if o.effective else ("基线" if o.key == "base" else "⚪ <5pp"),
+                        }
+                        for o in brief.offensive_options
+                    ]
+                )
+
+            if brief.stance in ("both", "defensive"):
+                st.markdown("**防御 / 韧性政策护盾对照**")
+                _table(
+                    [
+                        {
+                            "防御选项": o.label,
+                            "目标损害%": f"{o.target_damage:.1f}%",
+                            "减损幅度": f"{o.target_delta_pp:+.1f}pp",
+                            "判读": "✅ 高杠杆护盾"
+                            if o.effective
+                            else ("基线" if o.key == "none" else ("⚪ 惰性(<1pp)" if abs(o.target_delta_pp) < 1.0 else "🟡 温和")),
+                            "机制说明": o.mechanism,
+                        }
+                        for o in brief.defensive_options
+                    ]
+                )
+
+            st.markdown("**两轮博弈矩阵（第一拍攻方 × 第二拍守方 → 目标最终损害% / 净变化）**")
+            cell_map = {(c.move_key, c.counter_key): c for c in brief.matrix_cells}
+            col_labels = [
+                next(c.counter_label.split("（")[0] for c in brief.matrix_cells if c.counter_key == ck)
+                for ck in brief.matrix_counters
+            ]
+            mat_rows = []
+            for mk in brief.matrix_moves:
+                row_dict: dict[str, Any] = {
+                    "第一拍攻方 \\ 第二拍守方": next(
+                        c.move_label.split("（")[0] for c in brief.matrix_cells if c.move_key == mk
+                    )
+                }
+                for ck, cl in zip(brief.matrix_counters, col_labels):
+                    cell = cell_map[(mk, ck)]
+                    sat = " ⚠" if cell.saturated else ""
+                    row_dict[cl] = f"{cell.target_damage:.1f}%{sat}（{cell.net_delta_pp:+.1f}pp）"
+                mat_rows.append(row_dict)
+            _table(mat_rows)
+
+            with st.expander(
+                f"📚 历史可迁移教训（可用 {len(brief.usable_lessons)} 条 / 已过滤伪类比 {len(brief.rejected_lessons)} 条）"
+            ):
+                if brief.usable_lessons:
+                    st.markdown("**✅ 可直接启发本局**")
+                    for item in brief.usable_lessons[:8]:
+                        st.write(
+                            f"- **《{item.source_label[:22]}》**（d={item.distance:.3f}）："
+                            f"{item.claim}（前提 `{item.holds_when}` 成立）"
+                        )
+                else:
+                    st.caption("同机制历史池中暂无同时满足前提成立与锚点稳健的可迁移教训。")
+                if brief.rejected_lessons:
+                    st.markdown("**⚠ 已过滤的伪类比（勿盲搬）**")
+                    for item in brief.rejected_lessons[:5]:
+                        why = "前提不成立" if not item.condition_holds else f"锚点不稳({item.model_hits}/{item.model_total})"
+                        st.write(f"- 《{item.source_label[:20]}》[{why}]：{item.claim}（`{item.holds_when}`）")
+
+            st.download_button(
+                "⬇ 导出攻防政策参谋简报（Markdown）",
+                md_text,
+                file_name=f"policy_brief_{brief.card_key}_{brief.target_id}.md",
+                mime="text/markdown",
+                key=f"war_dl_{brief_state_key}",
+                width="stretch",
+            )
+
+    st.markdown("---")
+    is_micro_game = not profile.country_scale
+    st.markdown(
+        "##### 🌐 第三区：企业供应链排他博弈与生态稳固度（纳什 / 斯塔克尔伯格均衡 + 商业威慑临界点）"
+        if is_micro_game
+        else "##### 🌐 第三区：多方策略博弈与动态选边（纳什 / 斯塔克尔伯格均衡 + 次级威慑临界点）"
+    )
+    from . import game_theory
+
+    candidates = [nid for nid in actor_ids if nid not in (initiator, target)]
+    if not candidates:
+        st.caption("当前图谱除攻守双方外无第三方节点，无法展开多方摇摆博弈。")
+        return
+    default_swings = game_theory.identify_swing_actors(
+        data,
+        profile,
+        epicenter=shock or initiator,
+        initiator=initiator,
+        target=target,
+        steps=steps,
+        step_days=step_days,
+        max_swings=min(2, len(candidates)),
+    )
+    g_col1, g_col2 = st.columns([2, 1])
+    with g_col1:
+        picked_swings = st.multiselect(
+            (
+                "选择关键第三方摇摆企业（最多 3 家：站队排他 / 骑墙双供 / 趁机抢单扩产）"
+                if is_micro_game
+                else "选择关键第三方摇摆主体（最多 3 个：配合制裁 / 骑墙 / 趁机套利）"
+            ),
+            candidates,
+            default=[s for s in default_swings if s in candidates],
+            max_selections=3,
+            format_func=lambda nid: node_labels.get(nid, nid),
+            key=f"war_swings_{scope_tag}_{initiator}_{target}",
+        )
+    with g_col2:
+        enforce_lvl = st.slider(
+            "商业排他/断供威慑强度" if is_micro_game else "次级制裁威慑强度",
+            0.0,
+            1.0,
+            0.8,
+            0.1,
+            key=f"war_enforce_{scope_tag}",
+        )
+    game_state_key = f"war_game_{scope_tag}_{initiator}_{target}_{'_'.join(picked_swings)}_{int(enforce_lvl * 10)}"
+    if st.button("🌐 求解多方纳什 / 斯塔克尔伯格均衡与临界点", key=f"war_game_btn_{scope_tag}", width="stretch"):
+        with st.spinner("正在基于确定性网络仿真穷举多方策略组合并求解均衡…"):
+            st.session_state[game_state_key] = game_theory.solve_game_on_graph(
+                data,
+                profile,
+                label=str(data.get("label") or card_key or "当前沙盘"),
+                card_key=card_key,
+                epicenter=shock or initiator,
+                initiator=initiator,
+                target=target,
+                swing_actors=picked_swings or default_swings,
+                steps=steps,
+                step_days=step_days,
+                model_key=transmission_key,
+                weights=game_theory.UtilityWeights(secondary_enforcement_strength=enforce_lvl),
+            )
+    g_res = st.session_state.get(game_state_key)
+    if g_res is not None:
+        st.info(f"**联盟稳固度判读**：{g_res.coalition_verdict}")
+        for ins in g_res.insights:
+            st.success(ins)
+        gk1, gk2, gk3 = st.columns(3)
+        gk1_lbl = "先手最优目标脆弱度" if war_anchor.tier == "unanchored_index" else "先手最优目标受损"
+        gk1.metric(
+            gk1_lbl,
+            f"{g_res.stackelberg.target_damage:.1f}%",
+            help=war_anchor.human_summary or None,
+        )
+        gk2.metric("均衡联盟配合率", f"{g_res.stackelberg.compliance_rate:.0%}")
+        gk3.metric("纯策略纳什均衡数", f"{len(g_res.nash_equilibria)} 个")
+        if war_anchor.tier != "none":
+            st.caption(f"📏 博弈受损口径：**{war_anchor.badge}**")
+        if g_res.stackelberg.swing_details:
+            st.markdown("**斯塔克尔伯格均衡下的摇摆方选边明细**")
+            _table(
+                [
+                    {
+                        "摇摆方": f"{r['entity']} ({r['id']})",
+                        "均衡策略": r["stance_zh"],
+                        "总受损%": f"{r['damage_pct']:.1f}%",
+                        "金融/清算冲击%": f"{r['finance_pct']:.1f}%",
+                        "转单套利收益%": f"+{r['gain_pct']:.1f}%",
+                        "净效用": f"{r['utility']:+.1f}",
+                    }
+                    for r in g_res.stackelberg.swing_details
+                ]
+            )
+        if g_res.tipping_scan:
+            st.markdown("**次级制裁威慑临界点扫描（Tipping-Point Audit）**")
+            _table(
+                [
+                    {
+                        "次级威慑强度": f"{r.enforcement:.0%}",
+                        "摇摆方最优响应": " / ".join(
+                            f"{sid}:{game_theory.move_short_label(st_k, is_micro=is_micro_game)}"
+                            for sid, st_k in r.swing_choices
+                        ),
+                        "联盟配合率": f"{r.compliance_rate:.0%}",
+                        "目标受损%": f"{r.target_damage:.1f}%",
+                        "发起方净效用": f"{r.ini_utility:+.1f}",
+                    }
+                    for r in g_res.tipping_scan
+                ]
+            )
+        st.download_button(
+            "⬇ 导出多方策略博弈分析（Markdown）",
+            game_theory.format_markdown(g_res),
+            file_name=f"game_analysis_{card_key or 'live'}_{target}.md",
+            mime="text/markdown",
+            key=f"war_game_dl_{game_state_key}",
+            width="stretch",
+        )
 
 
 def _render_backtest() -> None:
@@ -908,20 +2044,162 @@ def _cards_stamp() -> float:
     return max((p.stat().st_mtime for p in paths), default=0.0)
 
 
-@st.cache_data(show_spinner="正在跑基准仿真、计算机制坐标…", ttl=3600)
+@st.cache_data(show_spinner="正在计算机制坐标（静态，不跑仿真）…", ttl=3600)
 def _analogue_pool(stamp: float) -> tuple[list, dict]:
-    """全部卡片的四维坐标与归一化极差。stamp 不参与计算，只用来区分缓存代。"""
+    """全部卡片的五维坐标与归一化极差。stamp 不参与计算，只用来区分缓存代。"""
     pool = analogue.fingerprints(include_scenario=True)
-    spans = analogue.feature_ranges([fp for fp in pool if fp.key in analogue.PHENOMENON])
+    spans = analogue.feature_ranges([fp for fp in pool if analogue.is_historical(fp)])
     return pool, spans
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def _group_gate(impact_kind: str, phenomenon: str, model_key: str, stamp: float):
+    """判据的第二道闸所需的参照组证据。
+
+    为什么要缓存：它要跑 5 个历史案例 × 9 个种子，每次重绘沙盘都现算会卡住界面；
+    而它只随卡片目录与所选传导模型变化，这两样都已进缓存键。
+
+    为什么必须传 ``model_key``：参照组回答的是"**在这种算法下**这类问题的答案
+    稳不稳"。用 ``expectation`` 的证据去给 ``economic`` 背书，正好把要测的差别抹掉。
+    """
+    from . import prior
+
+    return prior.best_group(impact_kind, phenomenon, model_key=model_key)
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def _price_scopes(stamp: float) -> dict[str, dict]:
+    """每张卡「价格排序在哪些节点上成立」。缓存的是**小字典**而不是 Card 对象：
+    缓存对象需要可序列化，而 Card 带 Path 与推导列表，缓存它迟早会出问题。
+    """
+    from . import cards as card_store
+
+    return {
+        card.key: card_store.price_scope(card)
+        for card in card_store.load_cards(include_draft=True)[0]
+    }
+
+
+def _price_scope_of(model: StrategicSandboxModel) -> dict:
+    """当前沙盘对应的价格限域。取不到就返回 na（不限制，与改造前一致）。"""
+    provenance = (st.session_state.get("original_data") or {}).get("provenance") or {}
+    key = str(provenance.get("card") or "")
+    if not key:
+        return {"mode": "na", "eligible": [], "unbacked": [], "note": ""}
+    try:
+        return _price_scopes(_cards_stamp()).get(
+            key, {"mode": "na", "eligible": [], "unbacked": [], "note": ""}
+        )
+    except Exception:
+        return {"mode": "na", "eligible": [], "unbacked": [], "note": ""}
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def _prior_warnings(card_key: str, stamp: float) -> tuple[str, ...]:
+    """这张卡的数值与同类案例（留一）比的偏离。
+
+    这是历史同构**驱动输入**的那一层：参照组闸门决定"名次能不能印"，
+    这里决定"这个数该不该是这个数"。只对史料卡有意义（情景卡没有
+    ``phenomenon``，``prior_warnings`` 自己会返回空）。
+
+    为什么走缓存：每次重绘都要读全部卡文件并算分布；它只随卡片目录变化，
+    ``stamp`` 只用来区分缓存代。为什么按 key 查而不是缓存 ``Card``：
+    ``Card`` 带 Path 与推导列表，缓存对象迟早出问题（同 ``_price_scopes``）。
+    """
+    from . import prior
+
+    if not card_key:
+        return ()
+    cards, _ = card_store.load_cards(include_draft=True)
+    card = next((item for item in cards if item.key == card_key), None)
+    if card is None:
+        return ()
+    return tuple(prior.prior_warnings(card))
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def _analogue_band_of(
+    card_key: str, model_key: str, stamp: float
+) -> tuple[tuple[float, str, str, str, float | None, str, str], ...]:
+    """这张卡的同构并列带 + 当前模型下的锚点分档（只读、缓存）。
+
+    复现度必须用**当前传导模型**算：同一个锚点在 expectation / economic /
+    sir 下的 overlap 可以不同，拿默认模型的分数冒充当前模型，是另一种口径混用。
+    末尾的 key 是给「5 模型命中」按钮用的，不参与默认渲染。
+    """
+    from . import analogue
+
+    if not card_key:
+        return ()
+    rows: list[tuple[float, str, str, str, float | None, str, str]] = []
+    for distance, fp in analogue.analogue_band(card_key):
+        anchor = analogue.outcome_overlap(fp.key, model_key)
+        rows.append(
+            (
+                round(float(distance), 4),
+                fp.label,
+                fp.shock_type,
+                fp.instrument,
+                anchor,
+                analogue.anchor_label(anchor),
+                fp.key,
+            )
+        )
+    return tuple(rows)
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def _model_hits_of(keys: tuple[str, ...]) -> tuple[tuple[str, int, int], ...]:
+    """一组锚点在 5 个传导模型下的方向命中数（按需求值，缓存）。
+
+    为什么按需：默认只算当前模型，展开带时秒出；5 模型 × N 候选要十几秒，
+    不能挂在每次重绘上。按钮触发一次，结果存 session_state。
+    """
+    from . import analogue
+
+    rows: list[tuple[str, int, int]] = []
+    for key in keys:
+        hits, total = analogue.anchor_hits(analogue.outcome_profile(key))
+        rows.append((key, int(hits), int(total)))
+    return tuple(rows)
+
+
+@st.cache_data(show_spinner=False, ttl=3600)
+def _pool_size_of(card_key: str, stamp: float) -> int:
+    """生产检索对该卡可用的历史候选数（缓存；stamp 只用来区分缓存代）。"""
+    from . import analogue
+
+    return analogue.pool_size(card_key) if card_key else 0
+
+
+def _group_of(model: StrategicSandboxModel):
+    """从当前沙盘的溯源信息取参照组。
+
+    取不到就返回 ``None``：判据退回单闸，行为与改造前完全一致。
+    **不做"猜一个参照组"的兜底**——猜错比缺省更糟，因为它会让判据看起来在工作。
+    """
+    provenance = (st.session_state.get("original_data") or {}).get("provenance") or {}
+    impact_kind = str(provenance.get("impact_kind") or "")
+    if not impact_kind:
+        return None
+    try:
+        return _group_gate(
+            impact_kind,
+            str(provenance.get("phenomenon") or ""),
+            model.transmission.key,
+            _cards_stamp(),
+        )
+    except Exception:  # 参照组算不出来不该让整页崩掉
+        return None
 
 
 def _render_analogue_panel() -> None:
     with st.expander("🔍 历史同构检索（按机制坐标，不比文本相似）"):
         st.caption(
-            "机制坐标：价格份额 / 对峙成本 / 监管成本 / 缓冲厚度 / 补偿供给。"
+            "机制坐标：价格份额 / 劳资对峙成本 / 监管成本 / 缓冲厚度 / 补偿供给。"
             "冲击类型不同直接排除；同组内按极差归一化的平均绝对差排序。"
             "参照库里整列为零的维度不参与比对——「双方都没有」不是同构。"
+            "**列头带问号，悬停可看每一维怎么算、多大算厚。**"
         )
         try:
             pool, spans = _analogue_pool(_cards_stamp())
@@ -933,12 +2211,17 @@ def _render_analogue_panel() -> None:
             return
 
         by_key = {fp.key: fp for fp in pool}
-        order = [fp.key for fp in pool if fp.key not in analogue.PHENOMENON]
-        order += [fp.key for fp in pool if fp.key in analogue.PHENOMENON]
+        order = [fp.key for fp in pool if not analogue.is_historical(fp)]
+        order += [fp.key for fp in pool if analogue.is_historical(fp)]
 
         def _fmt(k: str) -> str:
             fp = by_key[k]
-            kind = "史料" if k in analogue.PHENOMENON else "情景"
+            if fp.draft:
+                #: 草稿要单列一类：它坐标齐全、看着像史料，但**数值没核过**。
+                #: 和"情景"混在一起会让人以为它和情景卡同性质（其实情景卡是设计的，草稿是待核的）。
+                kind = "草稿（不可引用）" if fp.phenomenon else "情景卡"
+            else:
+                kind = "史料"
             return f"{fp.label} · {kind} · {_TYPE_TEXT.get(fp.shock_type, fp.shock_type)}"
 
         left, right = st.columns([3, 1])
@@ -952,15 +2235,21 @@ def _render_analogue_panel() -> None:
             [
                 {
                     "价格份额": f"{v['price_share']:.3f}",
-                    "对峙成本": f"{v['conflict_share']:.3f}",
+                    #: 列名必须写全「劳资对峙」：只写「对峙」，模型会在能源语境里
+                    #: 补成「地缘对峙」（2026-11-21 实测），而模型没有这个机制。
+                    "劳资对峙成本": f"{v['conflict_share']:.3f}",
                     "监管成本": f"{v['regulatory_share']:.3f}",
                     "缓冲（年）": f"{v['buffer']:.3f}",
                     "补偿供给": f"{v['substitute_rate']:.3f}",
                 }
             ]
         )
+        #: 2026-11-22：用户实测「这些数字看不懂」。列头悬停只够放两三行，
+        #: 完整解释（公式 / 档位 / 实例 / 两种误读）单独成节，界面与报告共用一份文字。
+        with st.expander("📖 这五个数字怎么读（公式、档位、实例、常见误读）"):
+            st.markdown(glossary.coordinate_guide_markdown())
 
-        hist = [fp for fp in pool if fp.key in analogue.PHENOMENON]
+        hist = [fp for fp in pool if analogue.is_historical(fp)]
         same = [fp for fp in hist if fp.shock_type == target.shock_type and fp.key != target.key]
         if not same:
             st.warning(
@@ -983,7 +2272,11 @@ def _render_analogue_panel() -> None:
 
         rows = []
         for dist, fp in analogue.neighbours(target, same, k=k, ranges=spans):
-            same_items, diff_items = analogue.compare(target, fp, spans)
+            #: 传卡片名：差异项里直接写「俄禁令 vs 芯片荒」，
+            #: 而不是「本案例 / 对方」——读者不必回头翻候选表才知道谁是谁。
+            same_items, diff_items = analogue.compare(
+                target, fp, spans, left_label=target.label, right_label=fp.label
+            )
             clipped = []
             for name in analogue.FEATURES:
                 span = spans.get(name) or 0.0
@@ -1008,7 +2301,7 @@ def _render_analogue_panel() -> None:
                     "距离": round(dist, 3),
                     "相对本组": grade,
                     "同构项": "、".join(same_items) or "无",
-                    "差异项": "；".join(diff_items) or "无",
+                    "差异项": _numbered(diff_items),
                     "超极差被截断": "、".join(clipped) or "",
                 }
             )
@@ -1084,7 +2377,7 @@ def _render_ai_analogue(
             [
                 {
                     "价格份额": f"{scene.values['price_share']:.3f}",
-                    "对峙成本": f"{scene.values['conflict_share']:.3f}",
+                    "劳资对峙成本": f"{scene.values['conflict_share']:.3f}",
                     "监管成本": f"{scene.values['regulatory_share']:.3f}",
                     "缓冲（年）": "无观测" if "buffer" in scene.missing else f"{scene.values['buffer']:.3f}",
                     "补偿供给": "无观测" if "substitute_rate" in scene.missing else f"{scene.values['substitute_rate']:.3f}",
@@ -1092,6 +2385,8 @@ def _render_ai_analogue(
                 }
             ]
         )
+        with st.expander("📖 这五个数字怎么读（公式、档位、实例、常见误读）"):
+            st.markdown(glossary.coordinate_guide_markdown())
         if cands:
             st.markdown("**同类型候选（代码算的距离与差异）**")
             _table(
@@ -1100,7 +2395,7 @@ def _render_ai_analogue(
                         "候选": item.label,
                         "距离": f"{item.distance:.3f}",
                         "同构项": "、".join(item.same_items) or "无",
-                        "差异项": "；".join(item.diff_items) or "无",
+                        "差异项": _numbered(item.diff_items),
                         "超极差被截断": "、".join(item.clipped) or "",
                     }
                     for item in cands
@@ -1235,36 +2530,98 @@ def _render_report(
     model: StrategicSandboxModel,
 ) -> None:
     st.subheader(profile.audit_title)
-    st.markdown("##### 🧠 AI 基准分析摘要")
-    summary = (st.session_state.get("original_data") or {}).get("analytical_summary") or "未生成摘要。"
+    original = st.session_state.get("original_data") or {}
+    provenance = original.get("provenance") or {}
+    is_card = bool(provenance.get("card")) or provenance.get("source") == "事件卡片"
+    summary = original.get("analytical_summary") or "未生成摘要。"
+    if is_card:
+        st.markdown("##### 📖 卡片叙事（非 LLM 分析）")
+    else:
+        st.markdown("##### 🧠 AI 基准分析摘要")
     st.info(summary)
 
     st.markdown("---")
     st.markdown("##### ⚙️ 拓扑结构计算 (基于连线权重)")
-    st.caption("社区由连边权重聚合而成，代表客观耦合体；与 LLM 给出的战略意图阵营往往相反。")
+    st.caption(
+        "结构社区由连边权重聚类得到，表示拓扑耦合，不是政治阵营；"
+        "与「战略意图分组」不是同一概念。"
+    )
     if report.communities:
         for index, camp in enumerate(report.communities):
             names = ", ".join(str(graph.nodes[node].get("label", node)) for node in camp)
-            st.write(f"- **拓扑阵营 {index + 1}**: {names}")
+            st.write(f"- **结构社区 {index + 1}（按权重）**: {names}")
     else:
         st.write("- 无可用社区（图为空）")
 
-    st.markdown(f"**{profile.hub_label} (介数中心性 Top 3)**")
+    grouped: dict[str, list[str]] = {}
+    for node in graph.nodes:
+        group = graph.nodes[node].get("strategic_intent_group")
+        if group is not None:
+            grouped.setdefault(str(group), []).append(
+                str(graph.nodes[node].get("label", node))
+            )
+    if grouped:
+        source_note = "卡片标注，非 LLM" if is_card else "数据来源标注"
+        st.markdown(f"**战略意图分组（{source_note}）**")
+        for group, names in sorted(grouped.items(), key=lambda item: item[0]):
+            st.write(f"- **意图组 {group}**: {', '.join(names)}")
+
+    st.markdown(f"**结构中介度（介数中心性 Top 3；仅图内参考）**")
+    st.caption(
+        "口径：无向图，边权按 distance = 1/weight 折算后算归一化介数；"
+        "衡量的是**这张卡片图里的结构中介性**，不代表真实战略重要性；权重为卡片判断值。"
+    )
+    if provenance.get("card") == "1973_oil_crisis":
+        st.caption("多指标审计（结构/有向流量/进口依赖/政策层/敏感性）见 reports/hub_audit_1973.md。")
+    if report.star_center:
+        center = report.star_center
+        center_label = graph.nodes[center].get("label", center)
+        st.warning(
+            f"图为星型连接：**{center_label}** 连接 {report.degrees.get(center, 0)}/"
+            f"{max(0, graph.number_of_nodes() - 1)} 个节点（介数 "
+            f"{report.betweenness.get(center, 0.0):.3f}）。这个高值是连边构造的结果，"
+            "不能当作‘客观战略枢纽’或‘介数最高=最重要’的结论。"
+        )
     for node_id, value in report.top_hubs(3):
-        st.write(f"- **{graph.nodes[node_id].get('label', node_id)}**: {profile.hub_label} {value:.3f}")
+        degree = report.degrees.get(node_id, 0)
+        st.write(
+            f"- **{graph.nodes[node_id].get('label', node_id)}**: "
+            f"{profile.hub_label} {value:.3f}（度 {degree}/{max(0, graph.number_of_nodes() - 1)}）"
+        )
 
     if model.step_count:
         st.markdown("---")
         st.markdown("##### 💥 推演损害评估")
         rows = model.damage_report()
         damaged = [row for row in rows if row["damage_pct"] > 0.05][:5]
+        anchor = ledger.classify_damage_anchor(
+            rows,
+            shock_target=str(model.shock_target or ""),
+            country_scale=bool(model.profile.country_scale),
+            step_days=getattr(model, "step_days", None),
+        )
         if damaged:
+            if anchor.tier == "anchored_bill":
+                st.success(f"**📏 物理口径｜{anchor.badge}** — {anchor.human_summary}")
+            elif anchor.tier != "none":
+                st.info(f"**📏 物理口径｜{anchor.badge}**\n\n{anchor.human_summary}")
             for row in damaged:
                 buffer = row.get("buffer") or {}
+                sat_text = ""
+                if (
+                    buffer
+                    and buffer.get("hit_to_buffer") is not None
+                    and buffer.get("saturation") is not None
+                    and anchor.tier != "anchored_bill"
+                ):
+                    sat_text = (
+                        f"，冲击 ≈ {float(buffer['hit_to_buffer']):.1f}×缓冲"
+                        f" · 饱和 {float(buffer['saturation']) * 100:.0f}%"
+                    )
                 buffer_text = (
                     f"，缓冲 {buffer['days']:.0f} 天（"
                     f"{_BUFFER_KIND.get(str(buffer['kind']), buffer['kind'])}/"
-                    f"{_BUFFER_BASIS.get(str(buffer['basis']), buffer['basis'])}）"
+                    f"{_BUFFER_BASIS.get(str(buffer['basis']), buffer['basis'])}{sat_text}）"
                     if buffer
                     else ""
                 )
@@ -1280,9 +2637,14 @@ def _render_report(
                     if row["id"] == model.shock_target and row.get("direct_pct", 0) > 0
                     else ""
                 )
+                dmg_disp = (
+                    f"脆弱度指数 {row['damage_pct']}%"
+                    if anchor.tier == "unanchored_index" and row["id"] != model.shock_target
+                    else f"-{row['damage_pct']}%"
+                )
                 st.write(
                     f"- **{row['entity']}**: {row['power_initial']} → {row['power_now']}"
-                    f"（-{row['damage_pct']}%，{STATUS_LABELS.get(row['status'], row['status'])}）"
+                    f"（{dmg_disp}，{STATUS_LABELS.get(row['status'], row['status'])}）"
                     f"{buffer_text}{epicenter_text}{gain_text}"
                 )
         else:
@@ -1295,16 +2657,65 @@ def _render_report(
         if damaged:
             from . import verdict as _verdict
 
-            judged = _verdict.verdict(rows)
-            gate = (
-                f"低于区分门槛 {judged['flat_gap']:g}pp ⇒ **名次不成立**，只能看等价类"
-                if judged["level"] == "flat"
-                else f"高于门槛 {judged['flat_gap']:g}pp ⇒ 跨等价类才可比较先后"
+            #: 价格通道**限域**（2026-12-05）：只在交出账单的节点之间排序。
+            #: 这与参照组闸门性质不同——那道是否决，这道是缩小范围。
+            scope = _price_scope_of(model)
+            current_data = state.get_mutated() or {}
+            card_key = str((current_data.get("provenance") or {}).get("card") or "")
+            fact_block = ""
+            if card_key:
+                cards_, _ = card_store.load_cards(include_draft=True)
+                card_row = next((c for c in cards_ if c.key == card_key), None)
+                if card_row is not None:
+                    fact_block = "；".join(card_store.fact_gate(card_row))
+            judged = _verdict.verdict(
+                rows,
+                group=_group_of(model),
+                eligible=scope["eligible"] if scope["mode"] in ("partial", "none") else None,
+                scope_note=str(scope.get("note") or ""),
+                fact_gate=fact_block,
             )
-            st.caption(
-                f"上面的百分比是**复合量**，不是「总损失」：三根轴（物价 / 实物 / 实际收入）"
-                f"不可相加，乘起来只是一个排序键。本表极差 {judged['span_pp']:.2f}pp，{gate}。"
-            )
+            if judged.get("gate") == "fact":
+                gate = (
+                    f"**事实闸拦截**：{judged.get('fact_gate')} ⇒ 默认不印名次，"
+                    "只能看等价类；如要情景排序需显式允许"
+                )
+            elif judged.get("gate") == "analogue":
+                gate = (
+                    f"极差 {judged['span_pp']:.2f}pp 本身够大，但**历史参照组拦下了名次**"
+                    " ⇒ 本表的先后顺序不可引用，只能看等价类"
+                )
+            elif judged["level"] == "flat":
+                gate = f"低于区分门槛 {judged['flat_gap']:g}pp ⇒ **名次不成立**，只能看等价类"
+            else:
+                gate = f"高于门槛 {judged['flat_gap']:g}pp ⇒ 跨等价类才可比较先后"
+            if anchor.tier == "unanchored_index":
+                prefix = "上方百分比为**无量纲结构脆弱度指数（非 GDP/营收%）**，仅作跨节点排序与政策对比。"
+            elif anchor.tier == "anchored_bill":
+                prefix = "上方百分比由**实体账单/财务通道**驱动，可按对应物理口径与统计/财报对账。"
+            else:
+                prefix = "上面的百分比是**复合量**，不是「总损失」：三根轴（物价 / 实物 / 实际收入）不可相加，乘起来只是一个排序键。"
+            st.caption(f"{prefix}{gate}。")
+            if judged.get("scope_excluded"):
+                st.warning(
+                    f"**价格通道的适用范围**：名次只在 "
+                    f"{'、'.join(judged.get('eligible') or []) or '（无）'} 之间成立；"
+                    f"已排除 {len(judged['scope_excluded'])} 个无账单节点——"
+                    "它们的进口占比是手填比值，2026-12-05 抽验显示普遍偏高 1.5—8 倍。"
+                )
+            if judged.get("gate") == "analogue":
+                st.warning(
+                    f"**参照组：{judged.get('group_label') or '同类案例'}**\n\n"
+                    f"{judged.get('group_note')}\n\n"
+                    "这不是保守设置：本库 20 个历史案例里，默认模型下有 17 个换种子后"
+                    "受损前三就会变。**名次不成立**时仍可引用等价类与三科归因。"
+                )
+            if judged.get("gate") == "fact":
+                st.warning(
+                    f"**事实闸拦截**：{judged.get('fact_gate')}。\n\n"
+                    "本卡是草稿/反事实/情景或证据缺口卡，默认不输出具名排名；"
+                    "如需情景排序，请在 CLI 显式加 `--allow-draft`，且不得把它当事实结论。"
+                )
 
         saturated = [row for row in rows if row.get("saturated")]
         if saturated:
@@ -1314,6 +2725,44 @@ def _render_report(
                 "它们显示的是**封顶值**，彼此之间的先后顺序不代表强弱——"
                 "想分出高低，需要下调强制成本占比或固定成本占比，或换一个口径来读。"
             )
+
+        feedback_rows = [
+            row
+            for row in rows
+            if float(row.get("feedback_rev_pct", 0.0) or 0.0) > 0.0
+            or float(row.get("feedback_pct", 0.0) or 0.0) > 0.0
+        ]
+        if feedback_rows:
+            st.markdown("##### 🔄 定向反向需求 / 出口回流（平行有向通道）")
+            for row in feedback_rows[:5]:
+                sources = row.get("feedback_sources") or []
+                src_note = (
+                    "；来源 " + "、".join(f"{s['source']}({s['share']:.0%})" for s in sources[:3])
+                    if sources
+                    else ""
+                )
+                st.write(
+                    f"- **{row['entity']}**: 出口/渠道收入 -{row['feedback_rev_pct']:.1f}% · "
+                    f"实体口径 -{row['feedback_pct']:.3f}%{src_note}"
+                )
+            st.caption("该通道与无向主图平行结算，不覆盖正向制裁/供给边，也不改写三科记账恒等式。")
+
+        finance_rows = [
+            row
+            for row in rows
+            if float(row.get("finance_loss_pct", 0.0) or 0.0) > 0.0
+            or float(row.get("fx_depreciation_pct", 0.0) or 0.0) > 0.0
+        ]
+        if finance_rows:
+            st.markdown("##### 💱 金融、汇率与次级清算（SWIFT）冲击")
+            for row in sorted(finance_rows, key=lambda r: -float(r.get("finance_loss_pct", 0.0)))[:5]:
+                st.write(
+                    f"- **{row['entity']}**: 金融复合损失 **-{row['finance_loss_pct']:.2f}%**"
+                    f"（贬值 {row['fx_depreciation_pct']:.1f}% · 利差 +{row['spread_bps']:.0f}bp · "
+                    f"外币债错配 -{row['fx_balance_pct']:.2f}% · 融资收缩 -{row['financing_pct']:.2f}% · "
+                    f"清算冻结 -{row['settlement_pct']:.2f}%）"
+                )
+            st.caption("储备货币发行国免疫外币债错配；金融分项独立记账，不破坏三科恒等式。")
 
         gainers = [row for row in rows if _gained(row)][:5]
         if gainers:
@@ -1337,17 +2786,82 @@ def _render_report(
             st.json(provenance)
 
 
+def _decision_of(model: StrategicSandboxModel, card_key: str) -> dict:
+    """本次判据、先验偏离、同构并列带与标定状态——只读，交给璇玑解释。
+
+    为什么要它：璇玑原来的上下文只有拓扑、仿真与三科拆分，能讲「谁受损」，
+    讲不了「这个名次能不能引用」。判据块不让它重算，只让它引用。
+    算不出来就返回空：参谋少一段上下文可以，整页崩掉不行。
+    """
+    if not card_key:
+        return {}
+    try:
+        from .advisor import decision_context
+
+        scope = _price_scope_of(model)
+        return decision_context(
+            card_key,
+            model,
+            group=_group_of(model),
+            eligible=scope["eligible"] if scope["mode"] in ("partial", "none") else None,
+            scope_note=str(scope.get("note") or ""),
+        )
+    except Exception:
+        return {}
+
+
 def _render_chat(
     profile: Profile,
     api_key: str,
     model: StrategicSandboxModel,
     graph: nx.Graph,
     report: TopologyReport,
+    *,
+    card_key: str = "",
 ) -> None:
     st.subheader(profile.chat_header)
-    chat_col, _ = st.columns([16, 4])
+    st.caption(
+        "内置全系统概念知识库（无需 API Key 即可直接提问如「什么是 0pp / 惰性陷阱 / 双向需求回流 / 斯塔克尔伯格均衡 / 有哪些概念」，或在右侧按分类浏览）；"
+        "输入 API Key 后可结合当前沙盘做深度推演分析。"
+    )
+    chat_col, guide_col = st.columns([13, 7])
+    with guide_col:
+        st.markdown("##### 📚 璇玑概念知识库（全系统离线直查）")
+        catalog_map = glossary_qa.catalog()
+        try:
+            m_stats = manual_kb.stats()
+            m_info = f" · 系统手册 {m_stats['documents']} 篇 / {m_stats['chunks']} 段"
+        except Exception:
+            m_info = ""
+        st.caption(f"已收录 **{len(catalog_map)}** 个核心概念{m_info}（固定口径，不经模型改写）")
+        group_names = [name for name, _ in glossary.GROUPS]
+        picked_group = st.selectbox("概念分类", group_names, key="xuanji_kb_group")
+        group_terms = [
+            t for t in dict(glossary.GROUPS).get(picked_group, ()) if t in catalog_map
+        ]
+        if group_terms:
+            picked_term = st.selectbox("选择概念查看定义与常见误读", group_terms, key="xuanji_kb_term")
+            body = catalog_map.get(picked_term) or glossary.explain(picked_term)
+            with st.container(border=True, height=215):
+                st.markdown(f"**{picked_term}**\n\n{body}")
+            b1, b2 = st.columns(2)
+            with b1:
+                if st.button("💬 发给璇玑讲解", key="xuanji_kb_ask", width="stretch"):
+                    q_text = f"什么是 {picked_term}？"
+                    ans_text = glossary_qa.answer(q_text) or f"### {picked_term}\n\n{body}"
+                    st.session_state.chat_messages.append({"role": "user", "content": q_text})
+                    st.session_state.chat_messages.append({"role": "assistant", "content": ans_text})
+                    st.rerun()
+            with b2:
+                if st.button("📋 全部概念目录", key="xuanji_kb_all", width="stretch"):
+                    st.session_state.chat_messages.append({"role": "user", "content": "这个系统有哪些概念？"})
+                    st.session_state.chat_messages.append(
+                        {"role": "assistant", "content": glossary_qa.catalog_overview_markdown()}
+                    )
+                    st.rerun()
+
     with chat_col:
-        container = st.container(height=350)
+        container = st.container(height=360)
         with container:
             for message in st.session_state.chat_messages:
                 with st.chat_message(message["role"]):
@@ -1356,7 +2870,38 @@ def _render_chat(
         question = st.chat_input(profile.chat_placeholder)
         if not question:
             return
+        #: 术语题**不需要 API Key**：定义是固定文本，不该因为没配密钥就答不了，
+        #: 也不该交给模型改写。必须在 Key 检查之前。
+        quick = glossary_qa.answer(question)
+        if quick:
+            st.session_state.chat_messages.append({"role": "user", "content": question})
+            st.session_state.chat_messages.append({"role": "assistant", "content": quick})
+            with container:
+                with st.chat_message("user"):
+                    st.markdown(question)
+                with st.chat_message("assistant"):
+                    st.markdown(quick)
+            return
+
         if not api_key:
+            # 未配 API Key 时再检索系统概念手册库（data/manual/*.md），让全部机制问答离线可用
+            manual_hits = manual_kb.search(question, limit=2)
+            if manual_hits:
+                lines = ["### 📖 系统手册知识库直查（无需 API Key）", ""]
+                for hit in manual_hits:
+                    lines.append(f"**[{hit.ref}] 《{hit.title}》**\n\n{hit.body.strip()}")
+                lines.append(
+                    "\n> 以上摘自系统概念手册库；若需结合当前沙盘数据做定制分析，请在左侧边栏输入 API Key。"
+                )
+                offline_ans = "\n\n".join(lines)
+                st.session_state.chat_messages.append({"role": "user", "content": question})
+                st.session_state.chat_messages.append({"role": "assistant", "content": offline_ans})
+                with container:
+                    with st.chat_message("user"):
+                        st.markdown(question)
+                    with st.chat_message("assistant"):
+                        st.markdown(offline_ans)
+                return
             st.error("请先在左侧边栏输入 API Key！")
             return
 
@@ -1365,9 +2910,48 @@ def _render_chat(
             with st.chat_message("user"):
                 st.markdown(question)
             with st.chat_message("assistant"):
-                with st.spinner("璇玑正在进行战略演算..."):
+                with st.spinner("璇玑正在汇总攻防杠杆、多方博弈与历史同构并推演..."):
                     try:
-                        context = build_context(model, graph, report, profile)
+                        # 优先复用推演室已算好的缓存结果，未算过则由 strategic_context 自动快速实算
+                        cached_brief = None
+                        cached_game = None
+                        cached_diag = None
+                        if card_key:
+                            for sk, sv in st.session_state.items():
+                                if sv is None:
+                                    continue
+                                if cached_brief is None and sk.startswith(f"war_brief_{card_key}_"):
+                                    cached_brief = sv
+                                elif cached_game is None and sk.startswith(f"war_game_{card_key}_"):
+                                    cached_game = sv
+                                elif cached_diag is None and sk.startswith(f"exposure_diag_{card_key}_"):
+                                    cached_diag = sv
+                        strat_cache_key = (
+                            f"_strat_ctx_{profile.key}_{card_key}_{model.transmission.key}_"
+                            f"{model.step_count}_{model.shock_target}_"
+                            f"{id(cached_brief)}_{id(cached_game)}_{id(cached_diag)}"
+                        )
+                        strat_ctx = st.session_state.get(strat_cache_key)
+                        if strat_ctx is None:
+                            strat_ctx = strategic_context(
+                                model,
+                                graph,
+                                profile,
+                                card_key=card_key,
+                                graph_data=state.get_mutated() or state.get_original(),
+                                policy_brief=cached_brief,
+                                game_result=cached_game,
+                                exposure_diag=cached_diag,
+                            )
+                            st.session_state[strat_cache_key] = strat_ctx
+                        context = build_context(
+                            model,
+                            graph,
+                            report,
+                            profile,
+                            decision=_decision_of(model, card_key),
+                            strategic=strat_ctx or None,
+                        )
                         entities = [str(graph.nodes[node].get("label", node)) for node in list(graph.nodes)[:12]]
                         # 手册回答「系统怎么用」，史料回答「世界上发生了什么」——两条道同时检索，分开编号
                         manual_hits = manual_kb.search(question, limit=3)
@@ -1378,6 +2962,7 @@ def _render_chat(
                             profile,
                             evidence=_retrieve(question, entities),
                             manual_hits=manual_hits,
+                            model=st.session_state.get("_advisor_model_id"),
                         )
                     except Exception as exc:
                         st.error(f"连接通讯网络失败：请检查 API Key 或网络连通性。错误详情: {exc}")
@@ -1389,13 +2974,42 @@ def _render_chat(
 # ==========================================
 # 待机屏
 # ==========================================
-def _quickstart_examples(profile: Profile) -> list[Any]:
-    """待机屏上的示例卡片：优先挑有代表性的，缺失时退化为该口径下的任意可用卡片。"""
-    preferred = ("1973_oil_crisis", "2022_europe_energy", "2021_chip_shortage", "2023_red_sea_shipping")
+def _quickstart_examples(profile: Profile) -> list[tuple[Any, str]]:
+    """待机屏上的示例卡片：返回 (card, 短按钮文案) 列表。
+
+    地缘宏观版首推「中美 AI 竞争」专题卡（2026 BIS 远程算力新规 / 2022 对华芯片管制 / 2019 华为实体清单）
+    与经典能源危机基准卡；企业版覆盖 AI 算力 GPU 断链、价格战账期挤兑与出海建厂关税穿透。
+    """
+    preferred: tuple[tuple[str, str], ...] = (
+        (
+            ("2026_bis_remote_compute_rule", "🤖 2026 中美 AI 竞争"),
+            ("2022_us_chip_export_control", "🤖 2022 对华芯片管制"),
+            ("2019_huawei_entity_list", "🤖 2019 华为实体清单"),
+            ("1973_oil_crisis", "📥 1973 第一次石油危机"),
+            ("2022_europe_energy", "📥 2022 欧洲能源危机"),
+        )
+        if profile.country_scale
+        else (
+            ("2026_ai_gpu_supply_crunch", "🤖 2026 AI 算力断链"),
+            ("2026_ev_price_war_payment_squeeze", "📥 2026 价格战账期挤兑"),
+            ("2026_outbound_mexico_vietnam_tariff", "📥 2026 出海关税穿透"),
+            ("2026_big_customer_dependency_churn", "📥 2026 果链大客户砍单"),
+            ("2021_chip_shortage", "📥 2021 全球芯片荒"),
+        )
+    )
     cards, _ = card_store.load_cards(card_store.CARDS_DIR, include_draft=True, kb=_active_kb())
-    usable = [card for card in cards if card.serves(profile.key) and card.usable]
-    picked = [card for key in preferred for card in usable if card.key == key][:2]
-    return picked or usable[:2]
+    loadable = [
+        card
+        for card in cards
+        if card.serves(profile.key)
+        and (card.usable or (card.status == "draft" and not card.errors and not card.ground_truth))
+    ]
+    by_key = {card.key: card for card in loadable}
+    picked = [(by_key[key], btn_label) for key, btn_label in preferred if key in by_key]
+    if picked:
+        return picked
+    fallback = [c for c in loadable if c.usable][:2] or loadable[:2]
+    return [(c, f"📥 {c.label}") for c in fallback]
 
 
 def _load_card_into_sandbox(card: Any, profile: Profile) -> None:
@@ -1415,25 +3029,40 @@ def _render_quickstart(profile: Profile) -> None:
     """第一次使用时的三步引导：点一下就跑到"看得见结果"的状态。"""
     st.divider()
     st.markdown("##### 👋 第一次使用？点一个示例，30 秒看到完整结果")
-    st.caption("不需要理解机制、不需要 API Key——只是把一条已经验证过的链路走完一遍。")
+    st.caption("不需要理解机制、不需要 API Key——直接点选「中美 AI 竞争」或经典历史基准卡，一键运行完整沙盘。")
 
     examples = _quickstart_examples(profile)
-    columns = st.columns(len(examples) + 1 if examples else 1)
-    for index, card in enumerate(examples):
-        with columns[index]:
-            if st.button(f"📥 {card.label}", key=f"quick_{card.key}", width="stretch"):
-                _load_card_into_sandbox(card, profile)
-                st.rerun()
-    with columns[len(examples)]:
-        if st.button("✍️ 自己描述一个情景", key="quick_custom", width="stretch"):
-            st.session_state["_quickstart_custom"] = True
-            st.rerun()
+    # 每行最多 3 个按钮（最后一项始终为「自己描述一个情景」），兼顾清晰度与视觉对称
+    items: list[tuple[str, Any]] = [(btn_label, card) for card, btn_label in examples]
+    items.append(("✍️ 自己描述一个情景", None))
+    cols_per_row = 3 if len(items) >= 3 else max(1, len(items))
+    for row_start in range(0, len(items), cols_per_row):
+        row = items[row_start : row_start + cols_per_row]
+        columns = st.columns(cols_per_row)
+        for idx, (btn_label, card) in enumerate(row):
+            with columns[idx]:
+                if card is not None:
+                    if st.button(btn_label, key=f"quick_{card.key}", width="stretch"):
+                        _load_card_into_sandbox(card, profile)
+                        st.rerun()
+                else:
+                    if st.button(btn_label, key="quick_custom", width="stretch"):
+                        st.session_state["_quickstart_custom"] = True
+                        st.rerun()
 
     if st.session_state.get("_quickstart_custom"):
-        st.info(
-            "在左侧「📡 情报网络接入」里，把「战略搜集指令」改成你要的情景（例如"
-            "「红海航运中断对中国与欧洲汽车供应链的影响」），然后点「🔍 检索全网并生成图谱」。"
-        )
+        if profile.country_scale:
+            st.info(
+                f"在左侧「{profile.collector_header}」里，把「{profile.query_label}」改成你要的情景"
+                f"（例如「{profile.default_query}」），然后点「{profile.search_button}」；"
+                "或者直接在侧栏「🌐 真实贸易矩阵一键建图」载入内置多跳产业贸易网络。"
+            )
+        else:
+            st.info(
+                f"在左侧「{profile.collector_header}」里输入目标企业（如「{profile.default_query}」）"
+                f"并点击「{profile.search_button}」；也可直接在侧栏「🏭 真实企业供应链矩阵一键建图」"
+                "一键载入 AI 算力 / 新能源锂电 / 果链多跳矩阵，或上传本公司供应商-客户 CSV。"
+            )
     st.caption("载入后在主界面选「🎯 引爆危机的中心节点」，再点「▶ 运行平行宇宙沙盘」。")
 
 

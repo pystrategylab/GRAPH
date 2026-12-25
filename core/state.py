@@ -93,6 +93,7 @@ def _signature(
     seed: int,
     transmission_key: str,
     step_days: int,
+    feedback_cascade: bool = False,
 ) -> str:
     payload = json.dumps(
         {
@@ -102,6 +103,7 @@ def _signature(
             "seed": seed,
             "transmission": transmission_key,
             "step_days": step_days,
+            "feedback_cascade": bool(feedback_cascade),
         },
         ensure_ascii=False,
         sort_keys=True,
@@ -117,9 +119,18 @@ def ensure_model(
     seed: int,
     transmission_key: str,
     step_days: int,
+    feedback_cascade: bool = False,
 ) -> SimSession:
     """签名一致则复用（含已推演的步数），否则重建。"""
-    signature = _signature(data, profile.key, shock_target, seed, transmission_key, step_days)
+    signature = _signature(
+        data,
+        profile.key,
+        shock_target,
+        seed,
+        transmission_key,
+        step_days,
+        feedback_cascade=feedback_cascade,
+    )
     current = st.session_state.get(SIM_KEY)
     # isinstance 同时挡住热重载后残留的旧类实例
     if isinstance(current, SimSession) and current.signature == signature:
@@ -132,6 +143,7 @@ def ensure_model(
         seed=seed,
         transmission_key=transmission_key,
         step_days=step_days,
+        feedback_cascade=feedback_cascade,
     )
     session = SimSession(signature=signature, model=model)
     st.session_state[SIM_KEY] = session

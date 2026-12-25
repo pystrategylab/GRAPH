@@ -1,0 +1,191 @@
+key: 1930_smoot_hawley_tariff
+label: 1930 美国《斯姆特-霍利关税法》与全球报复性关税螺旋
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 贸易准入
+epicenter: USA
+instrument: tariff
+steps: 6
+step_days: 60
+time_window: 1930年6月—1931年6月
+narrative: 1930 年 6 月美国签署《斯姆特-霍利关税法》将应税商品平均关税推高至近 60%，引发加拿大、欧洲与拉美超过 25 个经济体连锁报复。高度依赖美国市场的加拿大与古巴出口骤降，德国工业出口受挫并加剧偿债危机；英联邦通过 1932 渥太华帝国特惠内部转向，澳大利亚相对承接对英农产品份额，美国自身农产品与工业品亦承受显著报复性需求回流。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库关税池补强 2026-12-19）
+updated_at: '2026-12-19'
+sources:
+- Irwin, D. A. (2011), Peddling Protectionism: Smoot-Hawley and the Great Depression, Princeton University Press
+- League of Nations World Economic Survey (1931—1932) — Bilateral Trade Collapse & Retaliatory Tariffs
+- Crucini & Kahn (1996), Tariffs and Aggregate Economic Activity, Journal of Monetary Economics
+actors:
+- id: USA
+  label: 美国（关税发起方）
+  role: 震中
+  power: 100
+  control: 45
+  volatility: 0.35
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: medium
+- id: CAN
+  label: 加拿大
+  role: 受害方
+  power: 45
+  control: 12
+  export_markets: 4
+  export_to_shock_share: 0.46
+  buffer_days: 60
+  volatility: 0.45
+  strategic_intent_group: 1
+  fixed_cost_share: 0.28
+  evidence: [S1, S2]
+  confidence: medium
+- id: CUB
+  label: 古巴（单一蔗糖出口依赖）
+  role: 受害方
+  power: 22
+  control: 4
+  export_markets: 3
+  export_to_shock_share: 0.72
+  buffer_days: 45
+  volatility: 0.55
+  strategic_intent_group: 3
+  fixed_cost_share: 0.30
+  evidence: [S1, S2]
+  confidence: medium
+- id: DEU
+  label: 德国
+  role: 受害方
+  power: 68
+  control: 18
+  export_markets: 7
+  export_to_shock_share: 0.16
+  buffer_days: 70
+  volatility: 0.48
+  strategic_intent_group: 2
+  fixed_cost_share: 0.30
+  evidence: [S2, S3]
+  confidence: medium
+- id: FRA
+  label: 法国
+  role: 受害方
+  power: 64
+  control: 14
+  export_markets: 8
+  export_to_shock_share: 0.12
+  buffer_days: 80
+  volatility: 0.32
+  strategic_intent_group: 1
+  fixed_cost_share: 0.20
+  evidence: [S2]
+  confidence: medium
+- id: GBR
+  label: 英国（英联邦缓冲）
+  role: 受害方
+  power: 82
+  control: 24
+  export_markets: 14
+  export_to_shock_share: 0.10
+  buffer_days: 100
+  volatility: 0.28
+  strategic_intent_group: 1
+  fixed_cost_share: 0.15
+  evidence: [S1, S2]
+  confidence: medium
+- id: AUS
+  label: 澳大利亚（帝国特惠承接方）
+  role: 受益方
+  power: 35
+  control: 10
+  export_markets: 7
+  export_to_shock_share: 0.05
+  buffer_days: 90
+  volatility: 0.28
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: medium
+relations:
+- source: USA
+  target: CAN
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 对加拿大农产品、木材与金属加征高额关税
+- source: USA
+  target: CUB
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence: [S1]
+  note: 对古巴蔗糖关税大幅上调直接掐断主出口通道
+- source: USA
+  target: DEU
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence: [S2]
+  note: 工业制成品与化工品对美市场准入收紧
+- source: DEU
+  target: FRA
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence: [S2]
+  note: 欧洲大陆互设关税与进口配额连锁传导
+- source: FRA
+  target: GBR
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S2]
+  note: 英法双边贸易萎缩与报复性壁垒扩散
+- source: CAN
+  target: AUS
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S2]
+  note: 英帝国特惠体系内农产品与原材料贸易转向
+- source: GBR
+  target: AUS
+  type: substitute
+  semantics: relief
+  weight: 6
+  evidence: [S2]
+  note: 英国转向英联邦内部供应承接部分美系出口份额
+- source: CAN
+  target: USA
+  type: demand_loss
+  weight: 8
+  share: 0.30
+  evidence: [S1, S2]
+  note: 加拿大报复性关税导致美国对加出口腰斩
+- source: DEU
+  target: USA
+  type: demand_loss
+  weight: 6
+  share: 0.16
+  evidence: [S2]
+  note: 欧洲进口萎缩拖累美国农产品与机械出口
+ground_truth:
+  ranked: [CAN, CUB, DEU, FRA, GBR]
+  beneficiaries: [AUS]
+  basis: 1930—1932 年对美高出口依赖的加拿大与古巴出口萎缩最剧烈（古巴糖业崩盘、加拿大对美出口暴跌逾五成），德国工业出口剧减并引爆金融紧缩，法英相对分散并借殖民/英联邦体系部分缓冲，澳大利亚在帝国特惠中相对受益。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 对美市场准入丧失与双边出口萎缩深度排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡验证全面高关税下的单一市场依赖脆弱性与报复性需求回流。
+calibration:
+  sourced: [export_to_shock_share]
+  judgment: [control, export_markets, fixed_cost_share]
+  card_level_sourced: []
+  note: 对美出口占比参考 1929 年国联贸易年鉴量级；控制力与可转移市场数为结构判断。
+  signoff: experimental
+  signoff_note: 关税工具池核心历史锚点；承重字段为 control 与 export_to_shock_share。
+  pivotal: [control, export_to_shock_share]
+  reasoned:
+    control: control=45（震中 USA）反映 1930 年美国占全球工业产出超四成、平均应税关税逼近 60% 的强单边关税冲击。
+notes: 1930 斯姆特-霍利关税非星型多跳历史卡：补齐 tariff 工具池并示范关税报复反向需求回流。

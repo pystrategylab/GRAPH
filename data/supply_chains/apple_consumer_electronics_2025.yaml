@@ -1,0 +1,30 @@
+key: apple_consumer_electronics_2025
+label: 全球消费电子与「果链」制造网络矩阵（2025）
+sector: 消费电子与精密制造
+year: 2025
+default_epicenter: AAPL
+default_shock_mode: customer_churn
+sources:
+- Apple / TSMC / Samsung / Qualcomm / Foxconn / Luxshare / BOE / Huawei FY2024–FY2025 年报
+- Apple Top 200 Supplier List (FY2024)
+notes: >
+  多跳非星型消费电子产业链：设备（ASML / AMAT）→ 芯片与显示（TSMC / QCOM / SAMSUNG / BOE）→
+  精密组装（FOXCONN / LUXSHARE）→ 终端品牌（AAPL / HUAWEI）。
+  重点刻画「单一超大客户砍单/转移」的反向营收回流（demand_loss）对立讯精密、鸿海与高通的冲击差异。
+
+flows:
+  - {supplier: ASML, customer: TSMC, annual_usd_bn: 9.5, relation_type: supply_chain, note: 移动 SoC 3nm 光刻机上游供给}
+  - {supplier: AMAT, customer: SAMSUNG, annual_usd_bn: 4.8, relation_type: supply_chain, note: 存储与 OLED 制造设备}
+  - {supplier: TSMC, customer: AAPL, annual_usd_bn: 22.5, relation_type: supply_chain, note: A 系列与 M 系列芯片独家代工}
+  - {supplier: QCOM, customer: AAPL, annual_usd_bn: 8.6, relation_type: tech_license, note: 5G 基带芯片与专利授权（自研替代博弈）}
+  - {supplier: SAMSUNG, customer: AAPL, annual_usd_bn: 16.0, relation_type: supply_chain, note: LTPO OLED 屏幕与存储主力供应}
+  - {supplier: BOE, customer: AAPL, annual_usd_bn: 4.2, relation_type: supply_chain, note: iPhone 标准版与翻新机 OLED 二供面板}
+  - {supplier: BOE, customer: HUAWEI, annual_usd_bn: 5.8, relation_type: supply_chain, note: 华为旗舰手机国产高端 OLED 主供}
+  - {supplier: FOXCONN, customer: AAPL, annual_usd_bn: 92.0, relation_type: supply_chain, note: iPhone Pro 系列与主力整机组装（郑州/印度产线）}
+  - {supplier: LUXSHARE, customer: AAPL, annual_usd_bn: 27.2, relation_type: supply_chain, note: AirPods / Apple Watch / iPhone 精密组装（营收占比超 70%）}
+  - {supplier: AAPL, customer: LUXSHARE, annual_usd_bn: 27.2, relation_type: capital_flow, note: 苹果结算账期与资本开支绑定对果链现金跑道的直接约束}
+
+substitutes:
+  - {source: AAPL, target: HUAWEI, type: competition, weight: 8, semantics: relief, note: 高端智能手机在中国与亚太市场的存量份额拉锯}
+  - {source: FOXCONN, target: LUXSHARE, type: substitute, weight: 6, semantics: reroute, note: iPhone 整机装配订单在鸿海与立讯之间再分配}
+  - {source: SAMSUNG, target: BOE, type: substitute, weight: 6, semantics: reroute, note: OLED 面板份额在三星显示与京东方之间动态切换}

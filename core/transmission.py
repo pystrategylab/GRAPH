@@ -76,6 +76,87 @@ class TransmissionModel:
     label: str = ""
     description: str = ""
     requires: tuple[str, ...] = ()  # 依赖的节点字段，缺失该字段的业务档案不会出现在选项里
+    #: 是否为确定性模型（无随机掷骰、无更新顺序漂移）。
+    #: 为 True 时多种子等价于单次运行，回测与参照组无需重复跑 9/30 遍。
+    deterministic: bool = False
+
+    #: 是否允许「已受创节点继续承受冲击」（2026-11-19 新增，默认关闭）。
+    #:
+    #: 关闭时保持原语义：一次命中即离场（status → AFFECTED，``step_node`` 直接 return），
+    #: 单节点折损上限就是 ``0.5 × impact``（impact≈0.25 时只有 12.5%）。
+    #: 打开后节点在 AFFECTED 状态下仍每步参与评估，``damage_factor`` 继续相乘——
+    #: 这才是「市场关了六个月」该有的累计口径：用一步的流量去撞几个月的存量缓冲，
+    #: 在语义上不对称，准入类只是这个问题最刺眼的地方。
+    #:
+    #: **为什么默认关闭**：一开就改变全部 20 个案例的读数，必须重标
+    #: ``severity_scale`` 并重跑四条验收线（准入均值、价格幅度、可区分案例数、全库均值），
+    #: 达标才能切默认。开关存在的意义就是让这件事可回退、可对照。
+    accumulate_hits: bool = False
+
+    #: ---- 地缘通道开关（2026-11-22 新增，**默认关闭**）----
+    #:
+    #: 打开的只有一件事：**替代边按阵营一致度通电**。敌对国不会因为别人缺货
+    #: 就把货卖给他——这是替代机制最容易被高估的地方，也是「地缘」在本模型里
+    #: 唯一能落到数字上的含义（另一半是 ``derive.POLITICAL_RISK_CUT`` 的缓冲折减）。
+    #:
+    #: 为什么放在**基类**而不是 ``EconomicCascade``：``settle_benefits`` 定义在基类，
+    #: 所有模型（含 ``FixedCascade``）都会走到那段替代收益循环。放在子类上，
+    #: 换模型就会 AttributeError（2026-11-22 实测，smoke 立刻抓到）。
+    #:
+    #: 为什么默认关闭：``align`` 是判断值、没有史料锚点，一开就会改变所有含替代边
+    #: 案例的读数。开关留在这里，是为了让「开/关两分支」可对照，而不是让默认口径
+    #: 悄悄变。
+    geo_channels: bool = False
+    #: 是否承认**边上的禁运/许可约束**（2026-11-29 与 ``geo_channels`` 解耦）。
+    #:
+    #: 为什么要拆开：``geo_channels`` 一次会改动三处（缓冲折减、补给线通电、
+    #: 出口封死抬高损害），而「韩国给中国供货要美方许可」只该掐**收益侧**一条线。
+    #: 绑在一起意味着：想测这条边的约束，就得连带打开政治封锁通道，整张卡读数全变。
+    #:
+    #: **默认 True** 但不会改动任何历史读数：全库只有 2026 BIS 草案卡标了
+    #: ``embargo: true``，verified 卡片一条都没有（由测试钉住）。
+    honor_embargo: bool = True
+    #: 一致度低于它就判定「这条补给线政治上不可用」。0.5 = 中立以下都不通。
+    min_alignment: float = 0.5
+    #: 转单出口**全部**被封时，受害方的有效冲击最多上浮多少（0.6 ⇒ 1.6 倍）。
+    #: 这是判断值：没有「封锁一个出口等于多受多少冲击」的史料锚点。
+    #: 取 0.6 而不是 1.0，是因为封锁通常伴随走私与第三方转口，不是绝对归零。
+    REROUTE_BLOCKED_UPLIFT: float = 0.6
+
+    def _blocked_outlet_ratio(self, model, agent) -> float:
+        """该节点的转单/替代出口里，被禁运或阵营封锁的比例（0–1）。
+
+        只数 relief / reroute（真实的供货与转单），不数 relay（同阵营涨价传导）——
+        后者不是"出口"，封不封与它无关。
+        """
+        total = blocked = 0
+        for neighbor_id in model.neighbors(agent.unique_id):
+            if model.edge_polarity(agent.unique_id, neighbor_id) >= 0:
+                continue
+            if model.edge_semantics(agent.unique_id, neighbor_id) not in ("relief", "reroute"):
+                continue
+            total += 1
+            if model.edge_embargo(agent.unique_id, neighbor_id):
+                blocked += 1
+                continue
+            both_state = (
+                model.node_kind(agent.unique_id) == "state"
+                and model.node_kind(neighbor_id) == "state"
+            )
+            if both_state and model.edge_alignment(agent.unique_id, neighbor_id) < self.min_alignment:
+                blocked += 1
+        return (blocked / total) if total else 0.0
+
+    def can_take_damage(self, agent) -> bool:
+        """本步是否允许这个节点继续被冲击。
+
+        两个 ``step_node`` 共用这一个判据，避免一处改了另一处没改。
+        震中（CRISIS）**永远不累计**：它是冲击源，再累计等于把「谁在施压」
+        算成「谁在挨打」。
+        """
+        if agent.status == STABLE:
+            return True
+        return bool(self.accumulate_hits and agent.status == AFFECTED)
 
     # ---- 生命周期钩子 ----
     def on_step_start(self, model) -> None:  # noqa: D401 - 钩子
@@ -83,7 +164,7 @@ class TransmissionModel:
 
     def step_node(self, model, agent) -> None:
         """默认实现：对每条"活跃邻居"的边独立掷骰，命中即感染并停止本步。"""
-        if agent.status != STABLE:
+        if not self.can_take_damage(agent):
             return
         for neighbor_id, source, weight in self.active_neighbors(model, agent):
             if model.edge_polarity(agent.unique_id, neighbor_id) < 0:
@@ -132,7 +213,11 @@ class TransmissionModel:
         record_loss(agent, before, 1.0 - agent.damage_factor)
         agent.power = agent.initial_power * agent.damage_factor * (1.0 + agent.gain)
         agent.status = AFFECTED
-        agent.infected_at = model.step_count
+        #: 只在**第一次**被击中时记时间：开启 ``accumulate_hits`` 后一个节点会被
+        #: 反复折损，若每步都覆盖 ``infected_at``，SIR 的康复计时与报告里的
+        #: 「何时受创」都会变成最后一步，读起来像它刚刚才出事。
+        if agent.infected_at is None:
+            agent.infected_at = model.step_count
 
     def initial_shock(self, model, agent) -> None:
         """震中结算：默认一次性地折损实力并标记为 Crisis。
@@ -171,6 +256,27 @@ class TransmissionModel:
                     continue  # 只沿替代边
                 if model.edge_beneficiary(agent.unique_id, neighbor_id) != agent.unique_id:
                     continue  # 替代边有方向：只有承接方获益
+                #: **地缘通道（默认关闭）**：敌对国的替代边不通电——它不会把货卖给你。
+                #: 这是替代边最容易被高估的地方：图上有条 relief 边，不等于这条补给线
+                #: 在政治上能用。只在 ``geo_channels`` 打开时生效，老卡读数一字不变
+                #: （没人填 `align`，缺省 1.0 ⇒ 门开）。
+                #: 两个维度分工：**供货线看禁运**（能不能卖），**同阵营涨价看同盟**。
+                #: 禁运受 ``honor_embargo`` 控制（默认开，只作用于收益侧），
+                #: 同盟受 ``geo_channels`` 控制（默认关，会连带改损害）。
+                semantics = model.edge_semantics(agent.unique_id, neighbor_id)
+                both_state = (
+                    model.node_kind(agent.unique_id) == "state"
+                    and model.node_kind(neighbor_id) == "state"
+                )
+                if semantics in ("relief", "reroute"):
+                    if self.honor_embargo and model.edge_embargo(agent.unique_id, neighbor_id):
+                        continue
+                elif (
+                    self.geo_channels
+                    and both_state
+                    and model.edge_alignment(agent.unique_id, neighbor_id) < self.min_alignment
+                ):
+                    continue
                 source = model.agents[neighbor_id]
                 loss = 1.0 - source.power / (source.initial_power or 1.0)
                 if loss <= 0:
@@ -257,6 +363,284 @@ class TransmissionModel:
     #: ②属于产出通道，硬塞进这条通道就是让贸易条件去冒充衰退——那正是本项目
     #: 反复吃过的「两个错误互相抵消」。所以这里只放**能被弹性解释的那部分**。
     import_demand_elasticity = IMPORT_DEMAND_ELASTICITY
+
+    #: 定向反向需求回流通道的封顶与二阶传染阈值
+    max_feedback_loss: float = 0.60
+    feedback_contagion_threshold: float = 0.05
+    #: 金融、汇率、资本外流与次级清算通道参数（无金融输入或 financial_shock 时零开销跳过）
+    max_finance_loss: float = 0.45
+    #: 外币债资产负债表产出弹性（IMF / Bianchi-Mendoza 口径：外债/GDP × 外币占比 × 贬值幅度 × 0.25）
+    fx_balance_pass: float = 0.25
+    #: 跨境融资利差（bps/10000）向 GDP 融资收缩的折算倍数
+    financing_spread_mult: float = 1.5
+    #: 次级金融制裁 / SWIFT 清算冻结造成的贸易融资摩擦上限
+    settlement_friction_scale: float = 0.20
+
+    def settle_finance(self, model) -> None:
+        """金融、汇率、资本外流与次级清算（SWIFT）传导通道。
+
+        三条可观测子账（全部独立记录，绝不改写 ``damage_factor``，保持三科记账恒等式精确）：
+          1. **外币债务资产负债表错配**（``fx_balance_loss``）：
+             ``external_debt_gdp × fx_debt_share × fx_dep × fx_balance_pass``。
+             储备货币发行国（``reserve_currency_issuer == 1``）免受原罪错配与外生资本外逃；
+             非储备货币国若外储覆盖 < 90 天（Guidotti-Greenspan 3 个月警戒线）且实体/贸易受损 > 5%，
+             即使未显式给 ``fx_depreciation`` 也会内生触发汇率承压。
+          2. **主权与跨境融资利差收缩**（``financing_loss``）：
+             ``(spread_bps / 10000) × financial_openness × financing_spread_mult``。
+          3. **次级金融制裁 / SWIFT 清算冻结**（``settlement_loss``）：
+             ``swift_freeze × swift_dependency × (1 − self_sufficiency) × settlement_friction_scale``。
+
+        零漂移守卫：当卡片无 ``financial_shock`` 且所有节点四个金融字段全为 0 时直接返回，
+        对既有 51 张历史签核卡保持逐位一致。
+        """
+        cfg = getattr(model, "financial_shock", None) or {}
+        has_node_fin = any(
+            (
+                float(getattr(ag, "external_debt_gdp", 0.0) or 0.0) > 0.0
+                or float(getattr(ag, "fx_debt_share", 0.0) or 0.0) > 0.0
+                or float(getattr(ag, "financial_openness", 0.0) or 0.0) > 0.0
+                or float(getattr(ag, "swift_dependency", 0.0) or 0.0) > 0.0
+            )
+            for ag in model.agents.values()
+        )
+        if not cfg and not has_node_fin:
+            return
+
+        rate_hike_bps = max(0.0, float(cfg.get("rate_hike_bps") or 0.0))
+        base_fx_dep = min(max(float(cfg.get("fx_depreciation") or 0.0), 0.0), 0.80)
+        cap_flight = min(max(float(cfg.get("capital_flight_intensity") or 0.0), 0.0), 1.0)
+        swift_freeze = min(max(float(cfg.get("swift_freeze") or 0.0), 0.0), 1.0)
+        targeted = {str(x).strip().upper() for x in (cfg.get("targeted_actors") or ())}
+
+        for agent in model.agents.values():
+            if agent.status == CRISIS:
+                agent.fx_depreciation = 0.0
+                agent.spread_bps = 0.0
+                agent.fx_balance_loss = 0.0
+                agent.financing_loss = 0.0
+                agent.settlement_loss = 0.0
+                agent.finance_loss = 0.0
+                continue
+
+            ext_debt = max(0.0, float(getattr(agent, "external_debt_gdp", 0.0) or 0.0))
+            fx_share = min(max(float(getattr(agent, "fx_debt_share", 0.0) or 0.0), 0.0), 1.0)
+            fin_open = min(max(float(getattr(agent, "financial_openness", 0.0) or 0.0), 0.0), 1.0)
+            swift_dep = min(max(float(getattr(agent, "swift_dependency", 0.0) or 0.0), 0.0), 1.0)
+            is_reserve = bool(int(getattr(agent, "reserve_currency_issuer", 0) or 0))
+            self_suff = min(max(float(getattr(agent, "self_sufficiency", 0.0) or 0.0), 0.0), 0.95)
+
+            # 计算外储覆盖天数与充足度（6 个月=180 天满缓冲；储备货币发行国视同满缓冲）
+            reserves = float(getattr(agent, "reserves_usd_bn", 0.0) or 0.0)
+            m_imp = float(getattr(agent, "monthly_import_usd_bn", 0.0) or 0.0)
+            if is_reserve:
+                cover_days = 365.0
+            elif reserves > 0.0 and m_imp > 0.0:
+                cover_days = 30.0 * reserves / m_imp
+            else:
+                cover_days = float(getattr(agent, "buffer_days", 90.0) or 90.0)
+            adequacy = 1.0 if is_reserve else min(1.0, max(0.0, cover_days / 180.0))
+
+            # 实体/贸易条件压力（用于外储薄弱时的内生汇率触发）
+            real_stress = max(
+                1.0 - float(agent.damage_factor),
+                float(getattr(agent, "terms_of_trade", 0.0) or 0.0),
+            )
+            endo_fx = (
+                0.0
+                if (is_reserve or cover_days >= 90.0 or real_stress <= 0.05 or ext_debt <= 0.0)
+                else min(0.40, real_stress * (1.0 - adequacy) * 0.65)
+            )
+            exo_fx = (
+                0.0
+                if is_reserve
+                else (base_fx_dep * (1.0 - 0.5 * adequacy) + cap_flight * (1.0 - adequacy) * 0.25)
+            )
+            fx_dep = min(0.75, max(endo_fx, exo_fx)) if (cfg or endo_fx > 0.0) else 0.0
+
+            # 子账 1：外币债务资产负债表错配
+            fx_bal = min(0.35, ext_debt * fx_share * fx_dep * self.fx_balance_pass)
+
+            # 子账 2 & 3：主权/跨境利差与次级清算（SWIFT）冻结
+            in_swift_scope = (swift_freeze > 0.0) and (
+                (not targeted and agent.status == AFFECTED)
+                or (agent.unique_id.upper() in targeted)
+            )
+            spread = 0.0
+            if cfg:
+                if not is_reserve:
+                    spread += rate_hike_bps * (1.0 - 0.5 * adequacy)
+                    spread += cap_flight * (1.0 - adequacy) * 450.0
+                if in_swift_scope:
+                    spread += swift_freeze * swift_dep * 350.0
+            fin_cost = min(0.30, (spread / 10000.0) * fin_open * self.financing_spread_mult)
+            settle_cost = (
+                min(0.25, swift_freeze * swift_dep * (1.0 - self_suff) * self.settlement_friction_scale)
+                if in_swift_scope
+                else 0.0
+            )
+
+            fin_total = min(
+                self.max_finance_loss,
+                max(0.0, 1.0 - (1.0 - fx_bal) * (1.0 - fin_cost) * (1.0 - settle_cost)),
+            )
+
+            agent.fx_depreciation = fx_dep
+            agent.spread_bps = spread
+            agent.fx_balance_loss = fx_bal
+            agent.financing_loss = fin_cost
+            agent.settlement_loss = settle_cost
+            agent.finance_loss = fin_total
+
+            if fx_dep > 0.0:
+                imp_share = max(float(getattr(agent, "commodity_import_share", 0.0) or 0.0), 0.05)
+                indexation = min(max(float(getattr(agent, "indexation", 0.0) or 0.0), 0.0), 1.0)
+                fx_cpi = min(0.25, fx_dep * imp_share * 0.5)
+                agent.inflation_pressure = min(0.60, agent.price_damage * indexation + fx_cpi)
+
+            if fin_total > 0.0:
+                fixed_or_reg = (
+                    float(getattr(agent, "fixed_cost_share", 0.0) or 0.0) > 0.0
+                    or float(getattr(agent, "regulatory_burden", 0.0) or 0.0) > 0.0
+                )
+                base_factor = (
+                    agent.margin_factor
+                    if fixed_or_reg
+                    else agent.damage_factor * (1.0 + agent.gain)
+                )
+                pre_fin_power = (
+                    agent.initial_power
+                    * base_factor
+                    * (1.0 - float(getattr(agent, "terms_of_trade", 0.0) or 0.0))
+                    * (1.0 + float(getattr(agent, "terms_of_trade_gain", 0.0) or 0.0))
+                    * (1.0 - float(getattr(agent, "conflict_cost", 0.0) or 0.0))
+                )
+                agent.power = pre_fin_power * (1.0 - fin_total)
+                if fin_total >= self.feedback_contagion_threshold and agent.status == STABLE:
+                    agent.status = AFFECTED
+                    if agent.infected_at is None:
+                        agent.infected_at = model.step_count
+
+    def settle_feedback(self, model) -> None:
+        """定向反向需求 / 出口收入回流结算（平行于无向主图，不覆盖正向供给/制裁边）。
+
+        为什么单开平行通道：
+            ``nx.Graph`` 每对节点只能保一条无向边，若把 ``CHN→USA`` 的需求损失直接塞进主图，
+            会覆盖 ``USA→CHN`` 的制裁边。本函数读取 ``model.feedback_edges``（显式声明的
+            ``type: demand_loss`` 边，以及 ``feedback_cascade=True`` 时接入的 ``export_loss``），
+            按同步快照结算：
+              - 出口/渠道收入折损 ``rev_loss = source_damage × share``；
+              - 若提供 ``export_revenue_usd_bn`` 与目标 ``gdp_usd_tn``，按与 ``export_loss``
+                一致的发票公式折算 ``gdp_loss = rev_loss × revenue / (gdp × 1000)``；
+              - 否则按边权强度折算 ``gdp_loss = rev_loss × (weight / 10)``。
+
+        幂等与记账守卫：
+            - 不改写 ``damage_factor`` 与 ``direct_damage``，确保 ``core.ledger`` 三科等式精确成立；
+            - 对非震中节点按「回流前基准 power × (1 − feedback_loss)」幂等重算，跨步绝不重复累乘；
+            - 当非震中节点回流损失达到 ``feedback_contagion_threshold``（5%）时转为 ``AFFECTED``，
+              使其能在下一步把需求收缩继续传给自己的上游供应方（真正形成二阶需求级联）。
+        """
+        edges = getattr(model, "feedback_edges", None) or ()
+        if not edges:
+            return
+
+        # 同步快照：读取当前步所有源节点的有效受损比例（含上步既有回流，防止跨步丢链路）
+        source_dmg: dict[str, float] = {}
+        for nid, ag in model.agents.items():
+            base_p = ag.initial_power or 1.0
+            power_loss = max(0.0, (base_p - ag.power) / base_p)
+            prior_fb = float(getattr(ag, "feedback_loss", 0.0) or 0.0) if ag.status != CRISIS else 0.0
+            source_dmg[nid] = max(power_loss, prior_fb)
+
+        incoming: dict[str, list[dict[str, float | str]]] = {}
+        for edge in edges:
+            src_id = str(edge.get("source") or "")
+            tgt_id = str(edge.get("target") or "")
+            if src_id not in model.agents or tgt_id not in model.agents:
+                continue
+            sdmg = source_dmg.get(src_id, 0.0)
+            if sdmg <= 0.0:
+                continue
+            target = model.agents[tgt_id]
+            weight = float(edge.get("weight") or 5.0)
+            raw_share = edge.get("share")
+            share = float(raw_share) if raw_share is not None else min(1.0, weight / 10.0)
+            share = min(max(share, 0.0), 1.0)
+            if share <= 0.0:
+                continue
+            rev_loss = min(0.95, sdmg * share)
+            exp_rev = float(edge.get("export_revenue_usd_bn") or 0.0)
+            tgt_gdp = float(
+                getattr(target, "gdp_usd_tn", 0.0)
+                or target.raw.get("gdp_usd_tn", 0.0)
+                or 0.0
+            )
+            if exp_rev > 0.0 and tgt_gdp > 0.0:
+                gdp_loss = min(self.max_feedback_loss, rev_loss * exp_rev / (tgt_gdp * 1000.0))
+                caliber = "gdp_export_bill"
+            else:
+                gdp_loss = min(self.max_feedback_loss, rev_loss * min(1.0, weight / 10.0))
+                caliber = "demand_channel"
+            incoming.setdefault(tgt_id, []).append(
+                {
+                    "source": src_id,
+                    "source_damage_pct": round(sdmg * 100.0, 2),
+                    "share": round(share, 4),
+                    "export_revenue_usd_bn": round(exp_rev, 2),
+                    "rev_loss_pct": round(rev_loss * 100.0, 2),
+                    "gdp_loss_pct": round(gdp_loss * 100.0, 3),
+                    "caliber": caliber,
+                    "note": str(edge.get("note") or ""),
+                    "_rev": rev_loss,
+                    "_gdp": gdp_loss,
+                }
+            )
+
+        for nid, agent in model.agents.items():
+            items = incoming.get(nid)
+            if not items:
+                agent.feedback_loss = 0.0
+                agent.feedback_revenue_loss = 0.0
+                agent.feedback_sources = []
+                continue
+            surv_rev = 1.0
+            surv_gdp = 1.0
+            clean_records: list[dict[str, float | str]] = []
+            for rec in items:
+                surv_rev *= 1.0 - float(rec["_rev"])
+                surv_gdp *= 1.0 - float(rec["_gdp"])
+                clean_records.append({k: v for k, v in rec.items() if not k.startswith("_")})
+            agent.feedback_revenue_loss = min(0.95, max(0.0, 1.0 - surv_rev))
+            agent.feedback_loss = min(self.max_feedback_loss, max(0.0, 1.0 - surv_gdp))
+            agent.feedback_sources = clean_records
+
+            # 震中（CRISIS）保留其既有激活标志与三科直损，仅挂接独立回流账，避免与 30% 初始冲击混算；
+            # 非震中实体（如供应链厂商/盟友出口商）把回流损失幂等计入 power，并可触发二阶传染。
+            if agent.status != CRISIS and agent.feedback_loss > 0.0:
+                fixed_or_reg = (
+                    float(getattr(agent, "fixed_cost_share", 0.0) or 0.0) > 0.0
+                    or float(getattr(agent, "regulatory_burden", 0.0) or 0.0) > 0.0
+                )
+                base_factor = (
+                    agent.margin_factor
+                    if fixed_or_reg
+                    else agent.damage_factor * (1.0 + agent.gain)
+                )
+                pre_feedback_power = (
+                    agent.initial_power
+                    * base_factor
+                    * (1.0 - float(getattr(agent, "terms_of_trade", 0.0) or 0.0))
+                    * (1.0 + float(getattr(agent, "terms_of_trade_gain", 0.0) or 0.0))
+                    * (1.0 - float(getattr(agent, "conflict_cost", 0.0) or 0.0))
+                    * (1.0 - float(getattr(agent, "finance_loss", 0.0) or 0.0))
+                )
+                agent.power = pre_feedback_power * (1.0 - agent.feedback_loss)
+                if (
+                    agent.feedback_loss >= self.feedback_contagion_threshold
+                    and agent.status == STABLE
+                ):
+                    agent.status = AFFECTED
+                    if agent.infected_at is None:
+                        agent.infected_at = model.step_count
 
     def settle_politics(self, model) -> None:
         """分配冲突通道：涨价未被工资指数化吸收 → 实际购买力受损 → 罢工/对峙 → 产出损失。
@@ -607,6 +991,20 @@ class EconomicCascade(TransmissionModel):
         rate = exposure * pressure * (1.0 + volatility) * (1.0 + proximity)  # 每单位时间的流量损失份额（1/年）
         horizon = max(float(getattr(model, "step_days", self.days_per_year)), 1.0) / self.days_per_year
         hit = rate * horizon  # 折算成"这段时间内损失的流量"，与缓冲同量纲
+
+        #: **补给线断了 → 受害方更惨**（2026-11-22，仅 ``geo_channels`` 开启时生效）。
+        #:
+        #: 此前地缘通道只影响**收益方**（供给方拿不拿得到转单），对受害方的损害
+        #: 一点作用都没有——「替代边」在损害侧是隐形的。这里补上那一半：
+        #: 一个节点的转单出口若被禁运/阵营封锁，冲击就「无处可去」，同样一步流量
+        #: 只能由它自己全额承担 ⇒ 有效 hit 上浮。
+        #:
+        #: 为什么通过放大 ``hit`` 而不是另加一项损害：hit 会自然穿过
+        #: ``impact = hit/(buffer+hit)`` 与 ``remaining``，量纲与概率口径都不用改；
+        #: 独立加损害项则要与「一次命中即离场」抢语义，容易双重计数。
+        if self.geo_channels:
+            hit *= 1.0 + self.REROUTE_BLOCKED_UPLIFT * self._blocked_outlet_ratio(model, agent)
+
         days, kind, basis = self.buffer_days(model, agent, edge_type, buffer_override)
 
         # 净出口方不存在「买不到」的问题：物理断供对它不产生伤害，只受价格影响。
@@ -625,7 +1023,15 @@ class EconomicCascade(TransmissionModel):
         denominator = buffer + hit
         impact = hit / denominator if denominator else 0.0
 
-        agent.buffer_used = {"edge_type": edge_type, "kind": kind, "days": round(days, 1), "basis": basis}
+        agent.buffer_used = {
+            "edge_type": edge_type,
+            "kind": kind,
+            "days": round(days, 1),
+            "basis": basis,
+            "hit_days": round(hit * self.days_per_year, 1),
+            "saturation": round(impact, 3),
+            "hit_to_buffer": round(hit / buffer, 2) if buffer > 0 else None,
+        }
         # ``impact = hit / (buffer + hit)`` 里 buffer ≥ 0、hit ≥ 0，所以 impact ∈ [0, 1] 由构造保证。
         # 旧代码在这里写 ``min(impact, 0.95)``：那是个**永远不会生效的死上限**（实测 650 次
         # assess 调用零触发），但它会在 impact 真的逼近 1 时，把「必定命中」悄悄压成 95%，
@@ -668,7 +1074,7 @@ class EconomicCascade(TransmissionModel):
         注意 ``fixed`` / ``sir`` 仍走基类的逐条实现。它们是刻意简化的参照物
         （不区分通道强弱），改动会让「基线」不再是那个固定的尺子。
         """
-        if agent.status != STABLE:
+        if not self.can_take_damage(agent):
             return
         channels: list[tuple[float, float, dict]] = []
         for neighbor_id, source, weight in self.active_neighbors(model, agent):
@@ -838,6 +1244,7 @@ class ExpectationCascade(EconomicCascade):
 
     key = "expectation"
     label = "期望值传导（去随机）"
+    deterministic = True
     description = (
         "与「经济公式」同一套打击/缓冲算式，但不掷骰：把每条边的传播概率与折损幅度分开累积，"
         "取全过程的期望，并按步初状态同步更新。同一想定每次结果完全相同，幅度不再双峰；"
@@ -877,7 +1284,12 @@ class ExpectationCascade(EconomicCascade):
             # 会以 100% 强度当传染源（``assess`` 读的是静态 ``control``，不看源自身伤情），
             # 使一条几乎不会发生的链路变成「永远开着」——红海案例的 DEU 因此虚高 11.5pp。
             if source.status != CRISIS:  # 震中按定义 100% 入场
-                probability *= 1.0 - float(getattr(source, "expectation_survival", 1.0))
+                entry_prob = max(
+                    1.0 - float(getattr(source, "expectation_survival", 1.0)),
+                    float(getattr(source, "feedback_loss", 0.0) or 0.0),
+                    float(getattr(source, "finance_loss", 0.0) or 0.0),
+                )
+                probability *= entry_prob
             loss = 1.0 - remaining
             if probability <= 0 or loss <= 0:
                 continue

@@ -1,0 +1,139 @@
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+key: 2021_suez_ever_given
+label: 2021 长赐号搁浅堵塞苏伊士运河
+profile: macro
+phenomenon: 航运通道
+epicenter: EGY
+instrument: blockade
+steps: 4
+step_days: 5
+time_window: 2021年3月23日—3月29日
+narrative: 超大型集装箱船「长赐号」在苏伊士运河搁浅六天，双向交通中断，约四百艘船排队等待，部分班轮改绕好望角。运河日收入损失以千万美元计，亚欧航线出现短期运力错配。
+sources:
+- Suez Canal Authority 2021 年 3 月通行与收入公告
+- Lloyd's List Intelligence：Ever Given 事件复盘 2021
+- UNCTAD Review of Maritime Transport 2021
+actors:
+- id: EGY
+  label: 埃及
+  role: 震中
+  power: 55
+  control: 10
+  gdp_usd_tn: 0.4
+  buffer_days: 120
+  evidence:
+  - S1
+  confidence: low
+- id: CHN
+  label: 中国
+  role: 受害方
+  power: 90
+  buffer_days: 240
+  evidence:
+  - S1
+  confidence: low
+- id: DEU
+  label: 德国
+  role: 受害方
+  power: 85
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: NLD
+  label: 荷兰
+  role: 受害方
+  power: 70
+  buffer_days: 45
+  evidence:
+  - S1
+  confidence: low
+- id: ITA
+  label: 意大利
+  role: 受害方
+  power: 72
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: ZAF
+  label: 南非
+  role: 受益方
+  power: 45
+  buffer_days: 150
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: EGY
+  target: CHN
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: 运河通行中断
+- source: EGY
+  target: DEU
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: EGY
+  target: NLD
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: 鹿特丹是亚欧主枢纽
+- source: EGY
+  target: ITA
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: EGY
+  target: ZAF
+  type: substitute
+  weight: 4
+  evidence:
+  - S1
+  note: 绕行好望角带动南非港口加油与补给
+  semantics: reroute
+ground_truth:
+  ranked:
+  - EGY
+  - NLD
+  - DEU
+  - ITA
+  - CHN
+  beneficiaries:
+  - ZAF
+  basis: 埃及同时承受运河收入损失，按事件期口径最重；荷兰、德国作为亚欧转运与制造业枢纽，船期错配最敏感；中国出口端可改港，受损相对轻。
+  evidence:
+  - S1
+  - S2
+  magnitude_gap: 只判方向：可观测的是通行量与船期，不是产出损失；五天窗口不足以形成年度账单口径。
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - control
+  - power
+  - gdp_usd_tn
+  note: 本卡是**短窗口事件**（20 天），与经济公式的年度账单口径不同源；签核前须确认它是否只用于同构参照而不进幅度对账。；本卡 sourced 为空：`gdp_usd_tn`
+    是量级判断，不是查证值。
+  signoff: experimental
+  signoff_note: 本卡**承重字段为 0**：以 ±30% 扰动任一判断字段，受损前三的集合都不变。也就是说本卡的排序不依赖任何判断值的具体取值。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal: []
+notes: '【draft 骨架，2026-12-04 生成】结构与字段合法，数值全部为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 确认 price_shock.multiple 的 caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。'

@@ -1,0 +1,136 @@
+key: 2022_italy_superbonus
+label: 2022—2023 意大利 Superbonus 收紧（建筑能效补贴退坡）
+profile: micro
+phenomenon: 监管定价
+epicenter: IT_GOV
+instrument: compliance_cost
+steps: 6
+step_days: 120
+time_window: 2022年1月—2023年12月
+narrative: 意大利 110% 建筑能效补贴（Superbonus）大幅扩围后财政成本失控，政府连续下调补贴比例、限制信贷转让与折扣机制，项目收益率骤降，大量在建与待批项目停滞。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- 意大利 Decreto Sostegni-bis / Legge di Bilancio 2022—2023（Superbonus 递减条款）
+- Banca d'Italia：Superbonus 财政成本与建筑业影响评估
+- CRESME / ANCE：2023 年建筑业订单统计
+actors:
+- id: IT_GOV
+  label: 意大利政府
+  role: 震中
+  power: 65
+  control: 13
+  evidence:
+  - S1
+  confidence: low
+- id: CONSTR
+  label: 建筑承包商（聚合）
+  role: 受害方
+  power: 50
+  approved_capacity_share: 0.4
+  fixed_cost_share: 0.6
+  evidence:
+  - S1
+  confidence: low
+- id: INSTALL_IT
+  label: 安装与材料商（聚合）
+  role: 受害方
+  power: 45
+  approved_capacity_share: 0.35
+  fixed_cost_share: 0.6
+  evidence:
+  - S1
+  confidence: low
+- id: BANK_IT
+  label: 承接信贷转让的银行（聚合）
+  role: 受害方
+  power: 55
+  approved_capacity_share: 0.5
+  fixed_cost_share: 0.4
+  evidence:
+  - S1
+  confidence: low
+- id: UTIL_IT
+  label: 传统能源与电网（聚合）
+  role: 受益方
+  power: 65
+  approved_capacity_share: 1.0
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: IT_GOV
+  target: CONSTR
+  type: regulation
+  weight: 9
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 补贴比例递减 + 转让受限
+- source: IT_GOV
+  target: INSTALL_IT
+  type: regulation
+  weight: 8
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: IT_GOV
+  target: BANK_IT
+  type: regulation
+  weight: 7
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: IT_GOV
+  target: UTIL_IT
+  type: regulation
+  weight: 3
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: CONSTR
+  target: UTIL_IT
+  type: substitute
+  weight: 3
+  semantics: comp
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - CONSTR
+  - INSTALL_IT
+  - BANK_IT
+  beneficiaries:
+  - UTIL_IT
+  basis: 建筑承包商与安装商订单直接断档，且在在建项目上承担沉没成本；承接信贷转让的银行因折扣机制受限而暴露；传统能源因竞争者补贴退坡相对受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是补贴条款与行业订单，不是企业损益。
+regulatory_cost:
+  burden: 0.05
+  duration_years: 3
+  basis: 判断值：补贴退坡对项目营收的折减，待以 Decreto 条款的实际比例递减表核对
+  exempt_actors: []
+calibration:
+  sourced: []
+  judgment:
+  - approved_capacity_share
+  - control
+  - fixed_cost_share
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡**承重字段为 0**：以 ±30% 扰动任一判断字段，受损前三的集合都不变。也就是说本卡的排序不依赖任何判断值的具体取值。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal: []
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  与 NEM3 的差别：NEM3 削薄「卖给电网的收益」，本卡削薄「项目总投资的补贴比例」——后者影响的是资本形成而非运营收入。'

@@ -28,7 +28,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from . import backtest as bt
+from . import backtest_eval as bt
 from . import derive
 from . import transmission as tx
 from .engine import StrategicSandboxModel
@@ -322,8 +322,14 @@ def ranking_immunity(
 
     2026-11-13 实测（10 个案例）：×0.5 / ×1.5 / ×2.0 三档，前三**集合**一个都没变，
     只有 1973 的第 2、3 名互换（ITA↔GBR，ρ 变、overlap 不变）；到 ×0.2 与 ×4.0
-    才分别有 2 个与 1 个案例换人。于是那句能收紧成：
-    **排序在斜率的 4 倍区间内可信，幅度一直不可信。**
+    才分别有 2 个与 1 个案例换人。当时那句收紧成：
+    「排序在斜率的 4 倍区间内可信」——**该结论已于 2026-12-05 撤回**：
+
+    ★ 2026-12-05 复测（49 个可回测案例）：**每一档都有真换人**——
+      ×0.2 3 个、×0.5 1 个、×1.5 2 个、×2.0 3 个、×4.0 7 个。
+    案例库扩容（10 → 49）后，"4 倍区间内免疫"不再成立。现在的结论是：
+    **排序对这个无锚点斜率敏感，名次不能作为整体结论引用，
+    必须逐案例标注敏感性（或只读等价类）。** 幅度一直不可信。
 
     为什么用「集合」而不是「序列」：排行榜用的是 `overlap@3`（集合交集），
     名次内部互换不影响它，只影响 ρ。两个指标要分开说，否则会把「ρ 动了一点」
@@ -396,7 +402,7 @@ def _times(multiplier: float) -> str:
 
 
 def format_ranking_immunity_markdown(rows: list[dict[str, Any]]) -> str:
-    """§四 末尾那段「排序的免疫区间」。文本全部由实测值拼出，不写死结论。"""
+    """§四 末尾那段「排序对斜率的敏感性」。文本全部由实测值拼出，不写死结论。"""
     if not rows:
         return ""
     clean = [_times(row["multiplier"]) for row in rows if not row["set_changed"] and not row.get("tie_swap")]
@@ -404,7 +410,7 @@ def format_ranking_immunity_markdown(rows: list[dict[str, Any]]) -> str:
     dirty = [row for row in rows if row["set_changed"]]
     only_reorder = [row for row in rows if row["reordered"] and not row["set_changed"]]
     immune = [row for row in rows if not row["set_changed"]]
-    lines = ["", "**排序的免疫区间**（同一份数据、只改这个无依据的斜率）：", ""]
+    lines = ["", "**排序对严重度斜率的敏感性**（同一份数据、只改这个无依据的斜率）：", ""]
     if clean:
         lines.append(f"- {' / '.join(clean)}：**前三名集合一个案例都没变**。")
     for row in only_reorder:
@@ -446,7 +452,8 @@ def format_ranking_immunity_markdown(rows: list[dict[str, Any]]) -> str:
         lines += [
             "",
             "**⚠ 所有档位都有案例换人**：排序对这个无依据的斜率敏感，"
-            "那么「排序可信」这句就不再成立，报告里的名次需要逐案例标注敏感性。",
+            "那么「排序可信」这句就不再成立；报告里的名次不能作为整体结论引用，"
+            "必须逐案例标注敏感性（或只读等价类）。",
             "",
         ]
     return "\n".join(lines)
@@ -473,6 +480,7 @@ def format_band_markdown(
         f"下面把斜率乘以 {'/'.join(f'{m:g}' for m in multipliers)}（即 −30% / 基准 / +30%），",
         "看每个案例的最大单一折损怎么变。同一份数据、同一个模型，只改这一个无依据的系数，",
         "幅度就能差出这么多——这就是为什么回测表里的百分比只能横向比排序，不能纵向当预测。",
+        "（排序本身也受这个斜率影响，敏感性见本节末尾——不能假设排序天然免疫。）",
         "",
         "**两个口径分开列**：震中的折损由 `shock_damage` 一次性写死（0.7 ⇒ 30%），",
         "与本节这个斜率无关。所以「受害者列」才是级联真正承受的幅度；若只看全部节点，",

@@ -1,0 +1,85 @@
+# 1979 年原油供给流量与政策层（多指标枢纽审计与 1973 对照用）
+# 总量：EIA Monthly Energy Review, International Crude Oil Production 1979
+# 世界 62,674 千桶/日；OPEC 30,928 千桶/日。
+# 注意：这里是**原油产量**（近似出口能力），不是逐国出口海关值；
+# 伊朗 1978 年约 5,242 千桶/日，1979 年因革命骤降至 3,168 千桶/日，沙特增产至 9,532 千桶/日部分填补缺口。
+# bilateral_share 为 1979 年主要目的地份额的近似值（不是逐批海关矩阵），用于有向流量层的敏感性/依赖结构，
+# 不用于声称精确双边贸易。
+world_kbd: 62674
+opec_kbd: 30928
+exporters:
+  SAU:
+    production_kbd: 9532
+    policy: 机动产油国/增产缓冲（未发起禁运；高价净受益）
+    strategic_intent_group: 1
+  IRQ:
+    production_kbd: 3477
+    policy: 1979 年增产，1980 年两伊战争爆发后引发二次供应中断
+    strategic_intent_group: 1
+  IRN:
+    production_kbd: 3168
+    policy: 革命导致单边停产与出口中断（冲击震中，非联盟协同禁运）
+    strategic_intent_group: 4
+  KWT:
+    production_kbd: 2500
+    policy: OPEC 常规产油国（随行高价受益）
+    strategic_intent_group: 1
+  LBY:
+    production_kbd: 2092
+    policy: OPEC 价格鹰派（随现货价上调官价）
+    strategic_intent_group: 1
+  ARE:
+    production_kbd: 1831
+    policy: OPEC 温和派（随行高价受益）
+    strategic_intent_group: 1
+importers:
+  - USA
+  - JPN
+  - DEU
+  - FRA
+  - GBR
+  - ITA
+# 每个出口国的目的地份额（行和 = 1）；近似值（不含 1979 卡片未列入的第三国）
+bilateral_share:
+  SAU:
+    USA: 0.22
+    JPN: 0.28
+    DEU: 0.14
+    FRA: 0.16
+    GBR: 0.08
+    ITA: 0.12
+  IRQ:
+    USA: 0.05
+    JPN: 0.15
+    DEU: 0.15
+    FRA: 0.30
+    GBR: 0.10
+    ITA: 0.25
+  IRN:
+    USA: 0.12
+    JPN: 0.34
+    DEU: 0.18
+    FRA: 0.14
+    GBR: 0.08
+    ITA: 0.14
+  KWT:
+    USA: 0.03
+    JPN: 0.35
+    DEU: 0.10
+    FRA: 0.18
+    GBR: 0.18
+    ITA: 0.16
+  LBY:
+    USA: 0.22
+    JPN: 0.02
+    DEU: 0.28
+    FRA: 0.12
+    GBR: 0.06
+    ITA: 0.30
+  ARE:
+    USA: 0.10
+    JPN: 0.45
+    DEU: 0.12
+    FRA: 0.15
+    GBR: 0.08
+    ITA: 0.10

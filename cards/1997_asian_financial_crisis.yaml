@@ -1,0 +1,260 @@
+key: 1997_asian_financial_crisis
+label: 1997 亚洲金融危机（泰铢弃守与东亚外币短债连锁挤兑）
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 金融汇率
+epicenter: THA
+instrument: financial_sanction
+steps: 6
+step_days: 60
+time_window: 1997年7月—1998年6月
+narrative: 1997 年 7 月泰铢放弃固定汇率后，国际资本对东亚高短期外币债、薄外储经济体发生恐慌性抽离。印尼卢比暴跌逾七成并引发银行体系崩盘，韩国因外币短债超外储被迫接受 IMF 580 亿美元救助，马来西亚与菲律宾同步承压；新加坡凭厚外储与避险枢纽相对稳健，中国凭资本管制与厚外储免遭汇率崩盘，日本则承受对东亚银行债权与出口需求回流冲击。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库金融通道补强 2026-12-19）
+updated_at: '2026-12-19'
+financial_shock:
+  rate_hike_bps: 250
+  fx_depreciation: 0.45
+  capital_flight_intensity: 0.75
+  swift_freeze: 0.0
+  basis: 1997—1998 东亚货币危机：泰/印尼/韩本币贬值 35%—75%，跨境银行信贷急停与主权利差飙升
+sources:
+- IMF World Economic Outlook (Oct 1998) — Asian Crisis GDP, Reserves & Capital Flows
+- BIS International Banking Statistics (1997—1998) — East Asia Short-Term FX Debt & Japanese Bank Exposure
+- Radelet & Sachs (1998), The East Asian Financial Crisis, Brookings Papers on Economic Activity
+actors:
+- id: THA
+  label: 泰国（危机策源地）
+  role: 震中
+  power: 45
+  control: 42
+  gdp_usd_tn: 0.15
+  reserves_usd_bn: 28.0
+  monthly_import_usd_bn: 5.2
+  reserve_currency_issuer: 0
+  volatility: 0.55
+  strategic_intent_group: 3
+  external_debt_gdp: 0.72
+  fx_debt_share: 0.90
+  financial_openness: 0.80
+  swift_dependency: 0.75
+  evidence: [S1, S2]
+  confidence: medium
+- id: IDN
+  label: 印尼
+  role: 受害方
+  power: 42
+  control: 12
+  gdp_usd_tn: 0.21
+  reserves_usd_bn: 16.5
+  monthly_import_usd_bn: 3.5
+  reserve_currency_issuer: 0
+  volatility: 0.65
+  strategic_intent_group: 3
+  fixed_cost_share: 0.30
+  external_debt_gdp: 0.95
+  fx_debt_share: 0.95
+  financial_openness: 0.85
+  swift_dependency: 0.78
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: KOR
+  label: 韩国
+  role: 受害方
+  power: 60
+  control: 18
+  gdp_usd_tn: 0.52
+  reserves_usd_bn: 20.0
+  monthly_import_usd_bn: 12.0
+  reserve_currency_issuer: 0
+  volatility: 0.55
+  strategic_intent_group: 1
+  fixed_cost_share: 0.28
+  external_debt_gdp: 0.60
+  fx_debt_share: 0.90
+  financial_openness: 0.85
+  swift_dependency: 0.80
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: MYS
+  label: 马来西亚
+  role: 受害方
+  power: 38
+  control: 10
+  gdp_usd_tn: 0.10
+  reserves_usd_bn: 21.0
+  monthly_import_usd_bn: 6.5
+  reserve_currency_issuer: 0
+  volatility: 0.45
+  strategic_intent_group: 3
+  fixed_cost_share: 0.22
+  external_debt_gdp: 0.48
+  fx_debt_share: 0.80
+  financial_openness: 0.75
+  swift_dependency: 0.75
+  evidence: [S1, S2]
+  confidence: medium
+- id: PHL
+  label: 菲律宾
+  role: 受害方
+  power: 30
+  control: 6
+  gdp_usd_tn: 0.08
+  reserves_usd_bn: 8.5
+  monthly_import_usd_bn: 3.0
+  reserve_currency_issuer: 0
+  volatility: 0.42
+  strategic_intent_group: 3
+  fixed_cost_share: 0.15
+  external_debt_gdp: 0.55
+  fx_debt_share: 0.85
+  financial_openness: 0.65
+  swift_dependency: 0.72
+  evidence: [S1, S2]
+  confidence: medium
+- id: JPN
+  label: 日本（债权与出口敞口国）
+  role: 相关方
+  power: 88
+  control: 35
+  gdp_usd_tn: 4.30
+  reserves_usd_bn: 220.0
+  monthly_import_usd_bn: 28.0
+  reserve_currency_issuer: 1
+  volatility: 0.25
+  strategic_intent_group: 1
+  external_debt_gdp: 0.85
+  fx_debt_share: 0.15
+  financial_openness: 0.90
+  swift_dependency: 0.30
+  evidence: [S1, S2]
+  confidence: medium
+- id: CHN
+  label: 中国（资本管制与厚外储）
+  role: 相关方
+  power: 72
+  control: 20
+  gdp_usd_tn: 0.96
+  reserves_usd_bn: 140.0
+  monthly_import_usd_bn: 11.8
+  reserve_currency_issuer: 0
+  volatility: 0.20
+  strategic_intent_group: 2
+  external_debt_gdp: 0.14
+  fx_debt_share: 0.50
+  financial_openness: 0.20
+  swift_dependency: 0.40
+  evidence: [S1, S3]
+  confidence: medium
+- id: SGP
+  label: 新加坡（区域避险金融枢纽）
+  role: 受益方
+  power: 46
+  control: 14
+  gdp_usd_tn: 0.10
+  reserves_usd_bn: 71.0
+  monthly_import_usd_bn: 11.0
+  reserve_currency_issuer: 0
+  volatility: 0.22
+  strategic_intent_group: 3
+  external_debt_gdp: 0.30
+  fx_debt_share: 0.40
+  financial_openness: 0.85
+  swift_dependency: 0.70
+  evidence: [S1, S3]
+  confidence: medium
+relations:
+- source: THA
+  target: IDN
+  type: sanction
+  weight: 9
+  buffer: import_cover
+  evidence: [S1, S3]
+  note: 东南亚汇市恐慌传染与外资共同基金赎回
+- source: THA
+  target: KOR
+  type: sanction
+  weight: 8
+  buffer: import_cover
+  evidence: [S1, S2]
+  note: 短期外币银行拆借挤兑传染至韩国财阀与商业银行
+- source: THA
+  target: MYS
+  type: sanction
+  weight: 7
+  buffer: import_cover
+  evidence: [S1, S3]
+  note: 东盟资本外逃与林吉特抛压
+- source: IDN
+  target: PHL
+  type: trade
+  weight: 5
+  buffer: import_cover
+  evidence: [S1]
+  note: 区域贸易与东南亚新兴市场风险溢价外溢
+- source: KOR
+  target: JPN
+  type: trade
+  weight: 6
+  buffer: import_cover
+  evidence: [S2]
+  note: 日本银行对韩东亚跨境债权与中间品贸易链
+- source: MYS
+  target: CHN
+  type: trade
+  weight: 4
+  buffer: import_cover
+  evidence: [S1]
+  note: 东亚区域出口竞争压力（中国以资本管制阻隔金融挤兑）
+- source: IDN
+  target: SGP
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S3]
+  note: 印尼与周边高净值资金向新加坡离岸银行避险转移
+- source: KOR
+  target: SGP
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S3]
+  note: 区域金融中介与航运融资向新加坡集中
+- source: IDN
+  target: JPN
+  type: demand_loss
+  weight: 7
+  share: 0.22
+  export_revenue_usd_bn: 24.0
+  evidence: [S2]
+  note: 东盟收缩拖累日本机械设备出口与银行坏账
+- source: KOR
+  target: JPN
+  type: demand_loss
+  weight: 6
+  share: 0.18
+  export_revenue_usd_bn: 26.0
+  evidence: [S2]
+  note: 韩国资本开支骤降引发对日精密部件需求回流
+ground_truth:
+  ranked: [IDN, KOR, MYS, PHL, JPN]
+  beneficiaries: [SGP]
+  basis: 1998 年实际 GDP 跌幅与危机深度：印尼约 -13.1%、韩国约 -5.1%（外储险些耗尽）、马来西亚约 -7.4%、菲律宾约 -0.6%，日本陷入银行业坏账与出口回流衰退；新加坡凭厚外储成为东盟避险资金承接地。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 1998 年实际 GDP 收缩与汇率/主权挤兑深度综合排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡验证外币短债错配 + 薄外储挤兑 + 储备货币免疫与双向需求回流的相对排序。
+calibration:
+  sourced: [reserves_usd_bn, monthly_import_usd_bn, external_debt_gdp]
+  judgment: [control, fixed_cost_share, fx_debt_share, financial_openness]
+  card_level_sourced: []
+  note: 外储、月度进口与外债/GDP 取自 IMF/BIS 1997 年公开口径；控制力与金融开放度为结构量级判断。
+  signoff: experimental
+  signoff_note: 历史金融通道首批实证卡；承重字段为 control、reserves_usd_bn 与 external_debt_gdp。
+  pivotal: [control, external_debt_gdp]
+  reasoned:
+    control: control=42（震中 THA）代表泰铢弃守作为东亚固定汇率体系首块多米诺骨牌的区域恐慌放大强度，属无单一统计表的结构判断值。
+notes: 1997 亚洲金融危机非星型多跳历史卡：同时校验金融/汇率资产负债表通道、储备货币免疫与对日双向需求回流。

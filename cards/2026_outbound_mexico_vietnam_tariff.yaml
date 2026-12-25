@@ -1,0 +1,292 @@
+key: 2026_outbound_mexico_vietnam_tariff
+label: 2026 中国制造出海选址压测：美墨加原产地穿透与东南亚反规避关税（企业咨询情景）
+profile: micro
+profiles:
+- micro
+epicenter: US_USTR
+instrument: tariff
+as_of: '2026-12-20'
+assumption_status: scenario
+steps: 6
+step_days: 60
+time_window: 情景假设：2026 年美国对东南亚启动反规避穿透关税（45%+）并借 USMCA 复审抬高墨西哥本地化率至 75%
+narrative: |
+  高客单价企业出海战略咨询标准实战情景卡：建模中国出海制造龙头（CN_OEM）与国内核心配套（CN_TIER1）
+  在墨西哥重资产厂（MX_PLANT）、越南轻资产厂（VN_PLANT）、匈牙利东欧厂（EU_PLANT）三地布局下，
+  面对美国关税与原产地穿透审查（US_USTR）的多跳传导。
+  用于量化比较：单押越南转口、重资产押注墨西哥、与通过东欧多市场分流 + 降固定折旧刚性 + 增厚现金跑道
+  的净损益差距，直接辅助企业海外 CAPEX 投资委员会决策。
+status: draft
+version: 1
+reviewer: 企业战略咨询实战情景（非史料案例）
+updated_at: '2026-12-20'
+sources:
+- USMCA 2026 联合复审原产地本地化率（RVC）公开政策条款
+- 美国商务部东南亚光伏/机电反规避裁定与中国制造出海年报资本开支口径
+notes: >
+  非星型多跳企业出海情景卡（status: draft，无 ground_truth），同时打通 market_access（关税/原产地准入）、
+  cash_runway（重资产海外建厂现金跑道）与 demand_loss（海外基地受阻反噬国内核心零部件配套商）。
+
+actors:
+- id: US_USTR
+  label: 美国关税与原产地审查 (USTR)
+  role: 震中
+  power: 96
+  control: 46
+  gdp_usd_tn: 0.500
+  asset_multiplier: 1.2
+  cash_usd_bn: 100.0
+  daily_opex_usd_bn: 0.50
+  stock_days: 180
+  transit_import_share: 0.20
+  self_sufficiency: 0.90
+  fixed_cost_share: 0.10
+  volatility: 0.20
+  export_markets: 15
+  export_to_shock_share: 0.10
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: high
+- id: CN_OEM
+  label: 中国出海制造母厂 (CN_OEM)
+  role: 受害方
+  power: 72
+  control: 54
+  gdp_usd_tn: 0.0185
+  asset_multiplier: 2.4
+  cash_usd_bn: 4.2
+  daily_opex_usd_bn: 0.042
+  stock_days: 62
+  transit_import_share: 0.55
+  self_sufficiency: 0.68
+  fixed_cost_share: 0.48
+  volatility: 0.38
+  export_markets: 9
+  export_to_shock_share: 0.42
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: high
+- id: CN_TIER1
+  label: 中国本土核心部件商 (CN_TIER1)
+  role: 受害方
+  power: 44
+  control: 36
+  gdp_usd_tn: 0.0034
+  asset_multiplier: 2.7
+  cash_usd_bn: 0.72
+  daily_opex_usd_bn: 0.0082
+  stock_days: 55
+  transit_import_share: 0.70
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.54
+  volatility: 0.44
+  export_markets: 5
+  export_to_shock_share: 0.68
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: medium
+- id: MX_PLANT
+  label: 墨西哥近岸组装基地 (MX_PLANT)
+  role: 受害方
+  power: 52
+  control: 28
+  gdp_usd_tn: 0.0062
+  asset_multiplier: 2.6
+  cash_usd_bn: 0.95
+  daily_opex_usd_bn: 0.0145
+  stock_days: 42
+  transit_import_share: 0.75
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.46
+  volatility: 0.46
+  export_markets: 6
+  export_to_shock_share: 0.58
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: VN_PLANT
+  label: 越南转口组装厂 (VN_PLANT)
+  role: 受害方
+  power: 46
+  control: 22
+  gdp_usd_tn: 0.0045
+  asset_multiplier: 2.5
+  cash_usd_bn: 0.68
+  daily_opex_usd_bn: 0.0110
+  stock_days: 38
+  transit_import_share: 0.88
+  self_sufficiency: 0.22
+  fixed_cost_share: 0.44
+  volatility: 0.50
+  export_markets: 5
+  export_to_shock_share: 0.62
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: high
+- id: EU_PLANT
+  label: 匈牙利东欧本地化基地 (EU_PLANT)
+  role: 受益方
+  power: 48
+  control: 30
+  gdp_usd_tn: 0.0048
+  asset_multiplier: 2.3
+  cash_usd_bn: 1.15
+  daily_opex_usd_bn: 0.0112
+  stock_days: 58
+  transit_import_share: 0.45
+  self_sufficiency: 0.48
+  fixed_cost_share: 0.48
+  volatility: 0.32
+  export_markets: 8
+  export_to_shock_share: 0.18
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: medium
+- id: US_RETAILER
+  label: 北美大型终端渠道买方 (US_RETAILER)
+  role: 第三方
+  power: 88
+  control: 66
+  gdp_usd_tn: 0.145
+  asset_multiplier: 2.1
+  cash_usd_bn: 28.0
+  daily_opex_usd_bn: 0.36
+  stock_days: 48
+  transit_import_share: 0.45
+  self_sufficiency: 0.30
+  fixed_cost_share: 0.36
+  volatility: 0.26
+  export_markets: 12
+  export_to_shock_share: 0.28
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+- id: US_LOCAL_COMP
+  label: 北美本土合规竞品 (US_LOCAL_COMP)
+  role: 受益方
+  power: 62
+  control: 42
+  gdp_usd_tn: 0.014
+  asset_multiplier: 1.9
+  cash_usd_bn: 3.6
+  daily_opex_usd_bn: 0.032
+  stock_days: 65
+  transit_import_share: 0.30
+  self_sufficiency: 0.80
+  fixed_cost_share: 0.45
+  volatility: 0.30
+  export_markets: 7
+  export_to_shock_share: 0.15
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: medium
+
+relations:
+- source: US_USTR
+  target: VN_PLANT
+  type: regulation
+  weight: 6
+  buffer: market_access
+  evidence: [S2]
+  note: 东南亚反规避与高额穿透关税直接击穿低本地化越南转口工厂
+- source: US_USTR
+  target: MX_PLANT
+  type: regulation
+  weight: 5
+  buffer: market_access
+  evidence: [S1]
+  note: USMCA 2026 复审抬高区域本地化率门槛，压低墨西哥厂北美准入缓冲
+- source: US_USTR
+  target: CN_OEM
+  type: regulation
+  weight: 6
+  buffer: market_access
+  evidence: [S1]
+  note: 301 高额关税收紧中国母厂直出美国通道
+- source: CN_TIER1
+  target: CN_OEM
+  type: supply_chain
+  weight: 7
+  buffer: physical
+  evidence: [S2]
+  note: 国内核心零部件配套商向出海母厂交付模组
+- source: CN_OEM
+  target: MX_PLANT
+  type: supply_chain
+  weight: 7
+  buffer: physical
+  evidence: [S2]
+  note: 母厂向墨西哥近岸基地供应核心半成品与模组
+- source: CN_OEM
+  target: VN_PLANT
+  type: supply_chain
+  weight: 7
+  buffer: physical
+  evidence: [S2]
+  note: 母厂向越南工厂供应散件与关键料件
+- source: CN_OEM
+  target: EU_PLANT
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S2]
+  note: 母厂向匈牙利基地供货辐射欧洲客户
+- source: MX_PLANT
+  target: US_RETAILER
+  type: supply_chain
+  weight: 7
+  buffer: physical
+  evidence: [S1]
+  note: 墨西哥厂向北美终端大客户交付整机
+- source: US_RETAILER
+  target: MX_PLANT
+  type: capital_flow
+  weight: 6
+  buffer: cash_runway
+  evidence: [S1]
+  note: 北美大客户要求供应商分摊关税并延后结算，挤压重资产海外厂现金跑道
+- source: VN_PLANT
+  target: US_LOCAL_COMP
+  type: competition
+  weight: 7
+  semantics: relief
+  evidence: [S2]
+  note: 东南亚通道受阻后北美订单转向美国本土合规竞品
+- source: MX_PLANT
+  target: US_LOCAL_COMP
+  type: competition
+  weight: 6
+  semantics: relief
+  evidence: [S1]
+  note: 墨西哥本地化率不足触发的转单流向北美本土竞品
+- source: CN_OEM
+  target: EU_PLANT
+  type: substitute
+  weight: 7
+  semantics: reroute
+  evidence: [S2]
+  note: 对美渠道受阻时通过东欧本地化基地向非美市场转单对冲
+- source: MX_PLANT
+  target: CN_OEM
+  type: demand_loss
+  weight: 7
+  share: 0.24
+  export_revenue_usd_bn: 3.6
+  evidence: [S2]
+  note: 反向回流：墨西哥基地去中国化/减产直接反噬国内母厂核心模组出货
+- source: VN_PLANT
+  target: CN_OEM
+  type: demand_loss
+  weight: 7
+  share: 0.19
+  export_revenue_usd_bn: 2.9
+  evidence: [S2]
+  note: 反向回流：越南厂遭反规避停摆直接缩减国内母厂散件出口
+- source: CN_OEM
+  target: CN_TIER1
+  type: demand_loss
+  weight: 8
+  share: 0.62
+  export_revenue_usd_bn: 2.1
+  evidence: [S2]
+  note: 二阶反向回流：母厂海外出货收缩重创高依赖度的国内专精特新配套商

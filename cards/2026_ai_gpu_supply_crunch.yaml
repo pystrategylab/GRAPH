@@ -1,0 +1,338 @@
+key: 2026_ai_gpu_supply_crunch
+label: 2026 AI 算力芯片（CoWoS / HBM）单点断链与云大客户砍单回流（企业版情景）
+profile: micro
+profiles:
+- micro
+epicenter: TSMC
+instrument: outage
+as_of: '2026-12-20'
+assumption_status: scenario
+steps: 6
+step_days: 60
+time_window: 情景假设：2026 年先进封装 CoWoS / HBM 产能出现 12 个月结构性断链叠加云厂商削减高杠杆算力租赁订单
+narrative: |
+  面向 B2B 企业风控与产业链策略推演的非星型 4 层算力情景卡：
+  上游光刻设备（ASML）→ 晶圆代工与 HBM 存储（TSMC / SKHYNIX）→ 芯片设计（NVDA / AMD / HUAWEI）
+  → AI 服务器整机集成（FOXCONN / SMCI）→ 云买方（MSFT / CRWV）。
+  同时打通三条企业级机制：① 单一主供占比（transit_import_share）折算物理库存缓冲；
+  ② 商业信用与算力租约资金链（capital_flow → cash_runway）冲击高杠杆新云；
+  ③ 大客户砍单定向反向回流（demand_loss），量化下游交付受阻反噬上游营收的二阶传染。
+status: draft
+version: 1
+reviewer: 企业版情景推演（非史料案例）
+updated_at: '2026-12-20'
+sources:
+- TSMC / NVIDIA / SK Hynix / Foxconn / Supermicro / Microsoft / CoreWeave FY2024–FY2025 公开年报与招股文件
+- TrendForce 2025 全球 CoWoS 封装产能与 HBM3E 供给集中度追踪报告
+notes: >
+  企业版多跳非星型情景草案（无 ground_truth），专门用于测试企业尺度的单源依赖、权益乘数放大、
+  现金跑道（cash_runway）与大客户反向回流（demand_loss）。
+geo:
+  sites:
+  - id: HSINCHU_COWOS
+    label: 新竹/嘉义 CoWoS 先进封装基地
+    lat: 24.78
+    lon: 121.00
+    kind: plant
+
+actors:
+- id: ASML
+  label: 阿斯麦 (ASML)
+  role: 第三方
+  power: 68
+  control: 92
+  gdp_usd_tn: 0.0306
+  asset_multiplier: 2.6
+  cash_usd_bn: 13.8
+  daily_opex_usd_bn: 0.056
+  stock_days: 225
+  transit_import_share: 0.45
+  self_sufficiency: 0.72
+  fixed_cost_share: 0.45
+  volatility: 0.35
+  export_markets: 9
+  export_to_shock_share: 0.36
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+- id: TSMC
+  label: 台积电 (TSMC)
+  role: 震中
+  power: 88
+  control: 78
+  gdp_usd_tn: 0.0901
+  asset_multiplier: 1.5
+  cash_usd_bn: 68.0
+  daily_opex_usd_bn: 0.125
+  stock_days: 82
+  transit_import_share: 0.75
+  self_sufficiency: 0.45
+  fixed_cost_share: 0.46
+  volatility: 0.38
+  export_markets: 10
+  export_to_shock_share: 0.65
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: SKHYNIX
+  label: SK 海力士 (SK Hynix)
+  role: 第三方
+  power: 64
+  control: 62
+  gdp_usd_tn: 0.0482
+  asset_multiplier: 1.9
+  cash_usd_bn: 10.5
+  daily_opex_usd_bn: 0.085
+  stock_days: 95
+  transit_import_share: 0.55
+  self_sufficiency: 0.62
+  fixed_cost_share: 0.55
+  volatility: 0.48
+  export_markets: 8
+  export_to_shock_share: 0.48
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+- id: NVDA
+  label: 英伟达 (NVIDIA)
+  role: 受害方
+  power: 92
+  control: 82
+  gdp_usd_tn: 0.1305
+  asset_multiplier: 1.4
+  cash_usd_bn: 43.2
+  daily_opex_usd_bn: 0.135
+  stock_days: 78
+  transit_import_share: 0.95
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.25
+  volatility: 0.52
+  export_markets: 10
+  export_to_shock_share: 0.55
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: AMD
+  label: AMD (超威半导体)
+  role: 受益方
+  power: 52
+  control: 24
+  gdp_usd_tn: 0.0258
+  asset_multiplier: 1.2
+  cash_usd_bn: 5.1
+  daily_opex_usd_bn: 0.056
+  stock_days: 115
+  transit_import_share: 0.60
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.38
+  volatility: 0.48
+  export_markets: 9
+  export_to_shock_share: 0.42
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: medium
+- id: HUAWEI
+  label: 华为昇腾 (Huawei)
+  role: 受益方
+  power: 76
+  control: 45
+  gdp_usd_tn: 0.1180
+  asset_multiplier: 2.3
+  cash_usd_bn: 68.0
+  daily_opex_usd_bn: 0.265
+  stock_days: 90
+  transit_import_share: 0.40
+  self_sufficiency: 0.65
+  fixed_cost_share: 0.50
+  volatility: 0.34
+  export_markets: 10
+  export_to_shock_share: 0.22
+  strategic_intent_group: 3
+  evidence: [S2]
+  confidence: medium
+- id: FOXCONN
+  label: 鸿海精密 / 富士康 (Foxconn)
+  role: 受害方
+  power: 84
+  control: 44
+  gdp_usd_tn: 0.2100
+  asset_multiplier: 2.7
+  cash_usd_bn: 35.0
+  daily_opex_usd_bn: 0.545
+  stock_days: 42
+  transit_import_share: 0.85
+  self_sufficiency: 0.30
+  fixed_cost_share: 0.72
+  volatility: 0.34
+  export_markets: 8
+  export_to_shock_share: 0.58
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: SMCI
+  label: 超微电脑 (Supermicro)
+  role: 受害方
+  power: 46
+  control: 26
+  gdp_usd_tn: 0.0215
+  asset_multiplier: 2.4
+  cash_usd_bn: 2.1
+  daily_opex_usd_bn: 0.055
+  stock_days: 48
+  transit_import_share: 0.90
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.62
+  volatility: 0.68
+  export_markets: 6
+  export_to_shock_share: 0.62
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+- id: MSFT
+  label: 微软 Azure (Microsoft)
+  role: 受害方
+  power: 98
+  control: 60
+  gdp_usd_tn: 0.2451
+  asset_multiplier: 1.9
+  cash_usd_bn: 75.5
+  daily_opex_usd_bn: 0.380
+  stock_days: 45
+  transit_import_share: 0.70
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.32
+  volatility: 0.24
+  export_markets: 16
+  export_to_shock_share: 0.18
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: CRWV
+  label: CoreWeave (高杠杆算力新云)
+  role: 受害方
+  power: 32
+  control: 18
+  gdp_usd_tn: 0.0021
+  asset_multiplier: 3.6
+  cash_usd_bn: 0.95
+  daily_opex_usd_bn: 0.012
+  stock_days: 22
+  transit_import_share: 0.95
+  self_sufficiency: 0.05
+  fixed_cost_share: 0.62
+  volatility: 0.65
+  export_markets: 3
+  export_to_shock_share: 0.72
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: medium
+
+relations:
+- source: ASML
+  target: TSMC
+  type: supply_chain
+  weight: 8
+  buffer: physical
+  evidence: [S1]
+  note: EUV 光刻机上游单源设备供给
+- source: TSMC
+  target: NVDA
+  type: supply_chain
+  weight: 10
+  buffer: physical
+  evidence: [S1, S2]
+  note: 4nm/3nm 与 CoWoS 先进封装绝对单源通道
+- source: SKHYNIX
+  target: NVDA
+  type: supply_chain
+  weight: 8
+  buffer: physical
+  evidence: [S2]
+  note: HBM3E 高带宽内存主力供应
+- source: NVDA
+  target: FOXCONN
+  type: supply_chain
+  weight: 9
+  buffer: physical
+  evidence: [S1]
+  note: GB200 整机机柜 GPU 配额直供
+- source: NVDA
+  target: SMCI
+  type: supply_chain
+  weight: 9
+  buffer: physical
+  evidence: [S1]
+  note: 液冷 AI 服务器芯片配额（高度单一依赖）
+- source: FOXCONN
+  target: MSFT
+  type: supply_chain
+  weight: 7
+  buffer: physical
+  evidence: [S1]
+  note: Azure AI 算力机柜整机交付
+- source: SMCI
+  target: CRWV
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S1]
+  note: 算力集群整机交付延误直接拖累上架计费
+- source: NVDA
+  target: CRWV
+  type: capital_flow
+  weight: 6
+  buffer: cash_runway
+  evidence: [S1]
+  note: GPU 抵押融资与交付节奏直接触发新云现金跑道挤压
+- source: NVDA
+  target: SMCI
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1]
+  note: 芯片预付款与存货周转占用直接考验超微电脑 38 天现金跑道
+- source: NVDA
+  target: AMD
+  type: competition
+  weight: 7
+  semantics: relief
+  evidence: [S2]
+  note: 算力缺口推动云买方扩大 AMD MI325 备选采购
+- source: NVDA
+  target: HUAWEI
+  type: competition
+  weight: 6
+  semantics: relief
+  evidence: [S2]
+  note: 本土智算中心加速切向华为昇腾生态
+- source: SMCI
+  target: FOXCONN
+  type: substitute
+  weight: 6
+  semantics: reroute
+  evidence: [S1]
+  note: 超微电脑交付或现金承压时部分机柜订单回流鸿海
+- source: NVDA
+  target: TSMC
+  type: demand_loss
+  weight: 8
+  share: 0.31
+  export_revenue_usd_bn: 28.5
+  evidence: [S1]
+  note: 反向需求回流：英伟达出货受阻通过约 31% 营收占比反噬台积电先进封装稼动率
+- source: NVDA
+  target: SKHYNIX
+  type: demand_loss
+  weight: 8
+  share: 0.37
+  export_revenue_usd_bn: 18.0
+  evidence: [S1]
+  note: 反向需求回流：AI GPU 延迟拉货直接冲击海力士 HBM3E 订单
+- source: TSMC
+  target: ASML
+  type: demand_loss
+  weight: 7
+  share: 0.38
+  export_revenue_usd_bn: 11.8
+  evidence: [S1]
+  note: 反向需求回流：晶圆厂放缓资本开支延后阿斯麦光刻机验收

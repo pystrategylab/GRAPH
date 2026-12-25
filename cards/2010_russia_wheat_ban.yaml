@@ -5,6 +5,9 @@ profiles:
 - geo
 - macro
 epicenter: RUS
+instrument: price_shock
+instruments: [price_shock, export_control]
+phenomenon: 粮食价格
 steps: 6
 step_days: 45
 time_window: 2010-08 — 2011-02（禁令发布至延长）

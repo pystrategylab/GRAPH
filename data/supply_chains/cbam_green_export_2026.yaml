@@ -1,0 +1,29 @@
+key: cbam_green_export_2026
+label: 欧盟 CBAM 碳关税正式开征与高耗能出口企业洗牌矩阵（2026）
+sector: 钢铁 / 电解铝 / 化工 / 汽车零部件对欧出口
+year: 2026
+default_epicenter: EU_CBAM_REG
+default_shock_mode: regulatory_squeeze
+sources:
+- 欧盟 CBAM 条例 (EU) 2023/956（2026 年 1 月正式进入收费期）
+- 欧洲碳配额（EU ETS）2025 价格区间（€70–95/吨 CO2）与中欧钢铝工艺碳强度公开测算
+notes: >
+  面向对欧出口重工业/汽配/基础材料企业的 ESG 与合规洗牌多跳咨询矩阵（7 节点非星型，0 重边）：
+  欧盟 CBAM 监管（EU_CBAM_REG）→ 传统高碳煤电出口商（HIGH_CARBON_EXP）与绿电低碳龙头（GREEN_LEADER_EXP）→
+  零部件深加工（CN_TIER1 / EU_PLANT）→ 欧洲整车与装备大买方（EU_AUTO_BUYER / VW）与欧洲本土低碳钢厂（EU_GREEN_STEEL）。
+
+flows:
+  - {supplier: EU_CBAM_REG, customer: HIGH_CARBON_EXP, annual_usd_bn: 4.2, relation_type: regulation, note: 传统煤电工艺碳排高，需按欧盟碳价全额购买 CBAM 凭证}
+  - {supplier: EU_CBAM_REG, customer: GREEN_LEADER_EXP, annual_usd_bn: 3.8, relation_type: regulation, note: 绿电与再生工艺碳足迹低，CBAM 强制合规成本显著低于同行}
+  - {supplier: HIGH_CARBON_EXP, customer: CN_TIER1, annual_usd_bn: 1.8, relation_type: supply_chain, note: 高碳基础钢铝原料流向国内出口零部件深加工商}
+  - {supplier: HIGH_CARBON_EXP, customer: EU_AUTO_BUYER, annual_usd_bn: 3.9, relation_type: supply_chain, note: 传统高碳出口商直供欧洲装备与整车客户}
+  - {supplier: GREEN_LEADER_EXP, customer: EU_PLANT, annual_usd_bn: 2.6, relation_type: supply_chain, note: 低碳绿电铝钢直供东欧本地化制造基地}
+  - {supplier: GREEN_LEADER_EXP, customer: EU_AUTO_BUYER, annual_usd_bn: 4.4, relation_type: supply_chain, note: 绿电认证金属与模组直供欧洲大买方}
+  - {supplier: CN_TIER1, customer: VW, annual_usd_bn: 2.1, relation_type: supply_chain, note: 出口精密金属件交付欧洲整车厂，承载隐含碳成本传导}
+  - {supplier: EU_PLANT, customer: VW, annual_usd_bn: 3.5, relation_type: supply_chain, note: 东欧本地化低碳基地交付欧洲整车厂}
+  - {supplier: EU_GREEN_STEEL, customer: EU_AUTO_BUYER, annual_usd_bn: 9.5, relation_type: supply_chain, note: 欧洲本土低碳基础材料主力供应}
+  - {supplier: VW, customer: HIGH_CARBON_EXP, annual_usd_bn: 2.4, relation_type: capital_flow, note: 欧洲整车买家要求高碳供应商分摊碳凭证成本并压长结算账期}
+
+substitutes:
+  - {source: HIGH_CARBON_EXP, target: GREEN_LEADER_EXP, type: competition, weight: 8, semantics: relief, note: 高碳中小出口商出清后，欧洲客户将合规订单转向绿电低碳龙头}
+  - {source: HIGH_CARBON_EXP, target: EU_GREEN_STEEL, type: competition, weight: 7, semantics: relief, note: 碳关税拉平价差后，部分基础钢铝订单回流欧洲本土低碳钢厂}

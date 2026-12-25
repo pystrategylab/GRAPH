@@ -1,0 +1,184 @@
+key: 2019_boeing_737max_grounding_chain
+label: 2019—2020 波音 737 MAX 全球停飞与航空供应链停产
+profile: micro
+profiles:
+- micro
+epicenter: BOEING
+instrument: outage
+phenomenon: 供应链断点
+steps: 5
+step_days: 60
+time_window: 2019年3月—2020年11月
+narrative: 2019 年 3 月波音 737 MAX 遭全球停飞并于年底全面停产，沿单一机型供应链瞬间传导至机身主供应商势必锐（Spirit AeroSystems，约 79% 营收绑定波音）与二级英国航空结构件商 Senior plc，引发大裁员与巨亏；发动机合资方 GE/Safran 凭后市场维修收入形成较厚缓冲；全波音机队的西南航空运力受损；欧洲空客（Airbus）A320neo 积压订单暴增成为最大受益方。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（企业历史同构补强 2026-12-20）
+updated_at: '2026-12-20'
+sources:
+- Boeing / Spirit AeroSystems / Senior plc / GE / Southwest Airlines / Airbus FY2019—FY2020 Form 10-K 与年报
+- FAA 737 MAX Grounding & Return to Service Timeline (2019—2020)
+notes: 单一核心平台/主机厂停产冲击重资产航空供应链的经典历史锚点。
+
+actors:
+- id: BOEING
+  label: 波音公司 (Boeing · 737 MAX 停飞停产源)
+  role: 震中
+  power: 96
+  control: 64
+  asset_multiplier: 3.4
+  cash_usd_bn: 10.0
+  daily_opex_usd_bn: 0.210
+  stock_days: 65
+  transit_import_share: 0.40
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.48
+  volatility: 0.55
+  export_markets: 12
+  export_to_shock_share: 0.20
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: SPIRIT_AERO
+  label: 势必锐航空 (Spirit Aero · 79% 营收绑死波音)
+  role: 受害方
+  power: 38
+  control: 26
+  asset_multiplier: 3.3
+  cash_usd_bn: 1.80
+  daily_opex_usd_bn: 0.022
+  stock_days: 35
+  transit_import_share: 0.85
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.55
+  volatility: 0.62
+  export_markets: 3
+  export_to_shock_share: 0.79
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: SENIOR_PLC
+  label: Senior plc (二级航发/结构件供应商 · 二跳重创)
+  role: 受害方
+  power: 24
+  control: 12
+  asset_multiplier: 2.6
+  cash_usd_bn: 0.25
+  daily_opex_usd_bn: 0.0032
+  stock_days: 40
+  transit_import_share: 0.72
+  self_sufficiency: 0.28
+  fixed_cost_share: 0.48
+  volatility: 0.56
+  export_markets: 5
+  export_to_shock_share: 0.60
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: SOUTHWEST
+  label: 西南航空 (全波音 737 机队 · 运力受损)
+  role: 受害方
+  power: 62
+  control: 32
+  asset_multiplier: 2.4
+  cash_usd_bn: 4.10
+  daily_opex_usd_bn: 0.055
+  stock_days: 55
+  transit_import_share: 0.60
+  self_sufficiency: 0.40
+  fixed_cost_share: 0.44
+  volatility: 0.44
+  export_markets: 6
+  export_to_shock_share: 0.50
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: GE_SAFRAN
+  label: GE / Safran 航发合资 (LEAP 延期但维修后市场缓冲)
+  role: 受害方
+  power: 78
+  control: 55
+  asset_multiplier: 2.2
+  cash_usd_bn: 18.0
+  daily_opex_usd_bn: 0.190
+  stock_days: 75
+  transit_import_share: 0.42
+  self_sufficiency: 0.62
+  fixed_cost_share: 0.36
+  volatility: 0.36
+  export_markets: 10
+  export_to_shock_share: 0.32
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: AIRBUS
+  label: 空中客车 (Airbus · A320neo 全面吸纳窄体机份额)
+  role: 受益方
+  power: 94
+  control: 58
+  asset_multiplier: 2.5
+  cash_usd_bn: 22.0
+  daily_opex_usd_bn: 0.185
+  stock_days: 80
+  transit_import_share: 0.25
+  self_sufficiency: 0.68
+  fixed_cost_share: 0.38
+  volatility: 0.32
+  export_markets: 14
+  export_to_shock_share: 0.15
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+
+relations:
+- source: BOEING
+  target: SPIRIT_AERO
+  type: supply_chain
+  weight: 9
+  buffer: physical
+  evidence: [S1]
+  note: 737 MAX 机身交付归零直接冲击势必锐近八成营收并迫使其裁员逾 3000 人
+- source: SPIRIT_AERO
+  target: SENIOR_PLC
+  type: supply_chain
+  weight: 7
+  buffer: physical
+  evidence: [S1]
+  note: 机身停产二跳传导至英国二级航空导管与结构件制造商
+- source: BOEING
+  target: SOUTHWEST
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S1]
+  note: 西南航空 34 架 MAX 停飞且新机延期，2019 年直接营业利润损失超 8 亿美元
+- source: BOEING
+  target: GE_SAFRAN
+  type: supply_chain
+  weight: 5
+  buffer: physical
+  evidence: [S1]
+  note: LEAP-1B 发动机交付积压现金流承压，但同时供货空客 A320neo 与维修后市场大幅对冲
+- source: BOEING
+  target: AIRBUS
+  type: substitute
+  semantics: reroute
+  weight: 7
+  evidence: [S1]
+  note: 2019 年空客交付 863 架超越波音重夺全球第一，A320neo 吃下大量替代订单
+
+ground_truth:
+  ranked:
+  - SPIRIT_AERO
+  - SENIOR_PLC
+  - SOUTHWEST
+  - GE_SAFRAN
+  beneficiaries:
+  - AIRBUS
+  basis: 势必锐 2020 年营收腰斩（-57%）巨亏 8.7 亿美元；Senior plc 航空部门营收骤降 41% 陷入亏损；西南航空 2019 年因 MAX 停飞营业利润受损 8.28 亿美元；GE 航空靠空客 LEAP-1A 与维修后市场维持正现金流；空客 2019 年重登全球最大飞机制造商宝座。
+  evidence: [S1, S2]
+  magnitude_gap: 单一机型停产属非价格型物理停线冲击，仅验证上下游受损相对顺序与空客转单受益方向，不声明财报净利跌幅锚点。
+
+calibration:
+  sourced: [cash_usd_bn, daily_opex_usd_bn, stock_days, asset_multiplier]
+  judgment: [control, fixed_cost_share, power, volatility]
+  note: 2019—2020 年报公开数据；Spirit Aero 79% 波音营收占比见 FY2019 10-K。

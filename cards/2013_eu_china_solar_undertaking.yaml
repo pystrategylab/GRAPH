@@ -4,6 +4,8 @@ profile: micro
 profiles:
 - micro
 epicenter: EC
+instrument: quota
+phenomenon: 贸易准入
 steps: 8
 step_days: 45
 time_window: 2013-06-06 — 2014-06（临时税生效至价格承诺执行满一年）

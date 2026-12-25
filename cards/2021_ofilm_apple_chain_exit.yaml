@@ -1,0 +1,210 @@
+key: 2021_ofilm_apple_chain_exit
+label: 2021 欧菲光移出苹果供应链（单一超大客户砍单危机）
+profile: micro
+profiles:
+- micro
+epicenter: AAPL
+instrument: outage
+phenomenon: 供应链断点
+steps: 5
+step_days: 60
+time_window: 2021年3月—2022年12月
+narrative: 2021 年 3 月苹果正式终止与欧菲光的特定摄像头模组采购关系（该大客户曾贡献欧菲光约 30% 营收），触发欧菲光大额资产减值、产能闲置与连续两年巨额亏损，并向其配套小镜头/辅料厂二跳传导；同属果链但客户与产品线更分散的立讯精密保持稳健；韩国 LG Innotek 与舜宇光学则承接切出的高端光学模组与镜头订单明显受益。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（企业历史同构补强 2026-12-20）
+updated_at: '2026-12-20'
+sources:
+- 欧菲光 / 立讯精密 / 闻泰科技 / 舜宇光学 / LG Innotek 2021—2022 年度报告与重大事项公告
+- 消费电子光学供应链份额追踪报告（Counterpoint / TrendForce 2021—2022）
+notes: 单一超大客户突然砍单（大客户集中度风险）最具代表性的企业史料锚点，直接服务于专精特新拟 IPO 持续经营压力测试赛道。
+
+actors:
+- id: AAPL
+  label: 苹果 (Apple · 终止特定采购源)
+  role: 震中
+  power: 100
+  control: 66
+  asset_multiplier: 1.8
+  cash_usd_bn: 62.0
+  daily_opex_usd_bn: 0.720
+  stock_days: 60
+  transit_import_share: 0.25
+  self_sufficiency: 0.60
+  fixed_cost_share: 0.25
+  volatility: 0.24
+  export_markets: 14
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: OFILM
+  label: 欧菲光 (失去约 30% 苹果营收 · 产能减值巨亏)
+  role: 受害方
+  power: 36
+  control: 20
+  asset_multiplier: 3.1
+  cash_usd_bn: 0.55
+  daily_opex_usd_bn: 0.0110
+  stock_days: 35
+  transit_import_share: 0.85
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.52
+  volatility: 0.62
+  export_markets: 3
+  export_to_shock_share: 0.70
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: high
+- id: OFILM_SUB
+  label: 欧菲专属光学辅料与二供模组厂 (二跳砍单)
+  role: 受害方
+  power: 20
+  control: 8
+  asset_multiplier: 3.2
+  cash_usd_bn: 0.05
+  daily_opex_usd_bn: 0.0012
+  stock_days: 30
+  transit_import_share: 0.88
+  self_sufficiency: 0.18
+  fixed_cost_share: 0.50
+  volatility: 0.60
+  export_markets: 3
+  export_to_shock_share: 0.75
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+- id: WINGTECH
+  label: 闻泰科技 (收购得尔塔光学厂过渡期承压)
+  role: 受害方
+  power: 46
+  control: 24
+  asset_multiplier: 2.3
+  cash_usd_bn: 1.40
+  daily_opex_usd_bn: 0.0190
+  stock_days: 55
+  transit_import_share: 0.55
+  self_sufficiency: 0.45
+  fixed_cost_share: 0.42
+  volatility: 0.48
+  export_markets: 6
+  export_to_shock_share: 0.38
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: LUXSHARE
+  label: 立讯精密 (多品类绑定稳固 · 温和情绪扰动)
+  role: 第三方
+  power: 68
+  control: 40
+  asset_multiplier: 2.4
+  cash_usd_bn: 2.80
+  daily_opex_usd_bn: 0.0550
+  stock_days: 60
+  transit_import_share: 0.40
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.34
+  volatility: 0.36
+  export_markets: 7
+  export_to_shock_share: 0.30
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: LG_INNOTEK
+  label: LG Innotek (承接高端摄像头模组转单)
+  role: 受益方
+  power: 64
+  control: 46
+  asset_multiplier: 2.1
+  cash_usd_bn: 1.20
+  daily_opex_usd_bn: 0.0280
+  stock_days: 65
+  transit_import_share: 0.35
+  self_sufficiency: 0.62
+  fixed_cost_share: 0.36
+  volatility: 0.38
+  export_markets: 9
+  export_to_shock_share: 0.25
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: SUNNY_OPTICAL
+  label: 舜宇光学 (切入苹果镜头/模组承接转单)
+  role: 受益方
+  power: 66
+  control: 44
+  asset_multiplier: 1.8
+  cash_usd_bn: 1.65
+  daily_opex_usd_bn: 0.0120
+  stock_days: 65
+  transit_import_share: 0.30
+  self_sufficiency: 0.60
+  fixed_cost_share: 0.34
+  volatility: 0.36
+  export_markets: 10
+  export_to_shock_share: 0.20
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: high
+
+relations:
+- source: AAPL
+  target: OFILM
+  type: supply_chain
+  weight: 9
+  buffer: physical
+  evidence: [S1]
+  note: 苹果终止特定摄像头模组采购，直接打掉欧菲光约 30% 营收与专用产线利用率
+- source: OFILM
+  target: OFILM_SUB
+  type: supply_chain
+  weight: 8
+  buffer: physical
+  evidence: [S1]
+  note: 欧菲停产广州相关产线后向专属镜头/音圈马达辅料厂二跳砍单
+- source: OFILM
+  target: WINGTECH
+  type: supply_chain
+  weight: 4
+  buffer: physical
+  evidence: [S1]
+  note: 闻泰收购广州得尔塔产线后经历重审与爬坡过渡期承压
+- source: AAPL
+  target: LUXSHARE
+  type: supply_chain
+  weight: 2
+  buffer: physical
+  evidence: [S1]
+  note: 市场短期担忧果链集中度，但立讯实际订单继续增长
+- source: OFILM
+  target: LG_INNOTEK
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S1, S2]
+  note: LG Innotek 承接欧菲退出后的主力高端摄像头模组份额
+- source: OFILM
+  target: SUNNY_OPTICAL
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S1, S2]
+  note: 舜宇光学借机加速切入苹果光学供应链承接部分增量
+
+ground_truth:
+  ranked:
+  - OFILM
+  - OFILM_SUB
+  - WINGTECH
+  - LUXSHARE
+  beneficiaries:
+  - LG_INNOTEK
+  - SUNNY_OPTICAL
+  basis: 欧菲光 2021 年营收同比骤降 52.8%、净亏损 26.25 亿元（2022 年续亏 51.8 亿元），其专属上游辅料商同步断单亏损；闻泰收购得尔塔后经历验证爬坡亏损；立讯精密 2021 年营收增长 66% 稳健扩张；LG Innotek 2021 年光学部门营收大增 56% 创纪录，舜宇光学同年切入苹果供应链。
+  evidence: [S1, S2]
+  magnitude_gap: 单一大客户砍单属非价格型订单中断，仅检验受害梯队与转单受益方向，不声明绝对营收跌幅锚点。
+
+calibration:
+  sourced: [cash_usd_bn, daily_opex_usd_bn, stock_days, asset_multiplier]
+  judgment: [control, fixed_cost_share, power, volatility]
+  note: 财务指标依据 2021 年公开年报；欧菲光 30% 营收占比见 2021-03-16 重大事项公告。

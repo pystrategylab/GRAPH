@@ -24,6 +24,12 @@ def main() -> None:
     except Exception:
         pass
 
+    #: 启动就报「能不能写」：只读属性会让所有改动静默失效（2026-11-29 踩过三轮），
+    #: 那一行提示比事后排查便宜得多。
+    from core import preflight
+
+    preflight.require_writable()
+
     parser = argparse.ArgumentParser(description="GRAPH 传导机制历史回测")
     parser.add_argument("--case", default="", help="只跑指定案例 key（默认全部）")
     parser.add_argument(

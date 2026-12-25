@@ -1,0 +1,44 @@
+# 自主研究循环的待办清单。状态：open / in_progress / blocked / done。
+# priority: P0 最高。验收指标要可验证，不写“感觉更好”。
+- id: fact-gate-hard
+  priority: P0
+  type: engineering
+  question: "草稿/反事实/证据缺口卡是否应默认禁止具名排名，而不是只出警告？"
+  acceptance: "CLI/UI 默认拒绝或显式 --allow-draft；测试覆盖；不降低现有 flat/scope/analogue 闸。"
+  status: done
+- id: advisor-rules-star-and-no-hallucination
+  priority: P0
+  type: engineering
+  question: "璇玑提示词是否把星型介数、模型/种子口径、禁止编造不存在的 2.0 倍对抗放大写成硬规则？"
+  acceptance: "core/advisor.py 的 _SHARED_RULES 明确约束；用 1973 场景回归检查；测试或脚本断言存在。"
+  status: done
+- id: card-pharma-api
+  priority: P1
+  type: data
+  question: "美国医药 API/成品药进口依赖是否缺卡？"
+  acceptance: "新增 scenario/verified 卡；有 as_of/sources/evidence；角色可判；不伪造 ground truth。"
+  status: done
+- id: card-cobalt
+  priority: P1
+  type: data
+  question: "刚果金 2026-11-30 钴出口暂停是否缺卡？"
+  acceptance: "卡有来源与假设；作为情景卡而非史料；角色可查；无 ground_truth 不伪造 5 模型命中（标 N/A）。"
+  status: done
+- id: hub-audit-1979
+  priority: P1
+  type: research
+  question: "1979 第二次石油危机是否存在与 1973 不同的结构/流量/政策枢纽结构？"
+  acceptance: "生成多指标审计并与 1973 对照；不把结构介数当客观枢纽。"
+  status: done
+- id: hub-audit-1973
+  priority: P1
+  type: research
+  question: "1973 多指标枢纽审计：结构/有向流量/进口依赖/政策/敏感性"
+  acceptance: "reports/hub_audit_1973.md 生成；测试通过。"
+  status: done
+- id: export-loss-1973
+  priority: P2
+  type: research
+  question: "1973 出口国补全与星型闸"
+  acceptance: "14 节点/35 边；star_center 清空；审计重跑。"
+  status: done

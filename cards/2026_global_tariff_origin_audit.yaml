@@ -1,0 +1,315 @@
+key: 2026_global_tariff_origin_audit
+label: 全球关税战 2.0：美对华加税与墨西哥/越南原产地穿透博弈（2026—2027）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: USA
+instrument: tariff
+instruments:
+- tariff
+- trade_restriction
+as_of: '2026-12-20'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 情景假设：美方对华升级全面关税，并同步对墨西哥（USMCA 复审）与越南/东南亚转口商品启动原产地穿透审查的首年窗口
+narrative: >
+  情景假设美方将对华综合关税进一步上调，并同步通过 USMCA 原产地规则复审与东南亚反规避调查，
+  封堵「中国中间品 → 墨西哥/越南/马来西亚组装 → 美国消费终端」的转口通道，同时对欧盟机电/汽车加征普遍基准关税。
+  图谱构建非星型多跳制造与贸易网络，叠加中国与欧盟对美农产品、航空、消费电子的平行定向反向回流边（demand_loss）
+  及出口收入卫星账（export_loss），用于检验「原产地穿透的有效性、东南亚/墨西哥摇摆枢纽选边临界点、以及美方自身通胀/出口回旋镖」。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-12-20'
+power_anchor:
+  reference_usd_tn: 28.8
+  note: 基于 IMF 2024 GDP 基准缩放
+sources:
+- IMF World Economic Outlook (Oct 2024) — 各国 GDP、外储与月度进口口径
+- UN Comtrade / US Census Bureau (2024) — 美国自华/墨/越/欧货物贸易与对华出口基准
+- WTO / USTR 公开原产地规则与反规避审查口径（2025—2026）
+notes: >
+  草稿情景卡（status: draft，无 ground_truth，不参与历史回测）。
+  非星型多跳构造：除美方直接加税边外，显式建模 CHN→MEX、CHN→VNM、CHN→MYS、KOR→VNM 中间品供应链，
+  以及 CHN→USA、EU→USA 反向需求回流（demand_loss）。
+  本卡走 market_access（市场准入）口径，主受损读数为无量纲结构脆弱度指数，
+  真实美元/GDP 反向反噬看 export_loss 卫星账与 feedback_pct。
+
+actors:
+- id: USA
+  label: 美国（关税与原产地穿透发起方）
+  role: 震中
+  power: 100
+  control: 68
+  gdp_usd_tn: 28.8
+  reserves_usd_bn: 245.0
+  monthly_import_usd_bn: 265.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.5
+  stock_days: 110
+  volatility: 0.28
+  strategic_intent_group: 1
+  self_sufficiency: 0.72
+  export_markets: 14
+  export_to_shock_share: 0.08
+  external_debt_gdp: 0.96
+  fx_debt_share: 0.05
+  financial_openness: 0.95
+  swift_dependency: 0.15
+  evidence: [S1, S2]
+  confidence: medium
+- id: CHN
+  label: 中国（核心制造与中间品源头）
+  role: 受害方
+  power: 65
+  control: 42
+  gdp_usd_tn: 18.5
+  reserves_usd_bn: 3250.0
+  monthly_import_usd_bn: 215.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 2.0
+  stock_days: 90
+  volatility: 0.40
+  strategic_intent_group: 2
+  self_sufficiency: 0.55
+  export_markets: 11
+  export_to_shock_share: 0.147
+  external_debt_gdp: 0.14
+  fx_debt_share: 0.45
+  financial_openness: 0.35
+  swift_dependency: 0.42
+  evidence: [S1, S2]
+  confidence: medium
+- id: MEX
+  label: 墨西哥（北美近岸组装摇摆枢纽）
+  role: 摇摆枢纽
+  power: 28
+  control: 14
+  gdp_usd_tn: 1.84
+  reserves_usd_bn: 225.0
+  monthly_import_usd_bn: 51.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.9
+  stock_days: 45
+  volatility: 0.44
+  strategic_intent_group: 3
+  self_sufficiency: 0.22
+  export_markets: 5
+  export_to_shock_share: 0.78
+  external_debt_gdp: 0.34
+  fx_debt_share: 0.76
+  financial_openness: 0.78
+  swift_dependency: 0.78
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: VNM
+  label: 越南（东南亚电子与轻工转口枢纽）
+  role: 摇摆枢纽
+  power: 20
+  control: 10
+  gdp_usd_tn: 0.46
+  reserves_usd_bn: 88.0
+  monthly_import_usd_bn: 31.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 2.0
+  stock_days: 40
+  volatility: 0.46
+  strategic_intent_group: 3
+  self_sufficiency: 0.16
+  export_markets: 6
+  export_to_shock_share: 0.29
+  external_debt_gdp: 0.34
+  fx_debt_share: 0.85
+  financial_openness: 0.65
+  swift_dependency: 0.72
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: MYS
+  label: 马来西亚（封测与光伏电子中转）
+  role: 摇摆枢纽
+  power: 18
+  control: 9
+  gdp_usd_tn: 0.44
+  reserves_usd_bn: 115.0
+  monthly_import_usd_bn: 24.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.8
+  stock_days: 50
+  volatility: 0.38
+  strategic_intent_group: 3
+  self_sufficiency: 0.20
+  export_markets: 7
+  export_to_shock_share: 0.13
+  external_debt_gdp: 0.65
+  fx_debt_share: 0.62
+  financial_openness: 0.72
+  swift_dependency: 0.70
+  evidence: [S1, S2]
+  confidence: medium
+- id: EU
+  label: 欧盟（跨大西洋关税外溢与反制方）
+  role: 受害方
+  power: 68
+  control: 35
+  gdp_usd_tn: 19.4
+  reserves_usd_bn: 520.0
+  monthly_import_usd_bn: 210.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.6
+  stock_days: 95
+  volatility: 0.30
+  strategic_intent_group: 1
+  self_sufficiency: 0.48
+  export_markets: 12
+  export_to_shock_share: 0.20
+  external_debt_gdp: 0.90
+  fx_debt_share: 0.12
+  financial_openness: 0.92
+  swift_dependency: 0.35
+  evidence: [S1, S2]
+  confidence: medium
+- id: KOR
+  label: 韩国（东亚核心中间品供应方）
+  role: 受害方
+  power: 30
+  control: 20
+  gdp_usd_tn: 1.87
+  reserves_usd_bn: 415.0
+  monthly_import_usd_bn: 53.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.8
+  stock_days: 70
+  volatility: 0.36
+  strategic_intent_group: 1
+  self_sufficiency: 0.24
+  export_markets: 9
+  export_to_shock_share: 0.19
+  external_debt_gdp: 0.38
+  fx_debt_share: 0.68
+  financial_openness: 0.85
+  swift_dependency: 0.78
+  evidence: [S1, S2]
+  confidence: medium
+- id: IND
+  label: 印度（消费制造与手机转单承接方）
+  role: 受益方
+  power: 45
+  control: 16
+  gdp_usd_tn: 3.89
+  reserves_usd_bn: 655.0
+  monthly_import_usd_bn: 58.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.7
+  stock_days: 75
+  volatility: 0.35
+  strategic_intent_group: 3
+  self_sufficiency: 0.45
+  export_markets: 10
+  export_to_shock_share: 0.18
+  external_debt_gdp: 0.19
+  fx_debt_share: 0.65
+  financial_openness: 0.55
+  swift_dependency: 0.62
+  evidence: [S1, S2]
+  confidence: medium
+
+relations:
+- source: USA
+  target: CHN
+  type: sanction
+  weight: 8
+  buffer: market_access
+  evidence: [S2, S3]
+  note: 对华全面加征关税与取消最惠国待遇风险
+- source: USA
+  target: MEX
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence: [S2, S3]
+  note: USMCA 原产地复审与针对含华零部件的穿透加税威胁（对美出口占比近 80%）
+- source: USA
+  target: VNM
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence: [S2, S3]
+  note: 对越光伏/机电/消费电子启动反规避与双反关税调查
+- source: USA
+  target: MYS
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S2, S3]
+  note: 东南亚电子与组件转口抽检升级
+- source: USA
+  target: EU
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S2]
+  note: 对欧汽车、机械与制药普遍关税摩擦
+- source: CHN
+  target: MEX
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence: [S2, S3]
+  note: 中国汽配、家电与机电中间品经墨组装进入北美（非星型二跳通道）
+- source: CHN
+  target: VNM
+  type: trade
+  weight: 7
+  buffer: market_access
+  evidence: [S2, S3]
+  note: 珠三角与长三角电子/纺织中间品大规模配套越南组装厂
+- source: KOR
+  target: VNM
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S2]
+  note: 韩国三星/LG 在越电子组装体系受美原产地审查连带波及
+- source: CHN
+  target: MYS
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S2]
+  note: 中马机电及封测中间品跨境配套
+- source: CHN
+  target: IND
+  type: substitute
+  semantics: reroute
+  weight: 4
+  evidence: [S2, S3]
+  note: 消费电子与轻工组装由中国向印度分散承接部分转单
+- source: CHN
+  target: USA
+  type: demand_loss
+  weight: 7
+  revenue_share: 0.24
+  evidence: [S2]
+  note: 对等反制导致美企在华科技、农产品与波音订单反向回流受损
+- source: EU
+  target: USA
+  type: demand_loss
+  weight: 4
+  revenue_share: 0.14
+  evidence: [S2]
+  note: 欧盟对等反制美国工业品、威士忌与数字服务渠道
+
+export_loss:
+- source: CHN
+  target: USA
+  share: 0.22
+  export_revenue_usd_bn: 145.0
+  note: 美国对华年度货物出口基准约 1450 亿美元（2024 US Census 口径）；不含美企在华本地子公司销售
+- source: EU
+  target: USA
+  share: 0.14
+  export_revenue_usd_bn: 370.0
+  note: 美国对欧货物出口面临对等反制敞口（卫星账，不入主级联）

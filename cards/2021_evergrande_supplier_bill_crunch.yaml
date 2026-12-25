@@ -1,0 +1,189 @@
+key: 2021_evergrande_supplier_bill_crunch
+label: 2021 恒大商票违约与地产供应链账期挤兑
+profile: micro
+profiles:
+- micro
+epicenter: EVERGRANDE
+instrument: financial_sanction
+phenomenon: 金融汇率
+steps: 5
+step_days: 60
+time_window: 2021年6月—2022年12月
+narrative: 2021 年下半年中国恒大商业承兑汇票大规模逾期违约，直接击穿深度绑定其精装与建材供应链的上市公司资产负债表。高应收占比与高杠杆的广田集团陷入巨额坏账与破产重整，金螳螂与三棵树计提大额信用减值亏损；以 C 端零售为主、现款回笼强的欧派家居与央企保利发展、中海地产则逆势稳健并吸收市场份额。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（企业历史同构补强 2026-12-20）
+updated_at: '2026-12-20'
+sources:
+- 广田集团 / 金螳螂 / 三棵树 / 欧派家居 / 保利发展 / 中国海外发展 2021—2022 年度报告
+- 公开市场关于恒大商业承兑汇票逾期及精装供应链减值公告统计（2021—2022）
+notes: 中国产业链“180 天商票/应收账期挤兑”最具代表性的企业历史锚点，直接对照新能源车企与制造业长账期压测情景。
+
+actors:
+- id: EVERGRANDE
+  label: 中国恒大 (商票逾期违约源)
+  role: 震中
+  power: 88
+  control: 60
+  asset_multiplier: 4.5
+  cash_usd_bn: 1.5
+  daily_opex_usd_bn: 0.150
+  stock_days: 40
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.50
+  volatility: 0.72
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: GRANDLAND
+  label: 广田集团 (精装深度绑定 · 坏账破产重整)
+  role: 受害方
+  power: 28
+  control: 12
+  asset_multiplier: 4.4
+  cash_usd_bn: 0.12
+  daily_opex_usd_bn: 0.0045
+  stock_days: 35
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.44
+  volatility: 0.68
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: GOLD_MANTIS
+  label: 金螳螂 (建筑装饰龙头 · 计提大额商票减值)
+  role: 受害方
+  power: 46
+  control: 24
+  asset_multiplier: 3.1
+  cash_usd_bn: 0.75
+  daily_opex_usd_bn: 0.0110
+  stock_days: 45
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.44
+  volatility: 0.52
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: THREE_TREES
+  label: 三棵树 (工程涂料 · 商票减值但零售端分流缓冲)
+  role: 受害方
+  power: 38
+  control: 22
+  asset_multiplier: 3.0
+  cash_usd_bn: 0.36
+  daily_opex_usd_bn: 0.0046
+  stock_days: 50
+  self_sufficiency: 0.45
+  fixed_cost_share: 0.38
+  volatility: 0.48
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: SUB_MATERIAL
+  label: 区域中小瓷砖与门窗分包商 (二跳账期穿仓)
+  role: 受害方
+  power: 22
+  control: 10
+  asset_multiplier: 3.6
+  cash_usd_bn: 0.04
+  daily_opex_usd_bn: 0.0011
+  stock_days: 38
+  self_sufficiency: 0.25
+  fixed_cost_share: 0.50
+  volatility: 0.58
+  strategic_intent_group: 1
+  evidence: [S2]
+  confidence: medium
+- id: OPPEIN
+  label: 欧派家居 (C 端零售现款为主 · 低大B敞口稳健)
+  role: 第三方
+  power: 56
+  control: 34
+  asset_multiplier: 1.8
+  cash_usd_bn: 1.45
+  daily_opex_usd_bn: 0.0072
+  stock_days: 55
+  self_sufficiency: 0.65
+  fixed_cost_share: 0.30
+  volatility: 0.32
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: POLY_DEV
+  label: 保利发展 (央企低融资成本 · 逆势份额扩张)
+  role: 受益方
+  power: 84
+  control: 52
+  asset_multiplier: 2.1
+  cash_usd_bn: 26.5
+  daily_opex_usd_bn: 0.110
+  stock_days: 90
+  self_sufficiency: 0.72
+  fixed_cost_share: 0.28
+  volatility: 0.28
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: high
+
+relations:
+- source: EVERGRANDE
+  target: GRANDLAND
+  type: capital_flow
+  weight: 9
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 广田集团对恒大应收及商票占比超四成，违约后现金跑道迅速击穿进入重整
+- source: EVERGRANDE
+  target: GOLD_MANTIS
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 金螳螂计提逾 70 亿元减值导致 2021 年由盈转巨亏
+- source: EVERGRANDE
+  target: THREE_TREES
+  type: capital_flow
+  weight: 6
+  buffer: cash_runway
+  evidence: [S1]
+  note: 三棵树工程端商票逾期导致 2021 年亏损，但 C 端零售回款提供一定现金缓冲
+- source: GRANDLAND
+  target: SUB_MATERIAL
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S2]
+  note: 一级装饰商坏账向二级建材与劳务分包商传导，引发连锁现金链断裂
+- source: EVERGRANDE
+  target: OPPEIN
+  type: capital_flow
+  weight: 2
+  buffer: cash_runway
+  evidence: [S1]
+  note: 欧派工程大 B 占比低且对恒大敞口极小，C 端预收现金流护城河稳固
+- source: EVERGRANDE
+  target: POLY_DEV
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S1]
+  note: 民企出险后购房需求与土地资源向财务稳健的央企龙头集中
+
+ground_truth:
+  ranked:
+  - GRANDLAND
+  - SUB_MATERIAL
+  - GOLD_MANTIS
+  - THREE_TREES
+  - OPPEIN
+  beneficiaries:
+  - POLY_DEV
+  basis: 广田集团 2021—2022 连续巨亏净资产转负并进入司法重整，配套中小分包商普遍清盘；金螳螂 2021 年归母净亏损 49.5 亿元；三棵树 2021 年亏损 4.17 亿元但次年随零售转型扭亏；欧派家居 2021—2022 年净利润保持正增长；保利发展 2023 年跃居行业销售第一。
+  evidence: [S1, S2]
+  magnitude_gap: 商票坏账挤兑属现金流与信用冲击，模型读数仅作相对脆弱度排序检验，不与企业单年归母净利润跌幅直接对账。
+
+calibration:
+  sourced: [cash_usd_bn, daily_opex_usd_bn, asset_multiplier]
+  judgment: [control, fixed_cost_share, power, volatility]
+  note: 现金与日均支出基于 2021H1—FY2021 公开年报折算美元口径；固定成本率与控制力为判断值。

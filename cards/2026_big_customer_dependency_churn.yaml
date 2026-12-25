@@ -1,0 +1,271 @@
+key: 2026_big_customer_dependency_churn
+label: 2026「果链」式单一超大客户砍单与账期收紧压力测试（专精特新 / 拟 IPO 咨询情景）
+profile: micro
+profiles:
+- micro
+epicenter: AAPL
+instrument: trade_restriction
+as_of: '2026-12-20'
+assumption_status: scenario
+steps: 6
+step_days: 60
+time_window: 情景假设：2026 年消费电子终端巨头下调 30% 旗舰出货并推进供应链印度/东南亚转移与账期压紧
+narrative: |
+  专精特新/拟 IPO/大客户占比超 50% 制造业上市公司董秘与 CFO 高频咨询情景卡：
+  以消费电子「果链」真实年报参数为原型（AAPL → LUXSHARE / FOXCONN / QCOM / BOE / SAMSUNG / TSMC，
+  竞品 HUAWEI），量化测试单一超大客户砍单 + 资本开支绑定 + 账期压紧下，不同客户集中度与固定成本刚性的
+  供应商谁会穿仓、以及「客户多元化 vs 降固定成本刚性 vs 现金跑道扩容」的真实投入产出比。
+status: draft
+version: 1
+reviewer: 企业战略咨询实战情景（非史料案例）
+updated_at: '2026-12-20'
+sources:
+- Apple / Luxshare / Foxconn / BOE / Qualcomm / Samsung / TSMC / Huawei FY2024–FY2025 公开年报
+- Apple Top 200 Supplier List 与消费电子供应链产能外迁公开研报
+notes: >
+  非星型多跳大客户依赖压力测试卡（status: draft，无 ground_truth），专门检验「客户集中度过高」企业在
+  IPO 问询与董事会风控演练中的真实生存底线，同时打通 market_access、cash_runway 与 demand_loss。
+
+actors:
+- id: AAPL
+  label: 苹果 (Apple · 单一超大客户)
+  role: 震中
+  power: 98
+  control: 58
+  gdp_usd_tn: 0.391
+  asset_multiplier: 5.5
+  cash_usd_bn: 65.0
+  daily_opex_usd_bn: 0.730
+  stock_days: 12
+  transit_import_share: 0.40
+  self_sufficiency: 0.45
+  fixed_cost_share: 0.34
+  volatility: 0.25
+  export_markets: 18
+  export_to_shock_share: 0.22
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: LUXSHARE
+  label: 立讯精密 (大客户依赖 74%)
+  role: 受害方
+  power: 60
+  control: 28
+  gdp_usd_tn: 0.0368
+  asset_multiplier: 2.6
+  cash_usd_bn: 5.6
+  daily_opex_usd_bn: 0.092
+  stock_days: 48
+  transit_import_share: 0.80
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.54
+  volatility: 0.42
+  export_markets: 4
+  export_to_shock_share: 0.74
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: FOXCONN
+  label: 鸿海精密 / 富士康 (整机主力代工)
+  role: 受害方
+  power: 84
+  control: 44
+  gdp_usd_tn: 0.210
+  asset_multiplier: 2.4
+  cash_usd_bn: 35.0
+  daily_opex_usd_bn: 0.545
+  stock_days: 42
+  transit_import_share: 0.65
+  self_sufficiency: 0.30
+  fixed_cost_share: 0.46
+  volatility: 0.34
+  export_markets: 10
+  export_to_shock_share: 0.42
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: QCOM
+  label: 高通 (基带授权与自研替代风险)
+  role: 受害方
+  power: 64
+  control: 54
+  gdp_usd_tn: 0.039
+  asset_multiplier: 2.1
+  cash_usd_bn: 13.3
+  daily_opex_usd_bn: 0.078
+  stock_days: 112
+  transit_import_share: 0.50
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.42
+  volatility: 0.38
+  export_markets: 9
+  export_to_shock_share: 0.42
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: BOE
+  label: 京东方 (面板多客户二供)
+  role: 受害方
+  power: 56
+  control: 36
+  gdp_usd_tn: 0.0275
+  asset_multiplier: 2.1
+  cash_usd_bn: 9.8
+  daily_opex_usd_bn: 0.068
+  stock_days: 54
+  transit_import_share: 0.55
+  self_sufficiency: 0.60
+  fixed_cost_share: 0.56
+  volatility: 0.40
+  export_markets: 8
+  export_to_shock_share: 0.28
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: SAMSUNG
+  label: 三星电子 (面板存储多源巨头)
+  role: 第三方
+  power: 86
+  control: 42
+  gdp_usd_tn: 0.218
+  asset_multiplier: 1.3
+  cash_usd_bn: 76.0
+  daily_opex_usd_bn: 0.490
+  stock_days: 105
+  transit_import_share: 0.35
+  self_sufficiency: 0.70
+  fixed_cost_share: 0.52
+  volatility: 0.36
+  export_markets: 14
+  export_to_shock_share: 0.24
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: TSMC
+  label: 台积电 (先进制程代工)
+  role: 第三方
+  power: 88
+  control: 88
+  gdp_usd_tn: 0.0901
+  asset_multiplier: 1.5
+  cash_usd_bn: 68.0
+  daily_opex_usd_bn: 0.125
+  stock_days: 82
+  transit_import_share: 0.45
+  self_sufficiency: 0.45
+  fixed_cost_share: 0.46
+  volatility: 0.38
+  export_markets: 10
+  export_to_shock_share: 0.26
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: HUAWEI
+  label: 华为终端 (高端安卓/鸿蒙替代极)
+  role: 受益方
+  power: 76
+  control: 45
+  gdp_usd_tn: 0.118
+  asset_multiplier: 2.3
+  cash_usd_bn: 68.0
+  daily_opex_usd_bn: 0.265
+  stock_days: 90
+  transit_import_share: 0.40
+  self_sufficiency: 0.65
+  fixed_cost_share: 0.50
+  volatility: 0.34
+  export_markets: 10
+  export_to_shock_share: 0.18
+  strategic_intent_group: 3
+  evidence: [S1, S2]
+  confidence: high
+
+relations:
+- source: AAPL
+  target: LUXSHARE
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1]
+  note: 苹果大客户砍单叠加产线资本开支与账期压紧，直击 61 天现金跑道
+- source: AAPL
+  target: FOXCONN
+  type: supply_chain
+  weight: 6
+  buffer: market_access
+  evidence: [S1]
+  note: 旗舰机出货下调叠加产线外迁分流削减主力代工订单准入
+- source: AAPL
+  target: QCOM
+  type: tech_license
+  weight: 7
+  buffer: market_access
+  evidence: [S1]
+  note: 自研基带替代与出货收缩直接压缩高通授权与芯片订单
+- source: AAPL
+  target: BOE
+  type: supply_chain
+  weight: 5
+  buffer: market_access
+  evidence: [S1]
+  note: 面板采购削减，但京东方具备华为与国内安卓多客户缓冲
+- source: TSMC
+  target: QCOM
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S1]
+  note: 先进制程代工上游供给通道
+- source: SAMSUNG
+  target: FOXCONN
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S1]
+  note: 存储与 OLED 模组向整机代工厂供货
+- source: BOE
+  target: HUAWEI
+  type: substitute
+  weight: 7
+  semantics: reroute
+  evidence: [S2]
+  note: 京东方通过扩大华为旗舰 OLED 份额对冲单一大客户波动
+- source: AAPL
+  target: HUAWEI
+  type: competition
+  weight: 8
+  semantics: relief
+  evidence: [S2]
+  note: 苹果高端出货承压阶段，华为在亚太与本土市场承接替代需求
+- source: AAPL
+  target: LUXSHARE
+  type: demand_loss
+  weight: 9
+  share: 0.74
+  export_revenue_usd_bn: 27.2
+  evidence: [S1]
+  note: 反向营收回流：74% 单一大客户营收集中度构成极端砍单放大器
+- source: AAPL
+  target: FOXCONN
+  type: demand_loss
+  weight: 8
+  share: 0.44
+  export_revenue_usd_bn: 92.0
+  evidence: [S1]
+  note: 反向营收回流：苹果整机业务占鸿海总营收约 44%
+- source: FOXCONN
+  target: SAMSUNG
+  type: demand_loss
+  weight: 6
+  share: 0.08
+  export_revenue_usd_bn: 16.0
+  evidence: [S1]
+  note: 二阶回流：整机厂缩量向面板/存储上游传导
+- source: QCOM
+  target: TSMC
+  type: demand_loss
+  weight: 6
+  share: 0.14
+  export_revenue_usd_bn: 12.5
+  evidence: [S1]
+  note: 二阶回流：移动 SoC 客户缩量小幅反噬晶圆代工稼动率

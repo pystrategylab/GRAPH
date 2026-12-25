@@ -1,0 +1,178 @@
+key: 2022_ukraine_grain_corridor
+label: 2022 乌克兰粮食出口受阻（黑海走廊）
+profile: macro
+phenomenon: 粮食价格
+epicenter: UKR
+instrument: price_shock
+instruments: [price_shock, blockade]
+steps: 6
+step_days: 60
+time_window: 2022年2月—2023年3月
+narrative: 战争爆发后乌克兰黑海港口封锁，敖德萨等三港停运近五个月，全球小麦价格由战前约 320 美元/吨升至 2022 年 5 月近 450 美元，联合国与土耳其斡旋达成黑海谷物倡议后才逐步回落。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- G7 joint statement on Black Sea Grain Initiative（战前约 320 → 峰值近 450 美元/吨）
+- World Bank Pink Sheet：小麦年均价 2021 年 315 → 2022 年 430 美元/吨
+- FAO Food Price Index 2022
+actors:
+- id: UKR
+  label: 乌克兰
+  role: 震中
+  power: 30
+  control: 15
+  gdp_usd_tn: 0.16
+  commodity_export_share: 0.12
+  evidence:
+  - S1
+  confidence: low
+- id: EGY
+  label: 埃及
+  role: 受害方
+  power: 42
+  commodity_import_share: 0.03
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: TUR
+  label: 土耳其
+  role: 受害方
+  power: 60
+  commodity_import_share: 0.014
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: IDN
+  label: 印度尼西亚
+  role: 受害方
+  power: 50
+  commodity_import_share: 0.012
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: LBN
+  label: 黎巴嫩
+  role: 受害方
+  power: 20
+  commodity_import_share: 0.055
+  buffer_days: 30
+  evidence:
+  - S1
+  confidence: low
+- id: RUS
+  label: 俄罗斯
+  role: 受益方
+  power: 55
+  commodity_export_share: 0.1
+  evidence:
+  - S1
+  confidence: low
+- id: USA
+  label: 美国
+  role: 受益方
+  power: 93
+  commodity_export_share: 0.006
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: UKR
+  target: EGY
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: 黑海港口封锁
+- source: UKR
+  target: LBN
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: UKR
+  target: TUR
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: UKR
+  target: IDN
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: RUS
+  target: EGY
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S1
+  note: 俄粮改道，但需议价与保险
+- source: USA
+  target: EGY
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - LBN
+  - EGY
+  - TUR
+  - IDN
+  beneficiaries:
+  - RUS
+  - USA
+  basis: 黎巴嫩与埃及小麦进口依存度最高、财政最脆弱；土耳其既是进口国又是走廊斡旋方，受损被部分对冲；印尼进口结构更分散。俄美作为替代出口方受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是国际报价与港口通行量，不是各国产出损失。
+price_shock:
+  multiple: 1.37
+  caliber: annual_avg
+  share_caliber: grain_import_bill
+  basis: '**已核**（2026-12-05 联网查证）：World Bank 小麦年均价 2021 年 315 → 2022 年 430 美元/吨（1.37
+    倍）；G7 声明：战前约 320 → 2022-05 峰值近 450 美元/吨（1.41 倍）。取年均口径。'
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - commodity_export_share
+  - commodity_import_share
+  - control
+  - gdp_usd_tn
+  card_level_sourced:
+  - price_shock.multiple
+  - price_shock.caliber
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。卡片级价格倍数已联网核对，见 price_shock.basis。；【buffer_days
+    查证结论 2026-12-05】本卡的缓冲天数**无法逐国查证**：FAO 只公布全球谷物库存消费比（2021/22 约 28.7%，折合约 105 天），不分国别；该年代也无公开的分国库存天数序列。因此
+    buffer_days 保留为判断值，并在 run_signoff_kit.py 中被标为承重字段——引用本卡排序时必须声明这一点。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：buffer_days。 其余字段扰动后不改变受损前三，留 judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。
+    引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    buffer_days: buffer_days 逐节点取值（EGY 60 / TUR 60 / IDN 90 / LBN 30）。查证结论：FAO 2021/22
+      全球谷物库存消费比 28.7%（折合约 105 天），但**不分国别**，故本字段无法 sourced；全球均值也不能直接当国别值用。取值依据：黎巴嫩外汇枯竭、实际可用库存远低于账面，取
+      30；埃及与土耳其有国家储备与补贴体系，取 60；印尼国内产量高，取 90。可反驳点：全球 105 天与黎巴嫩 30 天相差三倍以上，这个差距本身是判断而非观测；若查到任何一国的实际库存天数，应优先用它替换。
+  pivotal:
+  - buffer_days
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  与 2010 俄小麦禁令卡的区别：那次是**出口国主动禁令**，这次是**进口方港口被封锁**。'

@@ -1,0 +1,167 @@
+key: 1988_us_drought
+label: 1988 美国大旱（粮食价格冲击）
+profile: macro
+phenomenon: 粮食价格
+epicenter: USA
+instrument: price_shock
+steps: 6
+step_days: 60
+time_window: 1988年5月—1989年4月
+narrative: 1988 年美国中西部遭遇严重干旱，玉米与大豆大幅减产，国内谷物价格显著上涨，饲料成本传导至畜牧与食品端。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- USDA：1988 年作物产量与价格统计
+- NOAA：1988 North American drought 记录
+- FAO Commodity Review and Outlook 1989
+- 世界谷物市场年均价 1987—1988（小麦 114→146、玉米 76→107、大米 230→302 美元/吨）
+- USDA：1988/89 营销年度玉米农场均价 2.54 美元/蒲式耳
+actors:
+- id: USA
+  label: 美国
+  role: 震中
+  power: 88
+  control: 9
+  gdp_usd_tn: 5.2
+  producer_impairment: 0.15
+  evidence:
+  - S1
+  confidence: low
+- id: JPN
+  label: 日本
+  role: 受害方
+  power: 72
+  commodity_import_share: 0.009
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: MEX
+  label: 墨西哥
+  role: 受害方
+  power: 38
+  commodity_import_share: 0.016
+  buffer_days: 45
+  evidence:
+  - S1
+  confidence: low
+- id: EGY
+  label: 埃及
+  role: 受害方
+  power: 34
+  commodity_import_share: 0.024
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: KOR
+  label: 韩国
+  role: 受害方
+  power: 46
+  commodity_import_share: 0.01
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: BRA
+  label: 巴西
+  role: 受益方
+  power: 40
+  commodity_export_share: 0.012
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: USA
+  target: MEX
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: 玉米主供应方减产
+- source: USA
+  target: EGY
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: JPN
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: KOR
+  type: sanction
+  weight: 5
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: BRA
+  target: EGY
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - EGY
+  - MEX
+  - KOR
+  - JPN
+  beneficiaries:
+  - BRA
+  basis: 埃及与墨西哥的谷物进口账单占比最高、缓冲薄；韩国次之；日本购买力强、受损相对轻。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是美国产量与价格，不是各国产出损失。
+price_shock:
+  multiple: 1.4
+  caliber: annual_avg
+  share_caliber: grain_import_bill
+  basis: '**已核**（2026-12-05 联网查证）：世界市场谷物年均价 1987 → 1988 —— 小麦 114 → 146 美元/吨（1.28
+    倍）、玉米 76 → 107（1.41 倍）、大米 230 → 302（1.31 倍）。本卡讲的是美国中西部玉米与大豆减产，故取玉米口径 1.41，记为 1.40。旁证：USDA
+    农场年度均价 1988/89 为 2.54 美元/蒲式耳，此前七年多在 2.50 以下——干旱年涨幅有限，与 1.4 这个量级一致，远小于 1972（2.0）与
+    2007-08（2.2）。'
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - commodity_export_share
+  - commodity_import_share
+  - control
+  - gdp_usd_tn
+  - producer_impairment
+  card_level_sourced:
+  - price_shock.multiple
+  - price_shock.caliber
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。；【buffer_days 查证结论 2026-12-05】本卡的缓冲天数**无法逐国查证**：FAO
+    只公布全球谷物库存消费比（2021/22 约 28.7%，折合约 105 天），不分国别；该年代也无公开的分国库存天数序列。因此 buffer_days 保留为判断值，并在
+    run_signoff_kit.py 中被标为承重字段——引用本卡排序时必须声明这一点。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：buffer_days、price_shock.multiple（可查价格序列，见 price_shock.basis）。
+    其余字段扰动后不改变受损前三，留 judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明
+    calibration.signoff=experimental。
+  reasoned:
+    buffer_days: buffer_days 逐节点取值（JPN 90 / MEX 45 / EGY 60 / KOR 60）。查证结论：FAO 1988
+      年未公布分国谷物库存天数（只有全球库存消费比），故无法 sourced。取值依据：日本当时大米库存严重过剩、储备规模大，取 90；墨西哥与埃及是净进口国、外汇紧张，实际可用库存取
+      45—60；韩国自给率与储备居中，取 60。可反驳点：若查到 FAO 1988 年分国库存消费比，应按国别重算；此外本卡未区分「账面库存」与「可动用库存」。
+  pivotal:
+  - buffer_days
+  - price_shock.multiple
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  multiple 为判断值：需以 1988 年玉米/小麦年均价核对；本卡主要价值在结构与排序。'

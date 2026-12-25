@@ -1,0 +1,39 @@
+key: crude_oil_2024
+label: 全球原油海运与炼化多跳贸易矩阵（HS 2709，2024）
+sector: crude_oil
+year: 2024
+unit: USD_bn
+default_epicenter: SAU
+default_instrument: embargo
+sources:
+- UN Comtrade 2024 (HS 2709 Petroleum Oils, Crude)
+- EIA / IEA Oil Market Report 2024 海运原油流向公开口径
+notes: >
+  多跳非星型原油贸易矩阵：覆盖「海湾与俄美主产国 → 中印日韩欧主消费与炼化中心 → 新加坡/荷兰转口枢纽」结构。
+flows:
+  - {exporter: SAU, importer: CHN, value_usd_bn: 48.0, note: 中东重质/中质含硫原油长约}
+  - {exporter: SAU, importer: JPN, value_usd_bn: 31.5, note: 日本核心原油来源（占比逾四成）}
+  - {exporter: SAU, importer: KOR, value_usd_bn: 29.0, note: 韩国炼厂主供原油}
+  - {exporter: SAU, importer: IND, value_usd_bn: 22.5, note: 印度西岸炼厂原油供给}
+  - {exporter: SAU, importer: USA, value_usd_bn: 11.0, note: 墨西哥湾重质油炼厂调和}
+  - {exporter: RUS, importer: CHN, value_usd_bn: 58.0, note: 管道与海运折价原油（ESPO/乌拉尔）}
+  - {exporter: RUS, importer: IND, value_usd_bn: 46.0, note: 俄乌冲突后印炼厂主力折价油}
+  - {exporter: RUS, importer: TUR, value_usd_bn: 12.5, note: 黑海短途原油及成品油原料}
+  - {exporter: IRQ, importer: IND, value_usd_bn: 28.0, note: 巴士拉重质含硫原油}
+  - {exporter: IRQ, importer: CHN, value_usd_bn: 33.0, note: 巴士拉原油对华长约}
+  - {exporter: IRQ, importer: KOR, value_usd_bn: 9.5, note: 韩国重质原油补充来源}
+  - {exporter: UAE, importer: JPN, value_usd_bn: 27.0, note: 穆尔班轻质油对日主力供应}
+  - {exporter: UAE, importer: IND, value_usd_bn: 16.0, note: 印度轻质原油与凝析油}
+  - {exporter: UAE, importer: CHN, value_usd_bn: 21.0, note: 阿布扎比轻质油出口}
+  - {exporter: IRN, importer: CHN, value_usd_bn: 32.0, note: 受制裁折价海运原油（主要流向独立炼厂）}
+  - {exporter: USA, importer: NLD, value_usd_bn: 24.0, note: WTI原油经鹿特丹进入西北欧}
+  - {exporter: USA, importer: KOR, value_usd_bn: 14.5, note: 轻质页岩油对韩出口}
+  - {exporter: USA, importer: DEU, value_usd_bn: 10.5, note: 替代俄油后的北美原油增量}
+  - {exporter: NLD, importer: DEU, value_usd_bn: 19.0, note: ARA枢纽向德国莱茵河炼厂转输}
+  - {exporter: IND, importer: NLD, value_usd_bn: 11.5, note: 印度炼厂加工成品油向欧洲转口}
+  - {exporter: SGP, importer: IDN, value_usd_bn: 13.5, note: 新加坡炼化枢纽向印尼成品油供给}
+  - {exporter: SGP, importer: AUS, value_usd_bn: 9.0, note: 新加坡向澳大利亚航煤与柴油供给}
+substitutes:
+  - {source: SAU, target: USA, weight: 6, semantics: relief, note: 美国页岩油出口增补轻质油缺口}
+  - {source: SAU, target: UAE, weight: 5, semantics: relief, note: 阿联酋富余产能部分承接}
+  - {source: RUS, target: IRQ, weight: 5, semantics: relief, note: 伊拉克重质含硫油在亚洲市场与俄油直接替代}

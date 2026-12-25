@@ -1,0 +1,261 @@
+key: 2022_fed_hike_em_squeeze
+label: 2022—2023 美联储激进加息与新兴市场主权债务紧缩
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 金融汇率
+epicenter: USA
+instrument: financial_sanction
+steps: 6
+step_days: 60
+time_window: 2022年3月—2023年3月
+narrative: 2022 年 3 月起美联储开启四十年来最陡峭加息周期（累计 +525bp），强势美元回流引发全球外币融资紧缩。外储枯竭且高外币债的斯里兰卡率先主权违约，巴基斯坦与埃及接连陷入外储危机与本币大幅贬值，阿根廷与土耳其主权融资成本高企；日本等储备货币区免受外币债原罪错配，新加坡则承接区域美元回流与离岸财富管理受益。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库金融通道补强 2026-12-19）
+updated_at: '2026-12-19'
+financial_shock:
+  rate_hike_bps: 525
+  fx_depreciation: 0.40
+  capital_flight_intensity: 0.80
+  swift_freeze: 0.0
+  basis: 2022—2023 美联储累计加息 525bp 与强势美元引发新兴市场资本外流与主权利差飙升
+sources:
+- IMF Global Financial Stability Report (Oct 2022 / Apr 2023) — Sovereign Debt Distress in Frontier Markets
+- World Bank International Debt Report (2023) — External Debt & Reserves of Sri Lanka, Pakistan, Egypt, Argentina
+- Federal Reserve FOMC Policy Rate Series (2022—2023)
+actors:
+- id: USA
+  label: 美国（美联储激进加息源）
+  role: 震中
+  power: 100
+  control: 50
+  gdp_usd_tn: 25.5
+  reserves_usd_bn: 240.0
+  monthly_import_usd_bn: 270.0
+  reserve_currency_issuer: 1
+  volatility: 0.22
+  strategic_intent_group: 1
+  external_debt_gdp: 0.96
+  fx_debt_share: 0.05
+  financial_openness: 0.95
+  swift_dependency: 0.15
+  evidence: [S3]
+  confidence: medium
+- id: LKA
+  label: 斯里兰卡（主权违约）
+  role: 受害方
+  power: 22
+  control: 4
+  gdp_usd_tn: 0.075
+  reserves_usd_bn: 1.9
+  monthly_import_usd_bn: 1.6
+  reserve_currency_issuer: 0
+  volatility: 0.72
+  strategic_intent_group: 3
+  fixed_cost_share: 0.35
+  external_debt_gdp: 0.78
+  fx_debt_share: 0.95
+  financial_openness: 0.78
+  swift_dependency: 0.85
+  evidence: [S1, S2]
+  confidence: medium
+- id: PAK
+  label: 巴基斯坦
+  role: 受害方
+  power: 32
+  control: 6
+  gdp_usd_tn: 0.37
+  reserves_usd_bn: 5.5
+  monthly_import_usd_bn: 5.8
+  reserve_currency_issuer: 0
+  volatility: 0.65
+  strategic_intent_group: 3
+  fixed_cost_share: 0.32
+  external_debt_gdp: 0.36
+  fx_debt_share: 0.92
+  financial_openness: 0.72
+  swift_dependency: 0.82
+  evidence: [S1, S2]
+  confidence: medium
+- id: EGY
+  label: 埃及
+  role: 受害方
+  power: 36
+  control: 8
+  gdp_usd_tn: 0.47
+  reserves_usd_bn: 33.0
+  monthly_import_usd_bn: 7.2
+  reserve_currency_issuer: 0
+  volatility: 0.58
+  strategic_intent_group: 3
+  fixed_cost_share: 0.28
+  external_debt_gdp: 0.38
+  fx_debt_share: 0.90
+  financial_openness: 0.76
+  swift_dependency: 0.80
+  evidence: [S1, S2]
+  confidence: medium
+- id: ARG
+  label: 阿根廷
+  role: 受害方
+  power: 38
+  control: 8
+  gdp_usd_tn: 0.63
+  reserves_usd_bn: 28.0
+  monthly_import_usd_bn: 6.5
+  reserve_currency_issuer: 0
+  volatility: 0.62
+  strategic_intent_group: 3
+  fixed_cost_share: 0.25
+  external_debt_gdp: 0.45
+  fx_debt_share: 0.92
+  financial_openness: 0.55
+  swift_dependency: 0.82
+  evidence: [S1, S2]
+  confidence: medium
+- id: TUR
+  label: 土耳其
+  role: 受害方
+  power: 46
+  control: 12
+  gdp_usd_tn: 0.91
+  reserves_usd_bn: 85.0
+  monthly_import_usd_bn: 30.0
+  reserve_currency_issuer: 0
+  volatility: 0.50
+  strategic_intent_group: 3
+  fixed_cost_share: 0.20
+  external_debt_gdp: 0.50
+  fx_debt_share: 0.86
+  financial_openness: 0.72
+  swift_dependency: 0.80
+  evidence: [S1, S2]
+  confidence: medium
+- id: JPN
+  label: 日本（储备货币区）
+  role: 相关方
+  power: 82
+  control: 22
+  gdp_usd_tn: 4.25
+  reserves_usd_bn: 1230.0
+  monthly_import_usd_bn: 74.0
+  reserve_currency_issuer: 1
+  volatility: 0.26
+  strategic_intent_group: 1
+  external_debt_gdp: 1.05
+  fx_debt_share: 0.20
+  financial_openness: 0.90
+  swift_dependency: 0.30
+  evidence: [S1]
+  confidence: medium
+- id: SGP
+  label: 新加坡（高评级美元离岸承接枢纽）
+  role: 受益方
+  power: 48
+  control: 14
+  gdp_usd_tn: 0.47
+  reserves_usd_bn: 290.0
+  monthly_import_usd_bn: 35.0
+  reserve_currency_issuer: 0
+  volatility: 0.20
+  strategic_intent_group: 1
+  external_debt_gdp: 0.35
+  fx_debt_share: 0.40
+  financial_openness: 0.92
+  swift_dependency: 0.75
+  evidence: [S1]
+  confidence: medium
+relations:
+- source: USA
+  target: LKA
+  type: sanction
+  weight: 9
+  buffer: import_cover
+  evidence: [S1, S2]
+  note: 美元融资关闭与欧洲美元债到期再融资枯竭
+- source: USA
+  target: PAK
+  type: sanction
+  weight: 8
+  buffer: import_cover
+  evidence: [S1, S2]
+  note: 美元流动急停与 IMF 救助延期放大外储缺口
+- source: USA
+  target: EGY
+  type: sanction
+  weight: 7
+  buffer: import_cover
+  evidence: [S1, S2]
+  note: 约 200 亿美元外资组合热钱集中撤离埃及国债
+- source: USA
+  target: ARG
+  type: sanction
+  weight: 6
+  buffer: import_cover
+  evidence: [S2]
+  note: 美元利率飙升推高主权再融资压力
+- source: EGY
+  target: TUR
+  type: trade
+  weight: 5
+  buffer: import_cover
+  evidence: [S1]
+  note: 东地中海—中东新兴市场风险溢价与债券资金共振
+- source: PAK
+  target: JPN
+  type: trade
+  weight: 4
+  buffer: import_cover
+  evidence: [S2]
+  note: 亚洲制造业出口与债权联系
+- source: LKA
+  target: SGP
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S1]
+  note: 南亚与东南亚避险美元资金流向新加坡金融中心
+- source: PAK
+  target: SGP
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S1]
+  note: 区域离岸美元资产向高评级枢纽集中
+- source: LKA
+  target: JPN
+  type: demand_loss
+  weight: 4
+  share: 0.10
+  export_revenue_usd_bn: 3.5
+  evidence: [S2]
+  note: 南亚进口管制导致对日汽车与机械订单骤降
+- source: EGY
+  target: TUR
+  type: demand_loss
+  weight: 5
+  share: 0.14
+  export_revenue_usd_bn: 4.5
+  evidence: [S1]
+  note: 埃及外汇配给压低对土工业消费品进口
+ground_truth:
+  ranked: [LKA, PAK, EGY, ARG, TUR]
+  beneficiaries: [SGP]
+  basis: 2022—2023 美联储加息周期中，斯里兰卡率先主权违约且 GDP 萎缩 -7.8%，巴基斯坦外储跌至不足 1 个月进口且通胀飙升，埃及镑贬值逾五成并求助 IMF，阿根廷与土耳其主权融资显著承压；日本免于原罪错配，新加坡吸收区域美元回流。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 主权外债违约/IMF 救助深度与货币贬值排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡验证美联储加息周期对薄外储外币债前沿市场的梯度挤兑。
+calibration:
+  sourced: [reserves_usd_bn, monthly_import_usd_bn, external_debt_gdp]
+  judgment: [control, fixed_cost_share, fx_debt_share]
+  card_level_sourced: []
+  note: 2022 年外储、月度进口与外债/GDP 取自 IMF/World Bank 公开数据库；控制力与成本刚性为结构判断。
+  signoff: experimental
+  signoff_note: 历史金融通道首批实证卡（完成 financial_sanction 工具池 5 例覆盖门槛）。
+  pivotal: [control, external_debt_gdp]
+  reasoned:
+    control: control=50（震中 USA）反映美联储 525bp 全球无风险利率跃升对美元融资体系的系统性紧缩强度。
+notes: 2022—2023 美联储加息新兴市场紧缩非星型多跳历史卡：校验薄外储梯度与储备货币免疫。

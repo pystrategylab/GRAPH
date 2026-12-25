@@ -1,0 +1,142 @@
+key: 2012_japan_fit_cut
+label: 2012—2014 日本 FIT 上网电价下调
+profile: micro
+phenomenon: 监管定价
+epicenter: JP_METI
+instrument: compliance_cost
+steps: 6
+step_days: 120
+time_window: 2012年7月—2015年
+narrative: 日本 2012 年引入固定价格收购制度（FIT），光伏收购价全球最高，装机激增；随后逐年大幅下调收购价并暂停部分项目认证，项目收益率与开发商融资条件同步恶化。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- 日本经济产业省（METI）：再生可能エネルギー固定価格買取制度 调价公告 2013—2015
+- METI 调达价格委员会 各年度资料
+- 'IEA National Survey Report: Japan (PVPS)'
+actors:
+- id: JP_METI
+  label: 日本经济产业省
+  role: 震中
+  power: 68
+  control: 14
+  evidence:
+  - S1
+  confidence: low
+- id: JP_DEVEL
+  label: 日本光伏开发商（聚合）
+  role: 受害方
+  power: 42
+  approved_capacity_share: 0.5
+  fixed_cost_share: 0.5
+  evidence:
+  - S1
+  confidence: low
+- id: JP_EPC
+  label: EPC 与安装商（聚合）
+  role: 受害方
+  power: 38
+  approved_capacity_share: 0.4
+  fixed_cost_share: 0.6
+  evidence:
+  - S1
+  confidence: low
+- id: JP_UTIL
+  label: 传统电力公司（聚合）
+  role: 受益方
+  power: 70
+  approved_capacity_share: 1.0
+  fixed_cost_share: 0.7
+  evidence:
+  - S1
+  confidence: low
+- id: JP_BANK
+  label: 项目融资银行（聚合）
+  role: 受害方
+  power: 55
+  approved_capacity_share: 0.55
+  fixed_cost_share: 0.3
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: JP_METI
+  target: JP_DEVEL
+  type: regulation
+  weight: 9
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 收购价逐年下调
+- source: JP_METI
+  target: JP_EPC
+  type: regulation
+  weight: 8
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: JP_METI
+  target: JP_BANK
+  type: regulation
+  weight: 6
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: JP_METI
+  target: JP_UTIL
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 电网接入与优先调度压力减轻
+- source: JP_DEVEL
+  target: JP_UTIL
+  type: substitute
+  weight: 3
+  semantics: comp
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - JP_DEVEL
+  - JP_EPC
+  - JP_BANK
+  beneficiaries:
+  - JP_UTIL
+  basis: 开发商单位电价被直接削减，已批未建项目收益率跌破门槛；EPC 与安装商订单随之萎缩；融资银行面临项目重估。传统电力相对受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是收购价表与认证量，不是企业损益。
+regulatory_cost:
+  burden: 0.06
+  duration_years: 3
+  basis: 判断值：收购价下调对项目营收的折减，待以 METI 各年度调价表核对
+  exempt_actors: []
+calibration:
+  sourced: []
+  judgment:
+  - approved_capacity_share
+  - control
+  - fixed_cost_share
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：control（关键环节供给份额，无公开统计，只能是判断值）。 其余字段扰动后不改变受损前三，留 judgment
+    不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    control: control=14（震中 JP_METI）。分子：FIT 收购价由首年 42 日元/kWh 连续下调，至 2014 年降幅累计约 22—25%；但分年实施、且部分项目按旧价并网。有效折减按
+      14% 计。control=14 对应「已批未建项目在其生命周期内实际承受的收入削减」。可反驳点：METI 各年度调价表可精确核对；若按下调当年生效的项目占比加权，实际折减可能低于
+      14%（存量项目不受影响），此时 control 应下调。
+  pivotal:
+  - control
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  与德国 EEG 卡的区别：日本是**从极高水平起步的连续大幅下调**（首年 42 日元/kWh），退坡斜率更陡。'

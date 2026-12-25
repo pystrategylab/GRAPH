@@ -4,6 +4,8 @@ profile: micro
 profiles:
 - micro
 epicenter: CPUC
+instrument: compliance_cost
+phenomenon: 监管定价
 steps: 6
 step_days: 60
 time_window: 2023-04-15 — 2024-04（NEM 3.0 生效后 12 个月）

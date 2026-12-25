@@ -1,0 +1,907 @@
+{
+  "generated_at": "2026-12-25T21:45:11",
+  "cards": {
+    "total": 95,
+    "verified": 73,
+    "draft": 22,
+    "historical": 73,
+    "load_problems": []
+  },
+  "warnings": {
+    "cards_with_warnings": 41,
+    "total_warnings": 125
+  },
+  "fact_gate": {
+    "counts": {
+      "counterfactual": 4,
+      "scenario": 18,
+      "draft": 22,
+      "evidence_gap": 4,
+      "stale": 0
+    },
+    "cards": {
+      "1930_smoot_hawley_tariff": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1967_suez_closure": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1972_soviet_grain_deal": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1973_oil_crisis": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1979_second_oil_crisis": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1980_us_grain_embargo": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1984_tanker_war": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1987_us_japan_semiconductor_accord": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1988_us_drought": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1990_gulf_war_oil": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1995_96_grain_price_spike": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1997_asian_financial_crisis": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1999_taiwan_earthquake": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2002_us_steel_tariffs": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2004_sox_404": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2005_hurricane_katrina": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2007_08_food_price_crisis": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2008_lehman_auto_credit_freeze": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2008_oil_price_spike": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2010_china_rare_earth": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2010_dodd_frank": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2010_iceland_ash": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2010_reach_registration": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2010_russia_wheat_ban": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2011_durbin_interchange": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2011_thai_flood": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2011_tohoku_earthquake": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2012_germany_eeg_cut": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2012_iran_swift_exclusion": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2012_japan_fit_cut": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2012_spain_solar_moratorium": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2012_us_drought": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2013_basel3_capital": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2013_eu_china_solar_undertaking": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2013_spain_solar_tax": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2014_russia_food_ban": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2018_china_retaliation_us_exports": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2018_gdpr_consent": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2018_gionee_letv_supply_chain_default": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2018_iran_jcpoa_withdrawal": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2018_mifid2": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2018_trade_war": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2018_turkey_lira_crisis": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2018_us_china_301_electronics_supply": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2018_us_steel_aluminum_232": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2018_us_washer_safeguard": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2019_boeing_737max_grounding_chain": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2019_china_volume_procurement": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2019_huawei_entity_list": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2019_japan_korea_materials": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2020_auto_chip_crunch": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2020_china_australia_trade": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2020_huawei_hi_silicon_foundry_cutoff": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2021_china_renewable_parity": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2021_chip_shortage": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2021_eu_vat_crossborder_reform": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2021_evergrande_supplier_bill_crunch": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2021_global_gas_crunch": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2021_ofilm_apple_chain_exit": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2021_suez_ever_given": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2022_europe_energy": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2022_europe_energy_chemicals_curtailment": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2022_fed_hike_em_squeeze": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2022_fertilizer_shortage": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2022_italy_superbonus": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2022_mississippi_drought": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2022_russia_swift_sanctions": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2022_ukraine_grain_corridor": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2022_us_chip_export_control": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2023_nem3_california_solar": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2023_red_sea_shipping": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2023_svb_tech_liquidity_run": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2024_panama_drought": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_ai_capex_slowdown_optical_chain": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_ai_gpu_supply_crunch": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_big_customer_dependency_churn": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_biopharma_cxo_biosecure_decouple": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_bis_remote_compute_rule": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": true,
+        "stale": false
+      },
+      "2026_boj_yen_carry_unwind": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_cbam_full_rollout": {
+        "counterfactual": true,
+        "scenario": false,
+        "draft": true,
+        "evidence_gap": true,
+        "stale": false
+      },
+      "2026_critical_minerals_controls": {
+        "counterfactual": true,
+        "scenario": false,
+        "draft": true,
+        "evidence_gap": true,
+        "stale": false
+      },
+      "2026_crossborder_t86_overseas_warehouse": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_datacenter_backlash": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_datacenter_moratorium": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_drc_cobalt_suspension": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_ev_price_war_payment_squeeze": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_global_tariff_origin_audit": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_hormuz_closure": {
+        "counterfactual": true,
+        "scenario": false,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_iran_sanctions_relief": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_outbound_mexico_vietnam_tariff": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_secondary_financial_sanctions": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_shipping_carbon_levy": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": true,
+        "stale": false
+      },
+      "2026_taiwan_strait_gray_quarantine": {
+        "counterfactual": true,
+        "scenario": false,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_us_pharma_api_dependence": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_vantai_000629_dual_squeeze": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      }
+    }
+  },
+  "star_cards": [
+    {
+      "key": "1967_suez_closure",
+      "center": "EGY",
+      "degree": 5,
+      "nodes": 6
+    },
+    {
+      "key": "1979_second_oil_crisis",
+      "center": "IRN",
+      "degree": 7,
+      "nodes": 8
+    },
+    {
+      "key": "1980_us_grain_embargo",
+      "center": "USSR",
+      "degree": 7,
+      "nodes": 8
+    },
+    {
+      "key": "2011_tohoku_earthquake",
+      "center": "RENESAS",
+      "degree": 7,
+      "nodes": 8
+    },
+    {
+      "key": "2012_germany_eeg_cut",
+      "center": "DE_BMU",
+      "degree": 5,
+      "nodes": 6
+    },
+    {
+      "key": "2012_japan_fit_cut",
+      "center": "JP_METI",
+      "degree": 4,
+      "nodes": 5
+    },
+    {
+      "key": "2012_spain_solar_moratorium",
+      "center": "ES_GOV",
+      "degree": 4,
+      "nodes": 5
+    },
+    {
+      "key": "2013_eu_china_solar_undertaking",
+      "center": "EC",
+      "degree": 8,
+      "nodes": 9
+    },
+    {
+      "key": "2013_spain_solar_tax",
+      "center": "ES_GOV2",
+      "degree": 3,
+      "nodes": 4
+    },
+    {
+      "key": "2018_china_retaliation_us_exports",
+      "center": "CHN",
+      "degree": 4,
+      "nodes": 5
+    },
+    {
+      "key": "2018_trade_war",
+      "center": "CHN",
+      "degree": 7,
+      "nodes": 8
+    },
+    {
+      "key": "2019_china_volume_procurement",
+      "center": "NHSA",
+      "degree": 7,
+      "nodes": 8
+    },
+    {
+      "key": "2019_japan_korea_materials",
+      "center": "JPN",
+      "degree": 3,
+      "nodes": 4
+    },
+    {
+      "key": "2021_china_renewable_parity",
+      "center": "CN_NDRC",
+      "degree": 4,
+      "nodes": 5
+    },
+    {
+      "key": "2021_suez_ever_given",
+      "center": "EGY",
+      "degree": 5,
+      "nodes": 6
+    },
+    {
+      "key": "2022_europe_energy",
+      "center": "RUS",
+      "degree": 8,
+      "nodes": 9
+    },
+    {
+      "key": "2022_italy_superbonus",
+      "center": "IT_GOV",
+      "degree": 4,
+      "nodes": 5
+    },
+    {
+      "key": "2023_nem3_california_solar",
+      "center": "CPUC",
+      "degree": 7,
+      "nodes": 8
+    },
+    {
+      "key": "2024_panama_drought",
+      "center": "PAN",
+      "degree": 5,
+      "nodes": 6
+    },
+    {
+      "key": "2026_cbam_full_rollout",
+      "center": "EU",
+      "degree": 7,
+      "nodes": 8
+    },
+    {
+      "key": "2026_critical_minerals_controls",
+      "center": "CHN",
+      "degree": 7,
+      "nodes": 8
+    },
+    {
+      "key": "2026_datacenter_backlash",
+      "center": "VA_SCC",
+      "degree": 7,
+      "nodes": 8
+    },
+    {
+      "key": "2026_datacenter_moratorium",
+      "center": "US_LOCAL",
+      "degree": 10,
+      "nodes": 11
+    },
+    {
+      "key": "2026_shipping_carbon_levy",
+      "center": "IMO",
+      "degree": 7,
+      "nodes": 8
+    },
+    {
+      "key": "2026_us_pharma_api_dependence",
+      "center": "USA",
+      "degree": 2,
+      "nodes": 3
+    }
+  ],
+  "audit": {
+    "available": true,
+    "loo_hit": 61,
+    "loo_total": 73,
+    "loo_pct": 84,
+    "below_threshold": {
+      "n": 7,
+      "total": 73
+    }
+  },
+  "report_freshness": {
+    "fresh": true,
+    "stale_reports": [],
+    "details": {
+      "backtest": {
+        "exists": true,
+        "cases": 73,
+        "expected": 73,
+        "fresh": true
+      },
+      "parameters": {
+        "exists": true,
+        "cases": 73,
+        "expected": 73,
+        "fresh": true
+      },
+      "analogue": {
+        "exists": true,
+        "cases": 73,
+        "expected": 73,
+        "fresh": true
+      }
+    }
+  },
+  "backlog": {
+    "open": [],
+    "done": 7
+  },
+  "tests": {
+    "passed": [
+      "test_cards",
+      "test_metrics",
+      "test_fact_gate_marks_counterfactual_and_evidence_gaps",
+      "test_hub_audit_is_layered_and_sensitive",
+      "test_fact_gate_hard_blocks_ranking",
+      "test_advisor_rules_forbid_star_hub_and_hallucination",
+      "test_pharma_scenario_roles_and_fact_gate",
+      "test_cobalt_scenario_roles_and_fact_gate",
+      "test_duplicate_edge_pairs_are_warned",
+      "test_core_has_no_dependency_cycles",
+      "test_analogue_sim_end_to_end",
+      "test_hub_audit_1979_compares_with_1973",
+      "test_exposure_engine_end_to_end",
+      "test_policy_advisor_end_to_end",
+      "test_directed_demand_loss_coexists_with_forward_edge",
+      "test_trade_data_builder_non_star_and_csv",
+      "test_financial_fx_and_swift_channel",
+      "test_multi_actor_game_theory_equilibrium_and_tipping",
+      "test_xuanji_concept_kb_covers_all_modules",
+      "test_historical_library_expansion_coverage",
+      "test_enterprise_edition_end_to_end",
+      "test_consulting_deliverable_kit_end_to_end"
+    ],
+    "failed": []
+  }
+}

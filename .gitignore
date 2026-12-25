@@ -1,27 +1,46 @@
-# 密钥：绝不进版本库
+# 密钥与环境配置：绝不进版本库
 .streamlit/secrets.toml
+.env
+.env.*
+*.pem
+*.key
 
-# 运行产物
+# 运行产物与缓存
 data/kb.sqlite3
 data/manual.sqlite3
 __pycache__/
 *.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# 一次性脚本与实验副本
+# 一次性脚本、实验副本与备份目录
 _*.py
 _*.json
 _cards_*/
+_bak_*/
+_ingest_demo/
+tactix_map.html
 
-# 地图导出产物：可一键重建（python run_maps.py）
+# 地图与 CI 临时导出产物（可一键重建）
 reports/maps/
-
-# AI 同构导出的单次样例：内容随模型变化，不入库
+reports/ci_*.md
 reports/analogue_*.md
-# 探针/推演的证据日志：可随时用 _*.py 重新生成，不进版本库
 reports/_*.log
-# Streamlit 启动时的运行日志（run.bat 重定向产物，随每次启动变化，不入库）
+reports/_*.err
 reports/streamlit_*.log
 reports/streamlit_*.err
 
-# 变异自证的还原备份（脚本自动维护，不入库）
+# 内部商业化、软著申报、宣传视频与站务文件（大文件/非开源资产，不入公共仓库）
+docs/promo_video/
+docs/copyright_package/
+docs/gtm_samples_and_scripts.md
+docs/oss_funnel_copy.md
+docs/website_graph_page.html
+scripts/build_copyright_kit.py
+scripts/build_promo_video.py
+
+# 变异自证与历史手工备份（不入库）
 _mutate_backup.bak
+*.bak
+*.bak_*

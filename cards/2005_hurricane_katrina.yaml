@@ -1,0 +1,169 @@
+key: 2005_hurricane_katrina
+label: 2005 卡特里娜飓风（墨西哥湾油气停产）
+profile: macro
+phenomenon: 能源价格
+epicenter: USA
+instrument: price_shock
+instruments: [price_shock, outage]
+steps: 5
+step_days: 60
+time_window: 2005年8月—2006年2月
+narrative: 卡特里娜与丽塔两次飓风接连袭击墨西哥湾，该区域约四分之一原油产能与近五分之一天然气产能短期停产，炼厂与管道受损。汽油零售价一度突破 3 美元/加仑，WTI
+  年均价较上年上涨约三成六。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- EIA：Hurricane Katrina's impact on oil and gas (2005—2006)
+- BLS：Nominal energy prices 1998—2018（WTI/Brent/Henry Hub 年度均价）
+- EIA Short-Term Energy Outlook 2005—2006
+actors:
+- id: USA
+  label: 美国
+  role: 震中
+  power: 95
+  control: 14
+  gdp_usd_tn: 13.0
+  commodity_import_share: 0.018
+  self_sufficiency: 0.4
+  evidence:
+  - S1
+  confidence: low
+- id: JPN
+  label: 日本
+  role: 受害方
+  power: 70
+  commodity_import_share: 0.021
+  self_sufficiency: 0.01
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: KOR
+  label: 韩国
+  role: 受害方
+  power: 52
+  commodity_import_share: 0.03
+  self_sufficiency: 0.0
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: IND
+  label: 印度
+  role: 受害方
+  power: 46
+  commodity_import_share: 0.032
+  self_sufficiency: 0.3
+  buffer_days: 45
+  evidence:
+  - S1
+  confidence: low
+- id: PHL
+  label: 菲律宾
+  role: 受害方
+  power: 32
+  commodity_import_share: 0.042
+  self_sufficiency: 0.0
+  buffer_days: 30
+  evidence:
+  - S1
+  confidence: low
+- id: SAU
+  label: 沙特阿拉伯
+  role: 受益方
+  power: 58
+  commodity_export_share: 0.2
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: USA
+  target: JPN
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: 墨西哥湾产能停产抽紧全球供给
+- source: USA
+  target: KOR
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: IND
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: PHL
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: SAU
+  target: JPN
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S1
+  note: 增产补位，按高价出售
+- source: SAU
+  target: PHL
+  type: substitute
+  weight: 3
+  semantics: relay
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - PHL
+  - KOR
+  - IND
+  - JPN
+  beneficiaries:
+  - SAU
+  basis: 菲律宾、韩国石油进口账单占 GDP 最高且无自产；印度有部分自产但补贴压力大；日本缓冲与购买力较强；产油国获得涨价收益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是原油与汽油价格，不是各国产出损失。
+price_shock:
+  multiple: 1.36
+  caliber: annual_avg
+  share_caliber: oil_import_bill
+  basis: '**已核**（2026-12-05 联网查证）：BLS/EIA 年度均价：WTI 2004 年 41.42 → 2005 年 56.46 美元/桶（1.36
+    倍）；Henry Hub 天然气 5.40 → 7.30 美元/百万英热（1.35 倍），量级一致。'
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - commodity_export_share
+  - commodity_import_share
+  - control
+  - gdp_usd_tn
+  - self_sufficiency
+  card_level_sourced:
+  - price_shock.multiple
+  - price_shock.caliber
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。卡片级价格倍数已联网核对，见 price_shock.basis。
+  signoff: experimental
+  signoff_note: 本卡**承重字段为 0**：以 ±30% 扰动任一判断字段，受损前三的集合都不变。也就是说本卡的排序不依赖任何判断值的具体取值。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal: []
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  与 1990 海湾战争卡的区别：这里是**供给侧物理停产**叠加价格，震中自己也是受害方。'

@@ -2,6 +2,8 @@ key: 2011_thai_flood
 label: 2011 泰国洪灾硬盘断供
 profile: micro
 epicenter: WDC
+instrument: outage
+phenomenon: 供应链断点
 steps: 5
 step_days: 40
 time_window: 2011年7月—2012年1月

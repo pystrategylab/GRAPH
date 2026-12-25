@@ -1,0 +1,45 @@
+key: semiconductors_2024
+label: 全球半导体与算力多跳贸易矩阵（HS 8541/8542/8486，2024）
+sector: semiconductors
+year: 2024
+unit: USD_bn
+default_epicenter: USA
+default_instrument: export_control
+sources:
+- UN Comtrade 2024 (HS 8542 Integrated Circuits / HS 8486 Semiconductor Equipment)
+- SIA / OECD TiVA 2024 全球半导体价值链增加值分解公开口径
+notes: >
+  多跳非星型产业链矩阵：覆盖「美荷日上游设备/材料 → 台湾/韩国晶圆制造与存储 →
+  中国大陆/新加坡/马来西亚封测与组装 → 欧美终端算力市场」四层结构，用于自动生成非星型情景卡与双向需求回流边。
+flows:
+  - {exporter: USA, importer: TWN, value_usd_bn: 18.5, note: EDA软件与前道制造设备}
+  - {exporter: USA, importer: CHN, value_usd_bn: 26.0, note: AI算力芯片、EDA与受限前道设备}
+  - {exporter: USA, importer: KOR, value_usd_bn: 14.2, note: 刻蚀与量测设备}
+  - {exporter: USA, importer: SGP, value_usd_bn: 15.8, note: 数据中心算力卡与晶圆厂设备}
+  - {exporter: USA, importer: MYS, value_usd_bn: 9.4, note: 封测晶圆与测试设备}
+  - {exporter: NLD, importer: TWN, value_usd_bn: 13.5, note: EUV光刻机及维护备件}
+  - {exporter: NLD, importer: CHN, value_usd_bn: 10.8, note: 浸没式DUV光刻机}
+  - {exporter: NLD, importer: KOR, value_usd_bn: 7.6, note: EUV/DUV光刻设备}
+  - {exporter: JPN, importer: TWN, value_usd_bn: 16.4, note: 光刻胶、大硅片与涂胶显影设备}
+  - {exporter: JPN, importer: CHN, value_usd_bn: 19.2, note: 半导体制造设备与关键化学品}
+  - {exporter: JPN, importer: KOR, value_usd_bn: 11.5, note: 氟化氢、光刻胶与硅片}
+  - {exporter: TWN, importer: CHN, value_usd_bn: 68.0, note: 先进与成熟制程晶圆代工及IC}
+  - {exporter: TWN, importer: USA, value_usd_bn: 44.0, note: 先进制程AI加速器与服务器芯片}
+  - {exporter: TWN, importer: SGP, value_usd_bn: 21.5, note: 亚太分拨与数据中心芯片}
+  - {exporter: KOR, importer: CHN, value_usd_bn: 54.0, note: DRAM/NAND存储芯片}
+  - {exporter: KOR, importer: USA, value_usd_bn: 22.0, note: HBM高带宽存储与服务器内存}
+  - {exporter: KOR, importer: VNM, value_usd_bn: 16.5, note: 消费电子与模组组装用IC}
+  - {exporter: SGP, importer: CHN, value_usd_bn: 24.5, note: 集成电路转口与封测模组}
+  - {exporter: MYS, importer: USA, value_usd_bn: 18.2, note: 后道封装测试与服务器模组}
+  - {exporter: MYS, importer: CHN, value_usd_bn: 19.8, note: OSAT封测成品与功率器件}
+  - {exporter: CHN, importer: USA, value_usd_bn: 28.5, note: 成熟制程IC、PCB与算力服务器整机}
+  - {exporter: CHN, importer: DEU, value_usd_bn: 14.0, note: 车规功率半导体与工控模组}
+  - {exporter: VNM, importer: USA, value_usd_bn: 17.0, note: 下游电子与通信设备成品}
+  - {exporter: SGP, importer: IND, value_usd_bn: 11.2, note: 东南亚向印度分拨的IC与通信模组}
+  - {exporter: TWN, importer: IND, value_usd_bn: 8.6, note: 印度电子代工所需的逻辑芯片与代工晶圆}
+  - {exporter: KOR, importer: IND, value_usd_bn: 7.4, note: 印度手机与数据中心用存储芯片}
+  - {exporter: NLD, importer: DEU, value_usd_bn: 6.2, note: 欧洲本土车规芯片厂光刻与精密部件}
+substitutes:
+  - {source: CHN, target: MYS, weight: 5, semantics: reroute, note: 封测与部分组装产能向马来西亚分流}
+  - {source: CHN, target: VNM, weight: 5, semantics: reroute, note: 消费电子终端组装向越南转移}
+  - {source: USA, target: KOR, weight: 4, semantics: relief, embargo: true, note: 高端存储替代受美方出口许可约束}

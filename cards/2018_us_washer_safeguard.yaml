@@ -4,6 +4,8 @@ profile: micro
 profiles:
 - micro
 epicenter: USTR
+instrument: tariff
+phenomenon: 贸易准入
 steps: 6
 step_days: 60
 time_window: 2018-02 — 2019-01（保障措施生效首年）

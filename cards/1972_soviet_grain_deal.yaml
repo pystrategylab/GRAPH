@@ -1,0 +1,234 @@
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+key: 1972_soviet_grain_deal
+label: 1972 苏联大规模购粮（小麦价格翻倍）
+profile: macro
+phenomenon: 粮食价格
+epicenter: SUN
+instrument: price_shock
+steps: 6
+step_days: 60
+time_window: 1972年7月—1973年6月
+narrative: 苏联因连续歉收在国际市场秘密大量购入小麦（约 1,800—2,000 万吨），美国、加拿大、澳大利亚库存骤降，全球小麦价格在一年内翻倍以上，史称「Great
+  Grain Robbery」。这是战后第一次由单一买家引发的全球粮价冲击。
+sources:
+- USDA Foreign Agricultural Service：1972 年度苏联谷物采购统计
+- Lester R. Brown：'The Great Grain Robbery'（1974）
+- FAO Commodity Review and Outlook 1973
+- Chicago Board of Trade 小麦年度均价 1950—2002（Earth Policy Institute 整理）
+- FAOSTAT：各国谷物进口额（2012 埃及 58.45 亿、日本约 87.3 亿美元；1972-73 印度 1.053 亿美元）
+- World Bank：各国 GDP 现价美元（2012 埃及 2791 亿、日本 6.20 万亿；1972 印度约 715 亿）
+actors:
+- id: SUN
+  label: 苏联
+  role: 震中
+  power: 78
+  control: 20
+  gdp_usd_tn: 0.6
+  net_exporter: 0
+  evidence:
+  - S1
+  confidence: low
+- id: USA
+  label: 美国
+  role: 受益方
+  power: 72
+  commodity_export_share: 0.02
+  producer_impairment: 0.0
+  evidence:
+  - S1
+  confidence: low
+- id: CAN
+  label: 加拿大
+  role: 受益方
+  power: 40
+  commodity_export_share: 0.03
+  evidence:
+  - S1
+  confidence: low
+- id: AUS
+  label: 澳大利亚
+  role: 受益方
+  power: 35
+  commodity_export_share: 0.04
+  evidence:
+  - S1
+  confidence: low
+- id: ARG
+  label: 阿根廷
+  role: 受益方
+  power: 28
+  commodity_export_share: 0.05
+  evidence:
+  - S1
+  confidence: low
+- id: IND
+  label: 印度
+  role: 受害方
+  power: 45
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+  commodity_import_usd_bn: 0.1053
+  gdp_usd_tn: 0.0715
+- id: BGD
+  label: 孟加拉国
+  role: 受害方
+  power: 22
+  commodity_import_share: 0.035
+  buffer_days: 30
+  evidence:
+  - S1
+  confidence: low
+- id: EGY
+  label: 埃及
+  role: 受害方
+  power: 38
+  commodity_import_share: 0.045
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: JPN
+  label: 日本
+  role: 受害方
+  power: 60
+  commodity_import_share: 0.01
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: SUN
+  target: IND
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: 苏联大量购入抽走可用供给
+- source: SUN
+  target: BGD
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: SUN
+  target: EGY
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: SUN
+  target: JPN
+  type: sanction
+  weight: 5
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: BGD
+  type: substitute
+  weight: 5
+  evidence:
+  - S1
+  note: 出口国补位，但价格已翻倍
+  semantics: relief
+- source: CAN
+  target: EGY
+  type: substitute
+  weight: 5
+  evidence:
+  - S1
+  note: ''
+  semantics: relief
+- source: AUS
+  target: IND
+  type: substitute
+  weight: 4
+  evidence:
+  - S1
+  note: ''
+  semantics: relief
+- source: ARG
+  target: JPN
+  type: substitute
+  weight: 3
+  evidence:
+  - S1
+  note: ''
+  semantics: relief
+price_shock:
+  multiple: 2.0
+  caliber: annual_avg
+  share_caliber: grain_import_bill
+  basis: '**已核**（2026-12-04 联网查证）：CBOT 小麦年度均价 1972 年 1.90 美元/蒲式耳 → 1973 年 3.81 美元（2.0
+    倍）→ 1974 年 4.89 美元（2.6 倍）。本卡窗口 1972-07 至 1973-06， 取 1973 年均值对应的 2.0 倍；1974 年的
+    2.6 倍未采用——那是冲击发生一年后的价格， 算进当期会把传导滞后期当成冲击幅度。'
+ground_truth:
+  ranked:
+  - BGD
+  - EGY
+  - IND
+  - JPN
+  beneficiaries:
+  - USA
+  - CAN
+  - AUS
+  - ARG
+  basis: 孟加拉国与埃及进口依赖度最高且财政补贴能力弱，受冲击最重；印度自给率较高、日本购买力强，受损相对轻；出口四国同时获得涨价收益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料给出的是价格指数与采购量，不是各国产出损失。
+calibration:
+  sourced: []
+  judgment:
+  - net_exporter
+  - producer_impairment
+  - commodity_import_share
+  - commodity_export_share
+  - buffer_days
+  - control
+  - power
+  - gdp_usd_tn
+  card_level_sourced:
+  - price_shock.multiple
+  - price_shock.caliber
+  note: 已核（卡片级，2026-12-04）：price_shock.multiple=2.0、caliber=annual_avg， 依据 CBOT 小麦年度均价
+    1972 年 1.90 → 1973 年 3.81 美元/蒲式耳。 仍为判断值：全部节点字段（进出口占比、缓冲天数、control、power、GDP），
+    其中 gdp_usd_tn 只有量级，未逐国对 WDI 核对。；【commodity_import_share 抽验 2026-12-05】用 FAOSTAT/RBI
+    的谷物进口额 ÷ World Bank GDP 抽验三个节点，**结果全部偏高**：2012 埃及 58.45 亿 ÷ 2791 亿 = 2.09%（卡片填
+    3.2%）；2012 日本 约 87.3 亿 ÷ 6.20 万亿 = 0.14%（卡片填 0.8%）；1972 印度 1.053 亿 ÷ 约 715 亿 =
+    0.15%（卡片填 1.2%）。倍数 1.5—8 倍且方向一致，不是笔误，是**口径错**：当初填的是「谷物账单占贸易额」的量级，而字段要的是「占 GDP」。price
+    通道的国别次序完全由该字段决定，所以价格型卡对进口国的损害被整体高估。**本卡不因抽验而升为 sourced**：查出来的数与现值不符，需要的是重标定而非填数；重标定会改变排序，必须先定「改字段」还是「改
+    ground_truth 口径」，不能顺手改。；【commodity_import_share 改正 2026-12-05】IND：0.012 → 0.0015（RBI《主要商品进口》：1972-73
+    印度谷物进口 1.053 亿美元 ÷ GDP 约 715 亿 = 0.15%）。其余节点维持原值并标注为无出处（见 validate 警告）。；【2026-12-05
+    改由发票派生】IND：账单 0.1053 十亿 ÷ GDP 0.0715 万亿（RBI《主要商品进口》：1972-73 谷物进口 1.053 亿美元；GDP
+    约 715 亿美元（量级））。该节点不再手填 commodity_import_share，比值由 derive.commodity_share 现算并留档。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：commodity_import_share、price_shock.multiple（可查价格序列，见
+    price_shock.basis）。 其余字段扰动后不改变受损前三，留 judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。
+    引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal:
+  - commodity_import_share
+  - price_shock.multiple
+  node_sourced:
+    IND:
+    - commodity_import_share
+  reasoned:
+    commodity_import_share: commodity_import_share 逐节点核验（2026-12-05）：IND 1.053 ÷ 71.5
+      = 0.15%，已由发票派生（见 derivations）。**BGD / EGY / JPN 未取得 1972 年谷物进口金额**：孟加拉国当年以粮食援助为主，商业进口额不反映实际到货，账单口径失真；埃及与日本的分项金额本轮未取得可靠来源。因此这三个节点保留手填比值，**价格排序把它们排除在外**（见
+      cards.price_scope，mode=partial）——这也意味着本卡的价格名次目前只在印度与其余节点之间**部分**成立。可反驳点：若查到三国
+      1972 年谷物进口 CIF 金额，应填入账单并重算排序。
+  reasoned_basis:
+    commodity_import_share: proxy-interval
+notes: '【draft 骨架，2026-12-04 生成】结构与字段合法，数值全部为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 确认 price_shock.multiple 的 caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。'

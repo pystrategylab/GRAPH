@@ -1,0 +1,32 @@
+key: china_outbound_tariff_2026
+label: 中国制造业出海选址与原产地穿透关税压测矩阵（墨西哥 / 越南 / 匈牙利，2026）
+sector: 制造业出海（汽配 / 新能源 / 家电 / 机电）
+year: 2026
+default_epicenter: US_USTR
+default_shock_mode: customer_churn
+sources:
+- USMCA 原产地规则审查（2026 复审期）与美国 301/反规避关税条款公开框架
+- 中国头部机电、汽配与新能源出海企业 2024–2025 海外建厂资本开支与本地化率年报口径
+notes: >
+  高客单价企业出海咨询专用多跳矩阵：中国母厂与本土核心配套（CN_TIER1 → CN_OEM）→
+  海外三大支点（墨西哥蒙特雷厂 MX_PLANT / 越南海防厂 VN_PLANT / 匈牙利东欧厂 EU_PLANT）→
+  欧美大客户（US_RETAILER / EU_AUTO_BUYER）与北美本土竞品（US_LOCAL_COMP）。
+  用于量化回答老板最关心的决策题：「去墨西哥重资产建厂 vs 越南轻资产组装 vs 欧洲市场对冲，在原产地穿透升级下谁最扛打？」
+
+flows:
+  - {supplier: US_USTR, customer: VN_PLANT, annual_usd_bn: 3.2, relation_type: regulation, note: 东南亚反规避与高额穿透关税首当其冲打击低本地化组装厂}
+  - {supplier: US_USTR, customer: MX_PLANT, annual_usd_bn: 4.5, relation_type: regulation, note: USMCA 2026 复审抬高区域价值含量（RVC）本地化门槛}
+  - {supplier: US_USTR, customer: CN_OEM, annual_usd_bn: 5.0, relation_type: regulation, note: 中国直出美国渠道面临高额 301 惩罚性关税}
+  - {supplier: CN_TIER1, customer: CN_OEM, annual_usd_bn: 2.4, relation_type: supply_chain, note: 本土核心零部件与精密模组向出海母厂供货}
+  - {supplier: CN_OEM, customer: MX_PLANT, annual_usd_bn: 3.6, relation_type: supply_chain, note: 核心模组与半成品发运墨西哥工厂进行近岸总装}
+  - {supplier: CN_OEM, customer: VN_PLANT, annual_usd_bn: 2.9, relation_type: supply_chain, note: 散件与核心物料发运越南工厂进行出口组装}
+  - {supplier: CN_OEM, customer: EU_PLANT, annual_usd_bn: 2.2, relation_type: supply_chain, note: 关键模组供应匈牙利基地辐射欧洲客户}
+  - {supplier: MX_PLANT, customer: US_RETAILER, annual_usd_bn: 5.4, relation_type: supply_chain, note: 墨西哥厂免税/低税交付北美终端大客户}
+  - {supplier: VN_PLANT, customer: US_RETAILER, annual_usd_bn: 3.4, relation_type: supply_chain, note: 越南厂交付北美零售与渠道客户}
+  - {supplier: EU_PLANT, customer: EU_AUTO_BUYER, annual_usd_bn: 4.1, relation_type: supply_chain, note: 东欧基地本地化交付欧洲车企与装备客户}
+  - {supplier: US_RETAILER, customer: MX_PLANT, annual_usd_bn: 5.4, relation_type: capital_flow, note: 北美大客户要求分摊关税与拉长账期，挤压墨西哥重资产基地现金跑道}
+
+substitutes:
+  - {source: MX_PLANT, target: US_LOCAL_COMP, type: competition, weight: 7, semantics: relief, note: 若墨西哥基地未达本地化门槛，北美订单直接流向美国本土合规竞品}
+  - {source: VN_PLANT, target: MX_PLANT, type: substitute, weight: 6, semantics: reroute, note: 东南亚反规避收紧时部分对美订单转移至墨西哥近岸基地}
+  - {source: CN_OEM, target: EU_PLANT, type: substitute, weight: 7, semantics: reroute, note: 对美直出受阻时借助欧洲本地基地承接非美增量市场}

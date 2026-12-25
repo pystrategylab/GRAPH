@@ -4,6 +4,8 @@ profile: micro
 profiles:
 - micro
 epicenter: SEC
+instrument: compliance_cost
+phenomenon: 合规成本
 steps: 6
 step_days: 60
 time_window: 2004-11-15 — 2005-12（大型加速申报人首个 404 财年及次年）

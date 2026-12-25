@@ -1,0 +1,265 @@
+key: 2026_biopharma_cxo_biosecure_decouple
+label: 2026—2027 中国医药 CXO / Biotech 出海压力测试（生物安全法案与跨国大药企 BD 砍单）
+profile: micro
+profiles:
+- micro
+epicenter: US_BIOSEC
+instrument: sanction
+instruments:
+- sanction
+- trade_restriction
+as_of: '2026-12-20'
+assumption_status: scenario
+steps: 6
+step_days: 60
+time_window: 情景假设：美方生物安全法案进入实质采购脱钩倒计时，迫使美国跨国大药企（Big Pharma）逐步切离涉华 CXO 管线并收紧中国 Biotech 海外 BD 授权的 12 个月窗口
+narrative: |
+  面向国内 CXO 龙头、创新药 Biotech 董事会与医药一级市场基金的实战企业压测卡：
+  美国联邦医保与国防采购脱钩（US_BIOSEC）倒逼美国跨国大药企（US_PHARMA）启动供应链去美化/去华化重切；
+  图谱构建「脱钩政策 → 国内头部一体化 CXO（WUXI_CXO） / 腰部高折旧 CDMO（MID_CDMO） / 国内 Biotech（CN_BIOTECH）
+  ⇄ 美国跨国大药企研发延期回旋镖（demand_loss）」以及「欧洲龙沙（LONZA_EU）/ 韩国三星生物（SAMSUNG_BIO）替代抢单」与「新加坡海外合规分厂（SG_SITE）」的多跳非星型网络，
+  用于量化：大药企硬切订单的反噬代价、欧美/韩 CDMO 的抢单边界，以及国内 CXO 赴新加坡建厂与切欧洲客户的真实减损 pp。
+status: draft
+version: 1
+reviewer: 企业版情景推演（非史料案例）
+updated_at: '2026-12-20'
+sources:
+- 药明康德 / 药明生物 / 凯莱英 / Lonza / Samsung Biologics FY2024–FY2025 公开年报现金、欧美营收占比与资本开支口径
+- 美国生物安全法案（BIOSECURE Act）过渡期与 BIO 行业调查关于大药企技术转移周期（2—5 年）统计
+notes: >
+  企业版医药 CXO 与 Biotech 脱钩压力测试卡（status: draft，无 ground_truth）：
+  融合 market_access（欧美准入）+ capital_flow（Biotech 与腰部 CDMO 现金跑道）+ substitute（龙沙/三星生物抢单）
+  + demand_loss（美国大药企因产能认证周期长达 2–3 年承受的管线延期反向回流）。
+
+actors:
+- id: US_BIOSEC
+  label: 美方生物安全法案与联邦采购脱钩 (US BIOSECURE)
+  role: 震中
+  power: 100
+  control: 48
+  gdp_usd_tn: 0.450
+  asset_multiplier: 1.2
+  cash_usd_bn: 120.0
+  daily_opex_usd_bn: 0.600
+  stock_days: 120
+  transit_import_share: 0.25
+  self_sufficiency: 0.70
+  fixed_cost_share: 0.20
+  volatility: 0.28
+  export_markets: 10
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: WUXI_CXO
+  label: 头部一体化 CXO (高欧美占比 · 厚现金龙头)
+  role: 受害方
+  power: 62
+  control: 58
+  gdp_usd_tn: 0.0056
+  asset_multiplier: 1.4
+  cash_usd_bn: 2.65
+  daily_opex_usd_bn: 0.0098
+  stock_days: 85
+  transit_import_share: 0.64
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.46
+  volatility: 0.56
+  export_markets: 6
+  export_to_shock_share: 0.64
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: high
+- id: MID_CDMO
+  label: 国内腰部生物药/小分子 CDMO (高折旧偏薄现金)
+  role: 受害方
+  power: 28
+  control: 20
+  gdp_usd_tn: 0.0011
+  asset_multiplier: 2.3
+  cash_usd_bn: 0.24
+  daily_opex_usd_bn: 0.0034
+  stock_days: 55
+  transit_import_share: 0.78
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.48
+  volatility: 0.62
+  export_markets: 3
+  export_to_shock_share: 0.68
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+- id: CN_BIOTECH
+  label: 国内创新药 Biotech (依赖海外 BD 首付款输血)
+  role: 受害方
+  power: 22
+  control: 12
+  gdp_usd_tn: 0.0004
+  asset_multiplier: 3.1
+  cash_usd_bn: 0.19
+  daily_opex_usd_bn: 0.0029
+  stock_days: 40
+  transit_import_share: 0.80
+  self_sufficiency: 0.25
+  fixed_cost_share: 0.62
+  volatility: 0.68
+  export_markets: 3
+  export_to_shock_share: 0.70
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: medium
+- id: US_PHARMA
+  label: 美国跨国大药企 (Big Pharma · 研发外包买方)
+  role: 摇摆枢纽
+  power: 92
+  control: 65
+  gdp_usd_tn: 0.280
+  asset_multiplier: 2.4
+  cash_usd_bn: 62.0
+  daily_opex_usd_bn: 0.420
+  stock_days: 110
+  transit_import_share: 0.38
+  self_sufficiency: 0.58
+  fixed_cost_share: 0.42
+  volatility: 0.30
+  export_markets: 14
+  export_to_shock_share: 0.18
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: LONZA_EU
+  label: 瑞士龙沙 (Lonza · 欧美高端 CDMO 替代方)
+  role: 受益方
+  power: 54
+  control: 46
+  gdp_usd_tn: 0.0074
+  asset_multiplier: 2.0
+  cash_usd_bn: 1.90
+  daily_opex_usd_bn: 0.0140
+  stock_days: 90
+  transit_import_share: 0.30
+  self_sufficiency: 0.68
+  fixed_cost_share: 0.56
+  volatility: 0.34
+  export_markets: 11
+  export_to_shock_share: 0.22
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: SAMSUNG_BIO
+  label: 韩国三星生物 (Samsung Biologics · 扩产抢单摇摆方)
+  role: 受益方
+  power: 50
+  control: 42
+  gdp_usd_tn: 0.0034
+  asset_multiplier: 1.6
+  cash_usd_bn: 1.35
+  daily_opex_usd_bn: 0.0065
+  stock_days: 95
+  transit_import_share: 0.32
+  self_sufficiency: 0.62
+  fixed_cost_share: 0.58
+  volatility: 0.36
+  export_markets: 10
+  export_to_shock_share: 0.25
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: high
+- id: SG_SITE
+  label: 新加坡海外合规 CDMO 分厂 (出海产能缓冲节点)
+  role: 摇摆枢纽
+  power: 32
+  control: 24
+  gdp_usd_tn: 0.0016
+  asset_multiplier: 1.9
+  cash_usd_bn: 0.65
+  daily_opex_usd_bn: 0.0042
+  stock_days: 75
+  transit_import_share: 0.45
+  self_sufficiency: 0.48
+  fixed_cost_share: 0.58
+  volatility: 0.40
+  export_markets: 8
+  export_to_shock_share: 0.35
+  strategic_intent_group: 3
+  evidence: [S1, S2]
+  confidence: medium
+
+relations:
+- source: US_BIOSEC
+  target: WUXI_CXO
+  type: regulation
+  weight: 8
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 限制涉及联邦医保与政府资助管线使用指定中国 CXO，直接冲击其 64% 美区订单准入
+- source: US_BIOSEC
+  target: MID_CDMO
+  type: regulation
+  weight: 7
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 溢出效应导致欧美药企在早期筛选中预防性剔除中小中国 CDMO
+- source: US_BIOSEC
+  target: US_PHARMA
+  type: regulation
+  weight: 4
+  buffer: market_access
+  evidence: [S2]
+  note: 迫使美国大药企重构临床前与商业化外包供应链，抬升研发与技转周期成本
+- source: US_PHARMA
+  target: CN_BIOTECH
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S2]
+  note: 合规尽调趋严延缓海外 License-out BD 交易首付款落地，挤压国内 Biotech 65 天现金跑道
+- source: WUXI_CXO
+  target: MID_CDMO
+  type: capital_flow
+  weight: 5
+  buffer: cash_runway
+  evidence: [S1]
+  note: 头部 CXO 回流国内抢单引发国内临床前/CDMO 价格内卷，挤压高折旧腰部厂商现金流
+- source: WUXI_CXO
+  target: SG_SITE
+  type: substitute
+  semantics: relief
+  weight: 4
+  evidence: [S1, S2]
+  note: 新加坡与欧洲本地化产能承接部分合规隔离后的海外商业化订单
+- source: WUXI_CXO
+  target: LONZA_EU
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S1, S2]
+  note: 瑞士龙沙在高端生物药与 ADC 领域承接欧美大药企转单
+- source: WUXI_CXO
+  target: SAMSUNG_BIO
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S1, S2]
+  note: 韩国三星生物凭借大规模生物反应器产能积极抢占欧美切出的外包份额
+- source: WUXI_CXO
+  target: US_PHARMA
+  type: demand_loss
+  weight: 6
+  revenue_share: 0.18
+  evidence: [S2]
+  note: 生物药 CDMO 技术转移与 FDA 变更认证需 2–3 年，强切产能反向拖累美国大药企新药上市进度与商业化收入
+- source: US_PHARMA
+  target: US_BIOSEC
+  type: demand_loss
+  weight: 4
+  revenue_share: 0.12
+  evidence: [S2]
+  note: 行业协会（BIO）反馈药品短缺与研发成本攀升形成政策执行反噬
+
+export_loss:
+- source: WUXI_CXO
+  target: US_PHARMA
+  share: 0.16
+  export_revenue_usd_bn: 42.0
+  note: 美国大药企依赖中国小分子/生物药中间体与早期研发外包，强制切换引发的延期商业化收入风险（卫星账）

@@ -1,0 +1,144 @@
+key: 2021_china_renewable_parity
+label: 2021 中国可再生能源补贴退坡与平价上网
+profile: micro
+phenomenon: 监管定价
+epicenter: CN_NDRC
+instrument: compliance_cost
+steps: 6
+step_days: 120
+time_window: 2020年—2022年
+narrative: 中国在 2021 年取消新建光伏与陆上风电的中央补贴，全面转入平价上网；同时推进保障性并网与市场化交易，存量项目补贴发放延迟。开发商收益率由补贴驱动转为成本与消纳驱动。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- 国家发展改革委：关于 2021 年新能源上网电价政策有关事项的通知（发改价格〔2021〕833 号）
+- 国家能源局：2021 年光伏与风电新增装机统计
+- 中国可再生能源学会风能专委会年度报告
+actors:
+- id: CN_NDRC
+  label: 国家发展改革委
+  role: 震中
+  power: 72
+  control: 15
+  evidence:
+  - S1
+  confidence: low
+- id: CN_DEVEL
+  label: 新能源开发商（聚合）
+  role: 受害方
+  power: 55
+  approved_capacity_share: 0.5
+  fixed_cost_share: 0.55
+  evidence:
+  - S1
+  confidence: low
+- id: CN_MFR
+  label: 组件与风机厂商（聚合）
+  role: 受害方
+  power: 60
+  approved_capacity_share: 0.45
+  fixed_cost_share: 0.6
+  evidence:
+  - S1
+  confidence: low
+- id: CN_UTIL
+  label: 传统发电集团（聚合）
+  role: 受益方
+  power: 72
+  approved_capacity_share: 1.0
+  fixed_cost_share: 0.7
+  evidence:
+  - S1
+  confidence: low
+- id: CN_GRID
+  label: 电网企业（聚合）
+  role: 受益方
+  power: 68
+  approved_capacity_share: 1.0
+  fixed_cost_share: 0.75
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: CN_NDRC
+  target: CN_DEVEL
+  type: regulation
+  weight: 9
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 取消中央补贴
+- source: CN_NDRC
+  target: CN_MFR
+  type: regulation
+  weight: 8
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: CN_NDRC
+  target: CN_UTIL
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: CN_NDRC
+  target: CN_GRID
+  type: regulation
+  weight: 3
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: CN_DEVEL
+  target: CN_UTIL
+  type: substitute
+  weight: 3
+  semantics: comp
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - CN_DEVEL
+  - CN_MFR
+  beneficiaries:
+  - CN_UTIL
+  - CN_GRID
+  basis: 开发商失去补贴这一块稳定现金流，项目内部收益率下台阶；制造环节面临降价压力（补贴消失后由制造端承担降本）。发电集团与电网相对受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是电价政策与装机量，不是企业损益。
+regulatory_cost:
+  burden: 0.04
+  duration_years: 3
+  basis: 判断值：补贴取消对项目营收的折减，待以 833 号文的电价形成机制核对
+  exempt_actors: []
+calibration:
+  sourced: []
+  judgment:
+  - approved_capacity_share
+  - control
+  - fixed_cost_share
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：fixed_cost_share。 其余字段扰动后不改变受损前三，留 judgment 不影响本卡结论。
+    **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    fixed_cost_share: 【fixed_cost_share 区间校验 2026-12-05】现值 0.55（开发商）—0.75（电网）。公开代理指标：电网与发电集团资产密集、折旧占比高，成本率
+      70—85%；开发商与制造商可变成本占比更高。结论：现值方向正确，**不改**。**口径差异必须记下**：CIR / 成本率是*总成本率*（含随收入变动的部分），而
+      fixed_cost_share 是*收入下滑时不跟着降的成本占比*——前者是后者的**上界**。因此本字段**不写 sourced**，只做区间校验。
+  reasoned_basis:
+    fixed_cost_share: proxy-interval
+  pivotal:
+  - fixed_cost_share
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  与德国/日本 FIT 卡的区别：那两张是**补贴水平下调**，这张是**补贴归零**——退坡的终局形态。'

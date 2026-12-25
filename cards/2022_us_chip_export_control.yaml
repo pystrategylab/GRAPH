@@ -1,0 +1,178 @@
+key: 2022_us_chip_export_control
+label: 2022 美国对华先进芯片出口管制
+profile: macro
+phenomenon: 贸易准入
+epicenter: USA
+instrument: export_control
+steps: 6
+step_days: 120
+time_window: 2022年10月—2024年
+narrative: 美国以出口管制切断先进制程设备、EDA 与高端 GPU 对华供应，并联合日荷限制设备出口；中国半导体扩产与 AI 训练能力受约束，设备与存储厂营收结构被迫重排。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- BIS：Export Administration Regulations 2022-10 修订（先进计算与半导体制造）
+- SIA / SEMI：2023 年半导体设备销售区域结构
+- 主要设备厂（ASML/AMAT/LAM/TEL）2023 年报披露的中国营收占比
+actors:
+- id: USA
+  label: 美国
+  role: 震中
+  power: 93
+  control: 18
+  evidence:
+  - S1
+  confidence: low
+- id: CHN
+  label: 中国（晶圆制造与 AI）
+  role: 受害方
+  power: 88
+  export_markets: 5
+  export_to_shock_share: 0.2
+  buffer_days: 120
+  evidence:
+  - S1
+  confidence: low
+- id: NLD
+  label: 荷兰（光刻设备）
+  role: 受害方
+  power: 55
+  export_markets: 6
+  export_to_shock_share: 0.15
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: JPN
+  label: 日本（设备与材料）
+  role: 受害方
+  power: 70
+  export_markets: 7
+  export_to_shock_share: 0.2
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: KOR
+  label: 韩国（存储）
+  role: 受害方
+  power: 60
+  export_markets: 6
+  export_to_shock_share: 0.25
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: TWN
+  label: 中国台湾（代工）
+  role: 受害方
+  power: 65
+  export_markets: 6
+  export_to_shock_share: 0.2
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: USA_CHIP
+  label: 美国本土设备与设计（聚合）
+  role: 受益方
+  power: 60
+  export_markets: 8
+  export_to_shock_share: 0.0
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: USA
+  target: CHN
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence:
+  - S1
+  note: 设备/EDA/GPU 断供
+- source: USA
+  target: NLD
+  type: sanction
+  weight: 6
+  buffer: market_access
+  evidence:
+  - S1
+  note: 盟友跟随限制
+- source: USA
+  target: JPN
+  type: sanction
+  weight: 6
+  buffer: market_access
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: KOR
+  type: sanction
+  weight: 4
+  buffer: market_access
+  evidence:
+  - S1
+  note: ''
+- source: USA
+  target: TWN
+  type: sanction
+  weight: 5
+  buffer: market_access
+  evidence:
+  - S1
+  note: ''
+- source: USA_CHIP
+  target: CHN
+  type: substitute
+  weight: 3
+  semantics: comp
+  embargo: true
+  evidence:
+  - S1
+  note: 美系替代被禁运封死
+ground_truth:
+  ranked:
+  - CHN
+  - NLD
+  - KOR
+  - TWN
+  - JPN
+  beneficiaries:
+  - USA_CHIP
+  basis: 中国是直接受限方；荷兰与日本设备商因失去中国市场营收受损；韩国与台湾在存储与代工环节被卷入。美国本土设备与设计相对受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是管制条文与企业营收结构，不是产出损失。
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - control
+  - export_markets
+  - export_to_shock_share
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：control（关键环节供给份额，无公开统计，只能是判断值）、export_markets。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    control: control=18（震中 USA）——**这条论证与现值不符，必须指出**。分子：2022 年全球 15 大半导体设备商中，美国 4 家占
+      39.4%、日本 7 家 21.4%、荷兰 2 家 17.4%，美日荷合计接近 80%；EDA 由美欧垄断约 90%。分母：全球半导体设备与工具支出。管制只覆盖先进制程（约当设备支出的
+      30—40%）。有效冲击 = 80% × 0.35 ≈ 28%。**卡片现值是 18，比论证算出的 28 低约三分之一。** 两种可能：① 18 低估了打击强度；②
+      先进制程占比低于 35%，或实际执行有豁免与许可通道。本卡保留 18 不动，因为改它会改变本卡排序，需要重跑标定——但那意味着现在的排序是在一个**低估的打击强度**下得到的。可反驳点：先进制程设备支出占比是可查量，查到后据实重算；若占比确实只有
+      20%，有效冲击降到 16，则 18 反而是合适的。
+    export_markets: export_markets 逐节点取值（CHN 5 / NLD 6 / JPN 7 / KOR 6 / TWN 6）。查证结论：出口市场数没有统一定义（按国家数、按营收占比、按客户数结果差很多），故无法
+      sourced。取值依据：ASML 的主要客户集中于中国台湾、韩国、美国、中国大陆、日本等，取 6；日本设备商客户更分散，取 7；中国大陆厂商可转向内需与其它地区，取
+      5。该字段进入 market_access 口径后换算成「能否找到替代市场」的天数。可反驳点：市场数应按「营收占比 >5% 的市场」计，需以各公司年报分部数据核对；本卡未做此核对，取值为量级判断。
+  pivotal:
+  - control
+  - export_markets
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  本卡把替代边标 ``embargo: true``——美系替代对中国不可用。这正是 ``honor_embargo`` 开关（默认开）唯一会真正生效的结构。'

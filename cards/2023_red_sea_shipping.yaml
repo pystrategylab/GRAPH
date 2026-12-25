@@ -2,6 +2,8 @@ key: 2023_red_sea_shipping
 label: 2023 红海航运中断
 profile: macro
 epicenter: HUT
+instrument: blockade
+phenomenon: 航运通道
 steps: 5
 step_days: 45
 time_window: 2023年11月—2024年3月

@@ -1,0 +1,364 @@
+key: 2026_taiwan_strait_gray_quarantine
+label: 台海“灰色隔离”情景：演训封控、航运保费飙升与晶圆/能源双断链（2026—2027）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: CHN
+instrument: blockade
+instruments:
+- blockade
+- price_shock
+- financial_sanction
+as_of: '2026-12-20'
+assumption_status: counterfactual
+stale_after_days: 90
+steps: 6
+step_days: 30
+time_window: 反事实情景假设：非热战状态下的常态化海空演训临检与航道封控（持续 6 个月），引发先进晶圆交付中断与东亚海运能源保费跳涨
+narrative: >
+  反事实情景假设东亚出现非热战形态的台海“灰色隔离”（常态化演训封控、商船临检、海峡航运战争险保费暴涨与LNG/油轮绕行），
+  同步触发三条不同物理量纲的传导通道：① 先进晶圆与电子供应链物理断链（TWN→USA/JPN/KOR/EU/CHN）；
+  ② 东亚航运与能源到岸价飙升的实锚贸易条件账单（price_shock，1.45× 能源/航运综合溢价）；
+  ③ 亚太主权/跨境风险利差与资本外流冲击（financial_shock）。
+  并挂载反向需求与能源/铁矿石海运回流边，用于对称检验全球科技断芯与区域贸易反噬的双边脆弱性。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-12-20'
+power_anchor:
+  reference_usd_tn: 28.8
+  note: 基于 IMF 2024 GDP 基准缩放
+price_shock:
+  multiple: 1.45
+  caliber: annual_avg
+  share_caliber: energy_import_bill
+  basis: 反事实假设：东亚航道绕行与战争险保费推升亚太能源及关键海运到岸综合成本约 +45%
+financial_shock:
+  rate_hike_bps: 150
+  fx_depreciation: 0.14
+  capital_flight_intensity: 0.45
+  swift_freeze: 0.25
+  targeted_actors:
+  - TWN
+  - CHN
+  - KOR
+  basis: 反事实假设：地缘风险溢价引发亚太资金避险外流、利差上行与局部贸易融资收紧
+sources:
+- IMF World Economic Outlook (Oct 2024) — GDP、外汇储备与月度进口
+- UN Comtrade / IEA (2024) — 东亚能源进口账单与战略油气储备天数
+- SIA / TrendForce (2025) — 先进制程晶圆产能分布与供应链库存周转天数
+notes: >
+  反事实情景卡（status: draft，无 ground_truth，不进入历史回测）。
+  重点展示三轴混合复合传导：物理晶圆/LNG 库存缺口（unserved_pct）+ 实锚能源进口账单（tot_pct）+ 金融利差（finance_loss_pct）。
+  引用绝对宏观跌幅时请拆读 tot_pct / gdp_loss_pct 与 finance_loss_pct，不可把复合排序键直接等同于总 GDP 跌幅。
+geo:
+  sites:
+  - id: TAIWAN_STRAIT
+    label: 台湾海峡航运与晶圆咽喉
+    lat: 24.50
+    lon: 119.80
+    kind: chokepoint
+  routes:
+  - from: TWN
+    via: [TAIWAN_STRAIT]
+    to: USA
+    label: 先进晶圆与AI服务器外运
+  - from: AUS
+    via: [TAIWAN_STRAIT]
+    to: JPN
+    label: LNG与能源北上航道
+
+actors:
+- id: CHN
+  label: 中国大陆（演训封控发起侧）
+  role: 震中
+  power: 68
+  control: 72
+  gdp_usd_tn: 18.5
+  reserves_usd_bn: 3250.0
+  monthly_import_usd_bn: 215.0
+  commodity_import_usd_bn: 380.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 2.0
+  stock_days: 110
+  transit_import_share: 0.35
+  volatility: 0.42
+  strategic_intent_group: 2
+  self_sufficiency: 0.45
+  indexation: 0.35
+  export_markets: 10
+  export_to_shock_share: 0.22
+  external_debt_gdp: 0.14
+  fx_debt_share: 0.45
+  financial_openness: 0.35
+  swift_dependency: 0.48
+  evidence: [S1, S2]
+  confidence: medium
+- id: TWN
+  label: 中国台湾（先进晶圆制造与能源输入枢纽）
+  role: 受害方
+  power: 28
+  control: 65
+  gdp_usd_tn: 0.78
+  reserves_usd_bn: 575.0
+  monthly_import_usd_bn: 31.0
+  commodity_import_usd_bn: 52.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.7
+  stock_days: 14
+  transit_import_share: 0.92
+  volatility: 0.55
+  strategic_intent_group: 1
+  self_sufficiency: 0.05
+  indexation: 0.30
+  export_markets: 8
+  export_to_shock_share: 0.35
+  external_debt_gdp: 0.26
+  fx_debt_share: 0.70
+  financial_openness: 0.85
+  swift_dependency: 0.88
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: USA
+  label: 美国（先进芯片最大买方与安全承诺方）
+  role: 受害方
+  power: 100
+  control: 60
+  gdp_usd_tn: 28.8
+  reserves_usd_bn: 245.0
+  monthly_import_usd_bn: 265.0
+  commodity_import_usd_bn: 185.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.5
+  stock_days: 55
+  transit_import_share: 0.65
+  volatility: 0.32
+  strategic_intent_group: 1
+  self_sufficiency: 0.25
+  indexation: 0.35
+  export_markets: 14
+  export_to_shock_share: 0.12
+  external_debt_gdp: 0.96
+  fx_debt_share: 0.05
+  financial_openness: 0.95
+  swift_dependency: 0.15
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: JPN
+  label: 日本（东亚航道能源与芯片设备枢纽）
+  role: 受害方
+  power: 46
+  control: 30
+  gdp_usd_tn: 4.07
+  reserves_usd_bn: 1230.0
+  monthly_import_usd_bn: 62.0
+  commodity_import_usd_bn: 175.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.7
+  stock_days: 140
+  transit_import_share: 0.80
+  volatility: 0.35
+  strategic_intent_group: 1
+  self_sufficiency: 0.12
+  indexation: 0.25
+  export_markets: 10
+  export_to_shock_share: 0.20
+  external_debt_gdp: 1.05
+  fx_debt_share: 0.20
+  financial_openness: 0.90
+  swift_dependency: 0.45
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: KOR
+  label: 韩国（存储替代与海峡航道依赖方）
+  role: 摇摆枢纽
+  power: 32
+  control: 26
+  gdp_usd_tn: 1.87
+  reserves_usd_bn: 415.0
+  monthly_import_usd_bn: 53.0
+  commodity_import_usd_bn: 138.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.8
+  stock_days: 120
+  transit_import_share: 0.72
+  volatility: 0.42
+  strategic_intent_group: 1
+  self_sufficiency: 0.14
+  indexation: 0.30
+  export_markets: 9
+  export_to_shock_share: 0.24
+  external_debt_gdp: 0.38
+  fx_debt_share: 0.68
+  financial_openness: 0.85
+  swift_dependency: 0.80
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: EU
+  label: 欧盟（汽车/工业芯片下游与亚欧航运方）
+  role: 受害方
+  power: 68
+  control: 28
+  gdp_usd_tn: 19.4
+  reserves_usd_bn: 520.0
+  monthly_import_usd_bn: 210.0
+  commodity_import_usd_bn: 320.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.6
+  stock_days: 75
+  transit_import_share: 0.45
+  volatility: 0.30
+  strategic_intent_group: 1
+  self_sufficiency: 0.18
+  indexation: 0.40
+  export_markets: 12
+  export_to_shock_share: 0.14
+  external_debt_gdp: 0.90
+  fx_debt_share: 0.12
+  financial_openness: 0.92
+  swift_dependency: 0.35
+  evidence: [S1, S2]
+  confidence: medium
+- id: SGP
+  label: 新加坡（马六甲与亚太海运保险中转枢纽）
+  role: 摇摆枢纽
+  power: 22
+  control: 14
+  gdp_usd_tn: 0.53
+  reserves_usd_bn: 385.0
+  monthly_import_usd_bn: 36.0
+  commodity_import_usd_bn: 45.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.5
+  stock_days: 60
+  transit_import_share: 0.55
+  volatility: 0.34
+  strategic_intent_group: 3
+  self_sufficiency: 0.08
+  indexation: 0.30
+  export_markets: 14
+  export_to_shock_share: 0.22
+  external_debt_gdp: 1.20
+  fx_debt_share: 0.65
+  financial_openness: 0.95
+  swift_dependency: 0.85
+  evidence: [S1, S2]
+  confidence: medium
+- id: AUS
+  label: 澳大利亚（对东亚 LNG 与铁矿石核心供应方）
+  role: 第三方
+  power: 30
+  control: 22
+  gdp_usd_tn: 1.79
+  reserves_usd_bn: 62.0
+  monthly_import_usd_bn: 24.0
+  commodity_import_usd_bn: 22.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.6
+  stock_days: 90
+  transit_import_share: 0.15
+  volatility: 0.30
+  strategic_intent_group: 1
+  self_sufficiency: 0.92
+  net_exporter: 1
+  indexation: 0.35
+  export_markets: 8
+  export_to_shock_share: 0.32
+  external_debt_gdp: 1.15
+  fx_debt_share: 0.40
+  financial_openness: 0.88
+  swift_dependency: 0.72
+  evidence: [S1, S2]
+  confidence: medium
+
+relations:
+- source: CHN
+  target: TWN
+  type: sanction
+  weight: 9
+  buffer: physical
+  evidence: [S2, S3]
+  note: 常态化演训临检直接挤压台湾 LNG（约 11–14 天安全库存）与晶圆外运通道
+- source: TWN
+  target: USA
+  type: trade
+  weight: 9
+  buffer: physical
+  evidence: [S3]
+  note: 先进制程（3nm/5nm AI 芯片与手机 SoC）高度依赖台积电交付
+- source: TWN
+  target: JPN
+  type: trade
+  weight: 7
+  buffer: physical
+  evidence: [S3]
+  note: 日系电子/汽车半导体封测与晶圆供应链双向嵌套
+- source: TWN
+  target: EU
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence: [S3]
+  note: 欧洲车规/工业芯片与电子终端断链外溢
+- source: CHN
+  target: JPN
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence: [S2]
+  note: 台湾海峡与东海航运绕行推升日本油气与集装箱到岸延迟
+- source: CHN
+  target: KOR
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence: [S2]
+  note: 韩国油轮/LNG 航道保费飙升与中间品船期延误
+- source: TWN
+  target: SGP
+  type: trade
+  weight: 5
+  buffer: physical
+  evidence: [S2]
+  note: 亚太集装箱航线与海运保险清算波动传导至新加坡枢纽
+- source: TWN
+  target: KOR
+  type: substitute
+  semantics: relief
+  weight: 3
+  evidence: [S3]
+  note: 韩国晶圆与存储产线承接部分非最尖端替代转单（但先进制程产能缺口短期难补）
+- source: USA
+  target: CHN
+  type: demand_loss
+  weight: 8
+  revenue_share: 0.25
+  evidence: [S2]
+  note: 西方联合金融/贸易反制与海运停航导致的出口订单反向萎缩
+- source: EU
+  target: CHN
+  type: demand_loss
+  weight: 6
+  revenue_share: 0.18
+  evidence: [S2]
+  note: 欧洲航运停摆与供应链去风险导致的对华出口需求回流
+- source: AUS
+  target: CHN
+  type: demand_loss
+  weight: 5
+  revenue_share: 0.30
+  evidence: [S2]
+  note: 海运受阻与大宗航线保费飙升反噬中澳铁矿石与 LNG 贸易流
+
+export_loss:
+- source: USA
+  target: CHN
+  share: 0.15
+  export_revenue_usd_bn: 500.0
+  note: 中国对美货物出口受航运封控与次级反制冲击敞口（卫星账，不入主级联）
+- source: EU
+  target: CHN
+  share: 0.14
+  export_revenue_usd_bn: 520.0
+  note: 中国对欧海运出口受保费飙升与供应链中断冲击敞口（卫星账）

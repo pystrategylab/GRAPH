@@ -5,6 +5,9 @@ profiles:
 - geo
 - macro
 epicenter: EU
+instrument: tariff
+as_of: 2026-12-01
+assumption_status: counterfactual
 steps: 4
 step_days: 90
 time_window: 情景假设：2026 年 1 月起正式征收，过渡期结束

@@ -85,6 +85,18 @@ class NationAgent:
         #: 输入是 ``regulatory_burden``（与利用率无关的强制成本占营收比），
         #: 这里记的是它经固定成本刚性放大后**实际**造成的损失，单独一路归因。
         self.regulatory_cost = 0.0
+        #: 定向反向需求/出口回流损失（``demand_loss`` 边或启用 ``feedback_cascade`` 时的 ``export_loss``）。
+        #: 与 ``damage_factor``（正向实物断供/准入折损）分开记账，不破坏三科记账恒等式。
+        self.feedback_loss = 0.0  # 折算到实体体量 / GDP 口径的反向回流损失 (0-0.6)
+        self.feedback_revenue_loss = 0.0  # 受影响出口/渠道收入的反向折损比例 (0-0.95)
+        self.feedback_sources: list[dict[str, Any]] = []
+        #: 金融、汇率、资本外流与次级清算（SWIFT）通道分项（独立记账，不改写三科恒等式）
+        self.fx_depreciation = 0.0  # 本币贬值幅度 (0-0.75)
+        self.spread_bps = 0.0  # 主权/跨境融资利差跳升 (bps)
+        self.fx_balance_loss = 0.0  # 外币债资产负债表错配损失
+        self.financing_loss = 0.0  # 利差与资本外流再融资收缩损失
+        self.settlement_loss = 0.0  # 次级金融制裁 / SWIFT 清算冻结贸易摩擦损失
+        self.finance_loss = 0.0  # 三项金融子通道复合损失 (0-0.45)
         #: 利润率是否被压到了下限（``transmission.min_margin``）。
         #: 为 True 表示「再糟也就显示这么多」——此时 damage_pct 是封顶值，
         #: 多个节点会并列在同一个数字上，**排序不再有分辨力**。
@@ -130,6 +142,7 @@ class StrategicSandboxModel:
         shock_once: bool = True,
         transmission_key: str | None = None,
         step_days: int | None = None,
+        feedback_cascade: bool = False,
     ):
         self.profile = profile
         self.node_fields = profile.node_fields
@@ -138,6 +151,10 @@ class StrategicSandboxModel:
         self.seed = seed
         self.shock_damage = shock_damage
         self.shock_once = shock_once
+        #: 是否把卡片 ``export_loss`` 卫星账也接入定向反向需求回流级联（默认 False，保持老卡 100% 兼容）。
+        #: 显式声明的 ``type: demand_loss`` 边始终走平行有向通道 ``self.feedback_edges``，不覆盖无向主图。
+        self.feedback_cascade = bool(feedback_cascade)
+        self.feedback_edges: list[dict[str, Any]] = []
         #: 震中的稀缺租金配置 {after_steps, rate}：供给冲击的价格制定者在延迟后开始获益
         rent = graph_data.get("epicenter_rent") if isinstance(graph_data, dict) else None
         self.epicenter_rent: dict[str, float] = dict(rent) if isinstance(rent, dict) else {}
@@ -147,6 +164,9 @@ class StrategicSandboxModel:
         #: 价格冲击：{multiple, basis}——油价/气价翻几倍，决定贸易条件损失
         price = graph_data.get("price_shock") if isinstance(graph_data, dict) else None
         self.price_shock: dict[str, Any] = dict(price) if isinstance(price, dict) else {}
+        #: 金融/汇率/次级清算冲击：{rate_hike_bps, fx_depreciation, capital_flight_intensity, swift_freeze, targeted_actors}
+        fin = graph_data.get("financial_shock") if isinstance(graph_data, dict) else None
+        self.financial_shock: dict[str, Any] = dict(fin) if isinstance(fin, dict) else {}
         #: 一个仿真步长代表多少天。冲击与缓冲按同一时间尺度折算，换步长不必改公式。
         self.step_days = int(step_days or getattr(profile, "step_days", 365))
         self.step_count = 0
@@ -156,6 +176,8 @@ class StrategicSandboxModel:
         self.agents: dict[str, NationAgent] = {}
         self.initial_power: dict[str, float] = {}
         self._neighbors: dict[str, list[str]] = {}
+        self._align_cache: dict[tuple[str, str], float] = {}
+        self._embargo_cache: dict[tuple[str, str], bool] = {}
 
         self._build(graph_data)
 
@@ -173,10 +195,39 @@ class StrategicSandboxModel:
             attrs.setdefault("label", node_id)
             self.graph.add_node(node_id, **attrs)
 
+        seen_feedback: set[tuple[str, str]] = set()
+
+        def _register_feedback(item: dict[str, Any], *, from_export_loss: bool = False) -> None:
+            src = str(item.get("source") or "")
+            tgt = str(item.get("target") or "")
+            if src not in self.graph or tgt not in self.graph or src == tgt:
+                return
+            if (src, tgt) in seen_feedback:
+                return
+            seen_feedback.add((src, tgt))
+            entry: dict[str, Any] = {
+                "source": src,
+                "target": tgt,
+                "type": "demand_loss",
+                "weight": float(item.get("weight") or 5.0),
+                "from_export_loss": from_export_loss,
+            }
+            if item.get("share") is not None:
+                entry["share"] = float(item["share"])
+            if item.get("export_revenue_usd_bn") is not None:
+                entry["export_revenue_usd_bn"] = float(item["export_revenue_usd_bn"])
+            if item.get("note"):
+                entry["note"] = str(item["note"])
+            self.feedback_edges.append(entry)
+
         for edge in graph_data.get("edges", []):
             source, target = str(edge.get("source")), str(edge.get("target"))
             if source not in self.graph or target not in self.graph or source == target:
                 continue  # 丢弃悬空/自环边，防止脏数据导致崩溃
+            # 定向反向需求回流边走独立平行通道，避免在 nx.Graph 中覆盖正向供给/制裁边
+            if str(edge.get("type") or "") == "demand_loss":
+                _register_feedback(edge, from_export_loss=False)
+                continue
             # 透传证据字段（GDELT 的 mentions/avg_tone 等），供 tooltip 与参谋引用
             attrs = {k: v for k, v in edge.items() if k not in ("source", "target", "weight", "type")}
             attrs["weight"] = float(edge.get("weight", 1) or 1)
@@ -187,6 +238,15 @@ class StrategicSandboxModel:
                 # 替代边是有方向的：source 被替代，target 承接份额
                 attrs.setdefault("beneficiary", target)
             self.graph.add_edge(source, target, **attrs)
+
+        for item in graph_data.get("feedback_edges") or []:
+            if isinstance(item, dict):
+                _register_feedback(item, from_export_loss=False)
+
+        if self.feedback_cascade:
+            for item in graph_data.get("export_loss") or []:
+                if isinstance(item, dict):
+                    _register_feedback(item, from_export_loss=True)
 
         self._neighbors = {node_id: list(self.graph.neighbors(node_id)) for node_id in self.graph.nodes()}
         reference = float(self.power_anchor.get("reference_usd_tn") or 0) if self.power_anchor else 0.0
@@ -232,6 +292,74 @@ class StrategicSandboxModel:
         data = self.graph.get_edge_data(u, v) or {}
         return float(data.get("rent", 0) or 0)
 
+    def node_kind(self, node_id: str) -> str:
+        """实体类型：``state`` / ``firm`` / ``org``（缺省 state）。
+
+        为什么要有这个判断：``align``（阵营一致度）只对**国家间**补给线有意义。
+        同一辖区内的企业转单（SOX 的 ``SMALL→BIG4``、REACH 的 ``SPEC_SME→CRO``）
+        没有"阵营"可言——把 align 用在这些边上，等于问"这家审计公司和那家小公司
+        是不是同盟"，纯属无意义，而且会把审计表塞满假缺口。
+        """
+        try:
+            data = self.graph.nodes.get(node_id) or {}
+        except AttributeError:  # 非 networkx 图（测试桩）
+            data = {}
+        return str(data.get("kind") or "state")
+
+    def edge_alignment(self, u: str, v: str) -> float:
+        """这条关系上的阵营一致度（0-1，缺省 1.0）。
+
+        语义是「这条补给线在政治上是否可用」：同盟 1.0、中立 0.5、敌对 0.0。
+        它**不产生**任何损害，只决定 ``settle_benefits`` 里 relief 边是否通电——
+        敌对国不会因为别人缺货就把货卖给他，这是替代边最容易被高估的地方。
+
+        缺省 1.0 而不是 0.5：既有 26 张卡一条 align 都没填，缺省必须保持原行为；
+        0.5 会让所有老卡的替代收益静默减半。**缺省值就是兼容性承诺。**
+        """
+        cache = getattr(self, "_align_cache", None)
+        pair = (u, v) if u <= v else (v, u)
+        if cache is not None and pair in cache:
+            return cache[pair]
+        data = self.graph.get_edge_data(u, v) or {}
+        explicit = data.get("align")
+        if explicit is not None:
+            result = float(explicit)
+        else:
+            #: 卡片没写就查条约表（``data/alignment.yaml``）：值由**条约状态**映射，
+            #: 而不是由人打分。表里没有这一对时回落到 1.0（不限制替代边），
+            #: 缺口由 `run_alignment_audit.py` 列出来——**不猜、不插值**。
+            from . import alignment as _alignment
+
+            found = _alignment.value(u, v)
+            result = _alignment.DEFAULT_ALIGN if found is None else float(found)
+        if cache is not None:
+            cache[pair] = result
+        return result
+
+    def edge_embargo(self, u: str, v: str) -> bool:
+        """这条边上是否**存在禁运/制裁**（阻断供货）。
+
+        与 ``edge_alignment`` 分工：同盟回答「战时站不站一边」，
+        禁运回答「现在能不能卖货」。对替代/转单边起作用的是后者——
+        `CHN→VNM` 无共同防御条约，但也没有禁运，转单照常可用。
+        """
+        cache = getattr(self, "_embargo_cache", None)
+        pair = (u, v) if u <= v else (v, u)
+        if cache is not None and pair in cache:
+            return cache[pair]
+        data = self.graph.get_edge_data(u, v) or {}
+        explicit = data.get("embargo")
+        if explicit is not None:
+            result = bool(explicit)
+        else:
+            from . import alignment as _alignment
+
+            found = _alignment.embargo(u, v)
+            result = _alignment.DEFAULT_EMBARGO if found is None else bool(found)
+        if cache is not None:
+            cache[pair] = result
+        return result
+
     def edge_semantics(self, u: str, v: str) -> str:
         """替代边的语义：relief / reroute（承接供货）· relay（同阵营价格传导）· comp（竞争）。
 
@@ -263,6 +391,8 @@ class StrategicSandboxModel:
         self.transmission.settle_costs(self)
         self.transmission.settle_prices(self)
         self.transmission.settle_politics(self)
+        self.transmission.settle_finance(self)
+        self.transmission.settle_feedback(self)
         self.step_count += 1
 
     def run(self, steps: int) -> int:
@@ -286,6 +416,13 @@ class StrategicSandboxModel:
             graph.nodes[node_id]["power"] = agent.power
             graph.nodes[node_id]["status"] = agent.status
             graph.nodes[node_id]["gain_pct"] = round(agent.gain * 100, 1)
+            graph.nodes[node_id]["feedback_pct"] = round(agent.feedback_loss * 100, 3)
+            graph.nodes[node_id]["feedback_rev_pct"] = round(agent.feedback_revenue_loss * 100, 2)
+            graph.nodes[node_id]["finance_loss_pct"] = round(agent.finance_loss * 100, 2)
+            graph.nodes[node_id]["fx_depreciation_pct"] = round(agent.fx_depreciation * 100, 1)
+            graph.nodes[node_id]["spread_bps"] = round(agent.spread_bps, 0)
+        if self.feedback_edges:
+            graph.graph["feedback_edges"] = [dict(item) for item in self.feedback_edges]
         return graph
 
     def damage_report(self) -> list[dict[str, Any]]:
@@ -351,6 +488,17 @@ class StrategicSandboxModel:
                         (1.0 - (1.0 - agent.terms_of_trade) * (1.0 - agent.conflict_cost)) * 100, 1
                     ),
                     "buffer": agent.buffer_used or None,
+                    # 定向反向需求/出口回流损失（独立记账，不破坏三科恒等式）
+                    "feedback_pct": round(agent.feedback_loss * 100, 3),
+                    "feedback_rev_pct": round(agent.feedback_revenue_loss * 100, 2),
+                    "feedback_sources": [dict(src) for src in agent.feedback_sources],
+                    # 金融、汇率、资本外流与次级清算通道（独立记账，不破坏三科恒等式）
+                    "finance_loss_pct": round(agent.finance_loss * 100, 2),
+                    "fx_depreciation_pct": round(agent.fx_depreciation * 100, 1),
+                    "spread_bps": round(agent.spread_bps, 0),
+                    "fx_balance_pct": round(agent.fx_balance_loss * 100, 2),
+                    "financing_pct": round(agent.financing_loss * 100, 2),
+                    "settlement_pct": round(agent.settlement_loss * 100, 2),
                     # 封顶标记：True 表示这个数字是「下限压出来的」，不是算出来的
                     "saturated": bool(agent.saturated),
                 }

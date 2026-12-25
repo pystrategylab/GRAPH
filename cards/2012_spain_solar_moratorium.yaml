@@ -1,0 +1,142 @@
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+key: 2012_spain_solar_moratorium
+label: 2012 西班牙光伏补贴暂停与追溯削减
+profile: micro
+phenomenon: 监管定价
+epicenter: ES_GOV
+instrument: compliance_cost
+steps: 6
+step_days: 60
+time_window: 2012年1月—2014年
+narrative: 西班牙以皇家法令（RDL 1/2012）暂停新建可再生能源项目的补贴资格，并对已投产项目追溯削减上网电价、引入「合理收益率」重算机制。已建电站的现金流与资产估值同时下修，融资成本上升。
+sources:
+- Spain：Real Decreto-ley 1/2012（补贴暂停）
+- Spain：Ley 24/2013 电力行业法（合理收益率机制）
+- CNMC 2013—2014 年电力监管报告
+- 'IEA National Survey Report: Spain (PVPS)'
+actors:
+- id: ES_GOV
+  label: 西班牙政府
+  role: 震中
+  power: 68
+  control: 14
+  evidence:
+  - S1
+  confidence: low
+- id: PV_OWNER
+  label: 已投产光伏电站业主（聚合）
+  role: 受害方
+  power: 45
+  approved_capacity_share: 0.45
+  fixed_cost_share: 0.7
+  volatility: 0.3
+  evidence:
+  - S1
+  confidence: low
+- id: DEVEL_ES
+  label: 西班牙项目开发商（聚合）
+  role: 受害方
+  power: 38
+  approved_capacity_share: 0.3
+  fixed_cost_share: 0.5
+  volatility: 0.4
+  evidence:
+  - S1
+  confidence: low
+- id: INVESTOR
+  label: 项目投资方（聚合）
+  role: 受害方
+  power: 50
+  approved_capacity_share: 0.4
+  fixed_cost_share: 0.2
+  volatility: 0.5
+  evidence:
+  - S1
+  confidence: low
+- id: UTIL_ES
+  label: 传统电力公司（聚合）
+  role: 受益方
+  power: 70
+  approved_capacity_share: 1.0
+  fixed_cost_share: 0.7
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: ES_GOV
+  target: PV_OWNER
+  type: regulation
+  weight: 9
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 追溯削减已投产项目电价
+- source: ES_GOV
+  target: DEVEL_ES
+  type: regulation
+  weight: 8
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 新项目取消补贴资格
+- source: ES_GOV
+  target: INVESTOR
+  type: regulation
+  weight: 7
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: ES_GOV
+  target: UTIL_ES
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: INVESTOR
+  target: UTIL_ES
+  type: substitute
+  weight: 3
+  evidence:
+  - S1
+  note: 资金转向受监管资产
+  semantics: comp
+regulatory_cost:
+  burden: 0.07
+  duration_years: 5
+  exempt_actors:
+  - UTIL_ES
+  basis: 判断值：追溯削减对项目营收的折减，待以 RDL 1/2012 与后续收益率参数核对
+ground_truth:
+  ranked:
+  - PV_OWNER
+  - DEVEL_ES
+  - INVESTOR
+  beneficiaries:
+  - UTIL_ES
+  basis: 已投产电站同时承受电价下调与资产重估，受损最重；开发商失去新增项目通道；投资方受损体现在资本成本与估值，现金流冲击相对间接。传统电力公司因竞争者被削弱而相对受益。
+  evidence:
+  - S1
+  - S2
+  magnitude_gap: 只判方向：史料是法规条文与费率参数，不是企业损益表。
+calibration:
+  sourced: []
+  judgment:
+  - fixed_cost_share
+  - volatility
+  - control
+  - power
+  - approved_capacity_share
+  note: 「追溯削减」是监管定价里最重的一档，本卡与德国 EEG 卡的差别正在于**是否追溯**。；本卡 sourced 为空：`approved_capacity_share`
+    是量级判断，不是查证值。；以下**卡片级**判断值不进 judgment（校验器只认节点字段），但同样是拍的：regulatory_cost.burden、regulatory_cost.duration_years
+  signoff: experimental
+  signoff_note: 本卡**承重字段为 0**：以 ±30% 扰动任一判断字段，受损前三的集合都不变。也就是说本卡的排序不依赖任何判断值的具体取值。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal: []
+notes: '【draft 骨架，2026-12-04 生成】结构与字段合法，数值全部为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 确认 price_shock.multiple 的 caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。'

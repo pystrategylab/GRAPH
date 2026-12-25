@@ -1,0 +1,215 @@
+key: 2018_us_steel_aluminum_232
+label: 2018 美国 232 条款钢铝关税（盟友误伤与对等报复清单）
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 贸易准入
+epicenter: USA
+instrument: tariff
+steps: 6
+step_days: 60
+time_window: 2018年3月—2019年3月
+narrative: 2018 年 3—6 月美国以国家安全（232 条款）为由对全球进口钢铁加征 25%、铝加征 10% 关税，并于 6 月取消对加拿大、墨西哥与欧盟的临时豁免，8 月将土耳其钢铝关税翻倍。作为美最大钢铝供应方的加拿大、墨西哥与土耳其受损最重，德日同步承压并触发加墨欧对等报复清单反噬美农产品与工业品；韩国以配额换豁免缓冲受损，澳大利亚获永久豁免相对受益。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库关税池补强 2026-12-19）
+updated_at: '2026-12-19'
+sources:
+- U.S. Commerce Department Section 232 Steel & Aluminum Proclamations (Mar—Aug 2018)
+- Congressional Research Service (R45249, 2019) — Section 232 Tariffs & Retaliatory Lists
+- USITC Economic Impact of Section 232 and 301 Tariffs on U.S. Industries (2023)
+actors:
+- id: USA
+  label: 美国（232 钢铝关税发起方）
+  role: 震中
+  power: 100
+  control: 42
+  volatility: 0.26
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: medium
+- id: CAN
+  label: 加拿大（美最大钢铝来源）
+  role: 受害方
+  power: 64
+  control: 14
+  export_markets: 4
+  export_to_shock_share: 0.78
+  buffer_days: 45
+  volatility: 0.36
+  strategic_intent_group: 1
+  fixed_cost_share: 0.32
+  evidence: [S1, S2]
+  confidence: medium
+- id: MEX
+  label: 墨西哥
+  role: 受害方
+  power: 52
+  control: 10
+  export_markets: 4
+  export_to_shock_share: 0.72
+  buffer_days: 50
+  volatility: 0.38
+  strategic_intent_group: 1
+  fixed_cost_share: 0.28
+  evidence: [S1, S2]
+  confidence: medium
+- id: TUR
+  label: 土耳其（关税翻倍至 50%）
+  role: 受害方
+  power: 45
+  control: 10
+  export_markets: 6
+  export_to_shock_share: 0.25
+  buffer_days: 55
+  volatility: 0.50
+  strategic_intent_group: 3
+  fixed_cost_share: 0.30
+  evidence: [S1, S2]
+  confidence: medium
+- id: DEU
+  label: 德国（欧盟制造与报复方）
+  role: 受害方
+  power: 78
+  control: 20
+  export_markets: 10
+  export_to_shock_share: 0.14
+  buffer_days: 85
+  volatility: 0.28
+  strategic_intent_group: 1
+  fixed_cost_share: 0.22
+  evidence: [S2]
+  confidence: medium
+- id: JPN
+  label: 日本（未获豁免）
+  role: 受害方
+  power: 80
+  control: 18
+  export_markets: 9
+  export_to_shock_share: 0.15
+  buffer_days: 90
+  volatility: 0.26
+  strategic_intent_group: 1
+  fixed_cost_share: 0.20
+  evidence: [S2]
+  confidence: medium
+- id: KOR
+  label: 韩国（以配额换豁免）
+  role: 相关方
+  power: 58
+  control: 14
+  export_markets: 10
+  export_to_shock_share: 0.12
+  buffer_days: 105
+  volatility: 0.28
+  strategic_intent_group: 1
+  fixed_cost_share: 0.15
+  evidence: [S1, S2]
+  confidence: medium
+- id: AUS
+  label: 澳大利亚（获永久豁免）
+  role: 受益方
+  power: 54
+  control: 12
+  export_markets: 10
+  export_to_shock_share: 0.04
+  buffer_days: 110
+  volatility: 0.22
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: medium
+relations:
+- source: USA
+  target: CAN
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 取消豁免后对加拿大钢铝加征 25%/10% 关税
+- source: USA
+  target: MEX
+  type: sanction
+  weight: 8
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 取消豁免并冲击北美汽车/金属一体供应链
+- source: USA
+  target: TUR
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence: [S1]
+  note: 2018-08 将土耳其钢铁关税翻倍至 50%、铝翻倍至 20%
+- source: USA
+  target: DEU
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence: [S2]
+  note: 对欧盟钢铝征税触发欧盟 28 亿欧元对等报复
+- source: DEU
+  target: JPN
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S2]
+  note: 欧日均未获豁免并承受全球过剩钢材分流竞争
+- source: JPN
+  target: KOR
+  type: trade
+  weight: 4
+  buffer: market_access
+  evidence: [S2]
+  note: 东亚钢材出口配额重排与区域竞争
+- source: CAN
+  target: AUS
+  type: substitute
+  semantics: relief
+  weight: 6
+  rent: 0.10
+  evidence: [S1, S2]
+  note: 获永久豁免的澳大利亚铝与特种金属对美份额提升
+- source: CAN
+  target: USA
+  type: demand_loss
+  weight: 8
+  share: 0.22
+  export_revenue_usd_bn: 16.6
+  evidence: [S2, S3]
+  note: 加拿大对美 166 亿加元精准报复清单反噬美农产品与制造品
+- source: MEX
+  target: USA
+  type: demand_loss
+  weight: 7
+  share: 0.16
+  export_revenue_usd_bn: 3.0
+  evidence: [S2]
+  note: 墨西哥对美猪肉、奶酪与威士忌加征报复性关税
+- source: DEU
+  target: USA
+  type: demand_loss
+  weight: 6
+  share: 0.12
+  export_revenue_usd_bn: 3.2
+  evidence: [S2]
+  note: 欧盟对美波本威士忌、摩托车与牛仔裤报复
+ground_truth:
+  ranked: [CAN, MEX, TUR, DEU, JPN]
+  beneficiaries: [AUS]
+  basis: CRS 与 USITC 评估显示，对美出口占比超七成的加拿大与墨西哥以及被翻倍征税的土耳其钢铝出口降幅最重，欧盟（德国）与日本次之；获配额豁免的韩国受控，获永久豁免的澳大利亚相对受益。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 232 钢铝关税覆盖率、对美集中度与出口降幅综合排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡补齐 tariff 工具池至 5 例并验证盟友误伤与报复回流。
+calibration:
+  sourced: [export_to_shock_share]
+  judgment: [control, export_markets, fixed_cost_share]
+  card_level_sourced: []
+  note: 对美钢铝敞口参考 CRS 2019 统计；控制力与可转移市场数为结构判断。
+  signoff: experimental
+  signoff_note: 关税工具池第 5 例历史锚点（使 tariff 细分标签独立达到 5 例门槛）。
+  pivotal: [control, export_to_shock_share]
+  reasoned:
+    control: control=42（震中 USA）反映 232 关税对全球主要盟友与新兴钢铝出口国同时实施 25%—50% 广谱壁垒的准入打击力度。
+notes: 2018 美国 232 钢铝关税非星型多跳历史卡：含加/墨/德三条报复性需求回流边。

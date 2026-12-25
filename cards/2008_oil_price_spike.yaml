@@ -5,6 +5,8 @@ profiles:
 - geo
 - macro
 epicenter: SAU
+instrument: price_shock
+phenomenon: 能源价格
 steps: 6
 step_days: 30
 time_window: 2008-01 — 2008-07（油价冲顶的前七个月，雷曼之前）

@@ -1,0 +1,262 @@
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+key: 1990_gulf_war_oil
+label: 1990 海湾战争油价冲击（伊拉克入侵科威特）
+profile: macro
+phenomenon: 能源价格
+epicenter: IRQ
+instrument: price_shock
+steps: 5
+step_days: 90
+time_window: 1990年8月—1991年3月
+narrative: 伊拉克入侵科威特后，两国石油出口中断，国际油价在两个月内由约 17 美元升至 36 美元以上，10 月一度突破 40 美元。IEA 启动应急储备释放，OPEC
+  其余成员增产，油价在战争爆发后快速回落。
+sources:
+- IEA Oil Market Report 1990—1991
+- EIA Short-Term Energy Outlook 1990—1991
+- BP Statistical Review of World Energy 1991
+- World Bank WDI：1990 年各国 GDP（现价美元）
+- Brent 月均价 1990-07 与 1990-10（17.81 / 34.69 美元/桶）
+- IEA 成员国石油储备历史序列（1990 年约 150 天净进口覆盖；1991-01-01 约 96 天消费覆盖）
+- 美国 1990 年上半年战略石油储备可供国内消费 34 天（行业统计汇编）
+actors:
+- id: IRQ
+  label: 伊拉克
+  role: 震中
+  power: 40
+  control: 18
+  gdp_usd_tn: 0.05
+  evidence:
+  - S1
+  confidence: low
+- id: USA
+  label: 美国
+  role: 受害方
+  power: 92
+  gdp_usd_tn: 5.96
+  commodity_import_share: 0.012
+  self_sufficiency: 0.45
+  reserve_currency_issuer: 1
+  buffer_days: 45
+  evidence:
+  - S1
+  confidence: low
+  stock_days: 34
+- id: JPN
+  label: 日本
+  role: 受害方
+  power: 68
+  gdp_usd_tn: 3.13
+  commodity_import_share: 0.02
+  self_sufficiency: 0.01
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+  stock_days: 96
+- id: DEU
+  label: 德国
+  role: 受害方
+  power: 70
+  gdp_usd_tn: 1.6
+  commodity_import_share: 0.018
+  self_sufficiency: 0.03
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+  stock_days: 96
+- id: KOR
+  label: 韩国
+  role: 受害方
+  power: 50
+  gdp_usd_tn: 0.28
+  commodity_import_share: 0.03
+  self_sufficiency: 0.0
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: PHL
+  label: 菲律宾
+  role: 受害方
+  power: 30
+  gdp_usd_tn: 0.05
+  commodity_import_share: 0.045
+  self_sufficiency: 0.0
+  buffer_days: 30
+  evidence:
+  - S1
+  confidence: low
+- id: IND
+  label: 印度
+  role: 受害方
+  power: 42
+  gdp_usd_tn: 0.32
+  commodity_import_share: 0.035
+  self_sufficiency: 0.4
+  buffer_days: 45
+  evidence:
+  - S1
+  confidence: low
+- id: SAU
+  label: 沙特阿拉伯
+  role: 受益方
+  power: 55
+  gdp_usd_tn: 0.12
+  commodity_export_share: 0.15
+  evidence:
+  - S1
+  confidence: low
+- id: NOR
+  label: 挪威
+  role: 受益方
+  power: 35
+  gdp_usd_tn: 0.12
+  commodity_export_share: 0.1
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: IRQ
+  target: USA
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IRQ
+  target: JPN
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IRQ
+  target: DEU
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IRQ
+  target: KOR
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IRQ
+  target: PHL
+  type: sanction
+  weight: 9
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: IRQ
+  target: IND
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: SAU
+  target: JPN
+  type: substitute
+  weight: 5
+  evidence:
+  - S1
+  note: 增产补位，但按高价出售
+  semantics: relief
+- source: NOR
+  target: DEU
+  type: substitute
+  weight: 4
+  evidence:
+  - S1
+  note: ''
+  semantics: relief
+- source: SAU
+  target: PHL
+  type: substitute
+  weight: 3
+  evidence:
+  - S1
+  note: 同阵营涨价传导，未承接其订单
+  semantics: relay
+price_shock:
+  multiple: 1.95
+  caliber: peak
+  share_caliber: oil_import_bill
+  basis: '**已核**（2026-12-04 联网查证）：布伦特月均价 1990-07 为 17.81 美元/桶， 1990-10 升至 34.69 美元（1.95
+    倍）；WTI 日高 1990-10-11 触及 40.42—41.07 美元， 对应 2.3 倍。本卡取 1.95——月均价与「整步长内的年度账单」同量纲，
+    日高只维持数日，用它乘年度账单会系统性高估。'
+ground_truth:
+  ranked:
+  - PHL
+  - KOR
+  - IND
+  - JPN
+  - DEU
+  beneficiaries:
+  - SAU
+  - NOR
+  basis: 菲律宾、韩国石油进口账单占 GDP 比重最高、且无自产；印度有部分自产但财政补贴压力大；日本、德国账单占比略低；美国自给率约四成且以本币结算，受损最轻。产油国获得涨价收益。
+  evidence:
+  - S1
+  - S2
+  magnitude_gap: 只判方向：史料是原油价格与产量，不是各国 GDP 损失。
+calibration:
+  sourced:
+  - reserve_currency_issuer
+  judgment:
+  - commodity_import_share
+  - commodity_export_share
+  - self_sufficiency
+  - buffer_days
+  - control
+  - power
+  - gdp_usd_tn
+  card_level_sourced:
+  - price_shock.multiple
+  - price_shock.caliber
+  note: '**节点级已核（2026-12-05 联网查证）**：USA / JPN / DEU 的 stock_days —— USA 34 天（美国 1990
+    年上半年 SPR 可覆盖国内消费 34 天）；JPN 96 天（IEA 成员国 1991-01-01 储备 36 亿桶，可覆盖消费 96 天）；DEU 96
+    天（IEA 成员国 1991-01-01 储备 36 亿桶，可覆盖消费 96 天）。口径为**消费覆盖**，与模型 physical 口径的净进口覆盖差一个自给率因子，放大留给模型以免重复放大。未核：韩国（1990
+    年尚未加入 IEA）、菲律宾、印度——它们的 stock_days 仍为空，buffer_days 保留声明值。卡片级已核：price_shock.multiple=1.95（布伦特月均
+    17.81→34.69）、caliber=peak。control 为判断值，无公开统计。'
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：buffer_days、control（关键环节供给份额，无公开统计，只能是判断值）。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  node_sourced:
+    USA:
+    - stock_days
+    JPN:
+    - stock_days
+    DEU:
+    - stock_days
+  reasoned:
+    control: control=18（震中 IRQ）。分子：入侵后伊拉克与科威特合计中断的原油产能约 430 万桶/日（两国出口同时被联合国禁运）。分母：1990
+      年全球石油需求约 6,600 万桶/日。份额 = 6.5%。取 18 而非 6.5 的理由：油价由**边际供给**定价而非存量份额——6% 的缺口足以撬动价格翻倍（实测布伦特月均
+      17.81→34.69）。此外还叠加了禁运、战争风险溢价与预防性囤货，这些都不进产能口径。可反驳点：430 万桶/日来自战后统计，若实际中断量更低（部分经管道与第三国转口流出），control
+      应下调至 12 以下；若把 IEA 释放储备的对冲计入，方向相同。
+    buffer_days: buffer_days（震中之外的受害方）。查证结论：本卡**只有 IEA 成员国**的储备天数有公开序列——1990 年 IEA
+      储备约相当于150 天净进口，1991-01-01 为 36 亿桶（约 96 天消费覆盖）；美国 1990 年上半年 SPR 约 34 天国内消费。美、日、德已按此填入
+      stock_days。**韩国 1990 年尚未加入 IEA，菲律宾与印度不是成员国**，其库存天数没有任何公开序列。因此必须承认：**本卡的缓冲通道只对
+      IEA 成员国具有分辨力**，非成员国的名次由判断值支撑。这恰好解释了本卡最明显的一处错配——模型把韩国排在第 5，而史实排第 2；韩国正是唯一没有观测缓冲的节点。可反驳点：若查到韩国
+      1990 年炼油与库存统计（或菲律宾、印度的国储数据），应据实填入 stock_days 并重排；在此之前，引用本卡排序时**只能引用 IEA 子集内的次序**。
+  pivotal:
+  - buffer_days
+  - control
+  reasoned_basis:
+    buffer_days: no-data
+notes: '【draft 骨架，2026-12-04 生成】结构与字段合法，数值全部为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 确认 price_shock.multiple 的 caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。'

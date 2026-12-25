@@ -32,6 +32,28 @@ from typing import Any, Sequence
 
 import yaml
 
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+#: 按 (卡片绝对路径, mtime_ns, size, kb签名) 缓存已解析并校验好的 Card 对象。
+_CARD_CACHE: dict[tuple[str, int, int, Any], Card] = {}
+
+
+def clear_card_cache() -> None:
+    """清空卡片内存缓存（保存或删除卡片时自动调用）。"""
+    _CARD_CACHE.clear()
+
+
+def _kb_cache_sig(kb: KnowledgeBase | None) -> Any:
+    if kb is None:
+        return None
+    kb_path = getattr(kb, "path", None)
+    if not kb_path:
+        return id(kb)
+    try:
+        st = Path(kb_path).stat()
+        return (str(Path(kb_path).resolve()), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return (str(kb_path), -1, -1)
+
 from . import derive, profiles
 from .geo_points import SITE_KINDS
 from .kb import Hit, KnowledgeBase
@@ -39,126 +61,31 @@ from .profiles import Profile
 
 CARDS_DIR = Path(__file__).resolve().parents[1] / "cards"
 
-REQUIRED_FIELDS = ("key", "label", "profile", "epicenter", "actors", "relations")
-VALID_STATUS = ("draft", "verified", "stale")
-VALID_PROFILES = ("geo", "macro", "micro")
-
-_S_REF = re.compile(r"^S(\d+)$")
-_E_REF = re.compile(r"^E(\d+)$")
-_KEY = re.compile(r"^[a-z0-9][a-z0-9_]*$")
-
-#: 允许的缓冲口径；边可逐条覆盖档案默认策略
-BUFFER_KINDS = (
-    "physical",
-    "import_cover",
-    "cash_runway",
-    "market_access",
-    "approved_capacity",
-    "approved_pipeline",
-    # 进口国双约束（库存 vs 外储覆盖，取小）。**只作为边/卡的显式声明使用**，
-    # 不进 `buffer_policy` 的默认映射：2026-11-13 试过把 `trade` 边整体切到它，
-    # 结果 2018 关税战案例的节点 `stock_days` 全是 0 ⇒ 一律「仅金融」，
-    # 美国被算成 17 天（外储 1200 亿 ÷ 月进口 2100 亿），于是该案例从「无区分」
-    # 变成「有区分」——那是**用错口径换来的区分度**，不是模型变好。
-    # 关税战打的是市场准入，不是外汇不够。口径要跟着「被什么打」走。
-    "binding_import",
+from .card_validation import (
+    REQUIRED_FIELDS,
+    VALID_STATUS,
+    VALID_PROFILES,
+    _S_REF,
+    _E_REF,
+    _KEY,
+    BUFFER_KINDS,
+    _BUFFER_INPUT_REQUIRED,
+    SHOCK_TYPES,
+    REASONED_FIELDS,
+    SIGNOFF_LEVELS,
+    REASONED_BASES,
+    SETTLEMENT_STATES,
+    CARD_LEVEL_FIELDS,
+    PHENOMENON_TYPES,
+    INSTRUMENTS,
+    ASSUMPTION_STATUSES,
+    PRICE_SHOCK_CALIBERS,
+    SHARE_CALIBERS,
+    COST_CALIBERS,
+    COST_CALIBER_BIAS,
+    _check_evidence,
+    validate,
 )
-
-#: 「**必须**从节点属性算出来」的缓冲口径 —— 声明了却没有输入，就是这一维没生效。
-#:
-#: 不在此列的两种：
-#:   ``physical``    —— 节点只给 ``buffer_days`` 是合法输入（"这家大概能撑 45 天"），
-#:                      没有 ``stock_days`` 时的回落是设计，不是缺陷；
-#:   ``import_cover`` / ``cash_runway`` —— 本库暂无卡片按这两种口径声明；
-#:                      将来若用上，把 key 加进这个元组即可获得同样的告警。
-_BUFFER_INPUT_REQUIRED = ("market_access", "approved_capacity", "approved_pipeline")
-
-#: 冲击类型：只有 price 型案例报幅度，其余只判方向（路线 A）
-#:
-#: regulatory_cost 是 2026-11-13 新增的第四类。为什么必须单列：
-#: 现实里最主流的收紧手段是「可以建，但要加条件」（自备发电、可再生配额、
-#: 按需量付的固定电费、地方前置审批），它既不是商品涨价，也不是买不到货，
-#: 更不是失去某个市场。塞进 price 没有 price_shock，塞进 access 又与出口市场无关，
-#: 两种都是错标——错标比没有这一类更糟，因为它会污染同构检索的分组。
-SHOCK_TYPES = ("price", "physical", "access", "regulatory_cost", "mixed")
-
-#: `price_shock.multiple` 的价格口径。三者的区别不是措辞，是**量纲**：
-#:
-#: - ``peak``             峰价（冲击期内最高成交/挂牌价）
-#: - ``annual_avg``       年均价（整年平均，与「全年账单」同量纲）
-#: - ``import_unit_value`` 海关进口单价（含长期合同、油种结构、到岸时滞）
-#:
-#: 为什么必须声明：`settle_prices` 的输出是「进口账单占 GDP × (m^(1+ε) − 1)」，
-#: 即一个**短期弹性的年度量**。乘「峰价」得到的是压力上限，乘「年均价」才接近已实现账单。
-#: 1979 卡两种口径分别是 2.5 与 2.2，比值会整体差 20%，而它乘在所有国家的折损上。
-#: 不写清楚，读者只会看到「模型比史料高 30%」，看不见其中一半是口径造成的。
-PRICE_SHOCK_CALIBERS = ("peak", "annual_avg", "import_unit_value")
-
-#: ``commodity_import_share`` 的**分子口径** —— 它决定「锚点越界」意味着什么。
-#:
-#: 这个字段一直当作「进口账单占 GDP」使用，却从未声明账单里装的是什么。
-#: 2026-11-13 逐国核对 2022 卡时把它反推出来：按 1.3%–1.6% 乘 GDP，
-#: 意大利得 273 亿欧元，而它 2021 年天然气进口约 220 亿、全能源净进口 430 亿
-#: （意财长 Franco，路透社 2022-09-03）；德国得 615 亿，介于天然气 389 亿
-#: 与煤油气合计 690 亿之间（AGEB 2021 年报）。五个数**不属于任何一个统一口径**，
-#: 是不同来源的估计值拼起来的。
-#:
-#: 后果不是"数错了"，而是**越界时无法判读**：史料 3.0% > 上限 2.6%，到底是
-#: share 填低了，还是史料的账单口径更宽？没有口径声明就永远答不出来——
-#: 而这两种情况的处置完全相反（重填输入 vs 换史料锚点）。
-SHARE_CALIBERS = {
-    "oil_import_bill": "石油及成品油进口账单",
-    "gas_import_bill": "天然气进口账单",
-    "energy_import_bill": "全部能源进口账单（煤+油+气+电）",
-    "energy_net_import": "净能源进口（扣出口）",
-    #: 2026-11-17 新增：粮食（小麦等）进口账单。
-    #: 之前这一族口径只覆盖能源，于是 2010 俄罗斯小麦禁令这类案例无处可放——
-    #: 硬塞进 ``total_import_bill`` 会让分母变成全部进口（相差 20 倍），
-    #: 塞进 ``unstated_estimate`` 则等于提前放弃越界时的判读能力。
-    "grain_import_bill": "谷物（小麦等）进口账单",
-    "total_import_bill": "货物与服务进口总额",
-    "unstated_estimate": "未声明口径的估计值（越界时不可判读）",
-}
-
-#: ``fixed_cost_share`` 填的是**哪一种成本占收入的比例** —— 节点级，与声明值同级放置。
-#:
-#: 为什么需要这个字段：``settle_costs`` 的恒等式是
-#: ``profit = (revenue − share) / (1 − share)``，无冲击时恒等于 1。这个形状要求
-#: ``share`` 是**成本率**（收入里跟着消失的那部分是成本，剩下 ``1 − share`` 是利润）。
-#: 2026-11-13 把两张数据中心卡逐家对 FY2025 财报反算才发现：卡上填的值
-#: 逐家等于 **EBITDA margin 本身**（DLR 差 +0.4pp、CRWV 差 −0.3pp），
-#: 即变量搞反了。错的方向不是"数大数小"，而是**把高毛利读成高成本刚性**：
-#: EBITDA margin 60% 的公司收入掉 30%，真实利润 −50%，填 0.60 却算出 −75%，
-#: 而填 0.40 才对。于是轻资产的 GPU 租赁商排到了重资产云厂商前面——**被污染的是排序**。
-#:
-#: 全库 12 张史料卡 + 6 张情景卡此前没有一张写过这一列的口径，所以无法从数据判断
-#: 哪些是成本率、哪些是 margin。这个枚举的用处就是让存量能被机器点名，
-#: 并且让**填了就必须合法**。
-#:
-#: ``ebitda_margin`` 是**合法值但校验报错**：它准确描述了「这个节点填的是什么」，
-#: 能让审计脚本精确统计「还有多少个节点在放大损害」；但把它留在卡上等于书面承认
-#: 一个已知错误，所以载入即 error。要过关只有两条路：改成 ``1 − margin``，
-#: 或承认它是 ``judgment``（确实没有财报可算）。
-COST_CALIBERS = {
-    "cash_operating": "1 − 调整后 EBITDA margin（含营业成本/销售/管理/研发，不含折旧摊销）",
-    "cogs_only": "1 − 毛利率（只扣营业成本，漏掉期间费用 ⇒ 重销售费用行业会低估刚性）",
-    "full_cost_incl_depreciation": "1 − 净利率（含折旧摊销、利息与税 ⇒ 比现金口径高，会高估刚性）",
-    "ebitda_margin": "★ 填的是 EBITDA margin 本身（变量搞反），应改为 1 − 它",
-    "judgment": "口径对应不到企业会计科目（国家主体、财政刚性支出等），只表示「这类成本降不下来」",
-}
-
-#: 合法但会系统偏移的口径 → 偏移方向（给 warning 用）。
-#: 两者都不是「填错」，而是读某个数时天然带上/漏掉的成本项：
-#: - ``cogs_only`` 漏掉期间费用。2026-11-13 核 2019 集采三家：毛利率 66%–80%，
-#:   而 1 − 毛利率 只有 0.20–0.34；若按 1 − EBITDA margin 算则在 0.62–0.80 之间。
-#:   **同一个「成本率」在两种口径下差 40pp**，因为制药销售费用率就有三成。
-#: - ``full_cost_incl_depreciation`` 把折旧摊销也算成刚性，对 REIT / 电网这类
-#:   重资产主体会把 share 顶到 0.95 附近，然后 ``settle_costs`` 直接跳过该节点。
-COST_CALIBER_BIAS = {
-    "cogs_only": "口径偏窄：只扣营业成本，期间费用（销售/管理/研发）未计入，会低估成本刚性",
-    "full_cost_incl_depreciation": "口径偏宽：含折旧摊销，会高估成本刚性；重资产主体可能顶到 0.95 被跳过",
-}
-
 
 @dataclass(frozen=True)
 class Actor:
@@ -196,6 +123,21 @@ class Relation:
     #:   reroute 受害转单——受损方自己找到出路（有贡献）
     #: 留空视为 relief，保证未标注的旧卡片行为不变。
     semantics: str = ""
+    #: 阵营一致度（0-1）：None = 不指定，交给 `data/alignment.yaml` 的条约表；
+    #: 显式值优先——因为它能表达「条约存在、但这条具体补给线不通」这种情形。
+    align: float | None = None
+    #: 这条补给线上是否**存在禁运**：None = 交给国家的制裁表判断。
+    #:
+    #: 为什么边上要能直接写（2026-11-22）：国家对查表回答的是「A 国与 B 国之间
+    #: 有没有制裁」，而替代边真正要问的是「**承接方**能不能把货卖出去」。
+    #: 2022 欧洲能源卡里，俄受损 → 美/挪/卡承接缺口：查 (RUS, NOR) 得到的是
+    #: 「俄挪之间有没有制裁」，与「挪威能不能卖气」不是同一个问题。
+    #: 填 true 会把承接方一起拦掉，填 false 又读成「俄美无禁令」——两边都错，
+    #: 只能让边自己说清。
+    embargo: bool | None = None
+    #: 仅用于 ``type: demand_loss`` 定向反向需求回流边：出口/需求暴露占比 (0-1) 与年出口额（十亿美元，可选）
+    share: float | None = None
+    export_revenue_usd_bn: float | None = None
 
     def to_payload(self) -> dict[str, Any]:
         payload = {
@@ -212,6 +154,14 @@ class Relation:
             payload["rent"] = self.rent
         if self.semantics:
             payload["semantics"] = self.semantics
+        if self.align is not None:
+            payload["align"] = self.align
+        if self.embargo is not None:
+            payload["embargo"] = self.embargo
+        if self.share is not None:
+            payload["share"] = self.share
+        if self.export_revenue_usd_bn is not None:
+            payload["export_revenue_usd_bn"] = self.export_revenue_usd_bn
         return payload
 
 
@@ -320,6 +270,8 @@ class Card:
     #: ——用峰价乘年度账单，得到的是一个压力上限；用年均价乘，得到的是接近已实现账单的数。
     #: 两者相差 20% 以上（1979：峰价 2.5 vs 年均 2.2），却会整体乘在折损上。
     price_shock: dict[str, Any] = field(default_factory=dict)
+    #: 金融/汇率/次级清算冲击：{rate_hike_bps, fx_depreciation, capital_flight_intensity, swift_freeze, targeted_actors, basis}
+    financial_shock: dict[str, Any] = field(default_factory=dict)
     #: 监管强制成本：{burden, duration_years, exempt_actors, basis}
     #: ``burden`` = 与利用率无关的强制成本占营收比例（0-1），由 ``settle_costs`` 逐节点扣除；
     #: ``exempt_actors`` = 不受约束的节点（自备发电方、已签长期协议方）
@@ -338,6 +290,24 @@ class Card:
     #: 留空则自动判定：有 regulatory_cost / price_shock → 对应类型，
     #: 有 market_access 边 → access，有 approved_capacity 边 → regulatory_cost，否则 physical
     shock_type: str = ""
+    #: 现象类别（历史同构的分组键，见 ``PHENOMENON_TYPES``）。
+    #: 情景卡（无 ground_truth 的 2026_* 卡）留空是正常的：它们不是史料。
+    phenomenon: str = ""
+    #: 政策工具（见 ``INSTRUMENTS``）。留空表示未标注，同构沿用 ``shock_type`` 旧逻辑。
+    instrument: str = ""
+    #: 一张卡可以同时属于多个工具（2026-12-06）：``instrument`` 是主工具，
+    #: 用于它自己的检索；本元组是「也属于」。例：小麦禁令 = price_shock + export_control。
+    instruments: tuple[str, ...] = ()
+    #: 事实基准日期（ISO）。情景卡填「最后一次核对事实」的日期；史料卡可留空。
+    as_of: str = ""
+    #: 假设与当前事实的关系（见 ``ASSUMPTION_STATUSES``）。默认 fact。
+    assumption_status: str = "fact"
+    #: ``as_of`` 超过这么多天，``fact_gate`` 报「事实基准过期」。
+    stale_after_days: int = 90
+    #: 出口收入卫星账（2026-12-13）：不进入级联，只在推演后按
+    #: 「源国受损 × 目标国出口暴露」算一笔独立损失。字段：
+    #: source / target / share / export_revenue_usd_bn / note。
+    export_loss: tuple[dict[str, Any], ...] = ()
     path: Path | None = None
     errors: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
@@ -398,7 +368,13 @@ class Card:
         return self.profiles or (self.profile_key,)
 
     def serves(self, profile_key: str) -> bool:
-        return profile_key in self.profile_keys
+        if profile_key in self.profile_keys:
+            return True
+        # 地缘版（geo）与宏观版（macro）共享同一套国家尺度内核（country_scale=True），
+        # 统一复用全部国家级卡池，避免老卡只写 profile: macro 时在地缘版中不可见。
+        if profile_key in ("geo", "macro") and any(k in ("geo", "macro") for k in self.profile_keys):
+            return True
+        return False
 
     @property
     def verified(self) -> bool:
@@ -408,6 +384,101 @@ class Card:
     def usable(self) -> bool:
         """能否进入计算（载入沙盘 / 回测）。"""
         return self.status in ("verified", "stale") and not self.errors
+
+    @property
+    def signoff(self) -> str:
+        """签核等级：``human`` / ``experimental``。
+
+        缺省 ``human`` 是**兼容性承诺**，不是偷懒：2026-12-05 之前签核的 20 张卡
+        没有这个字段，它们都是人工审过的；给它们一个 ``experimental`` 默认值
+        等于把真核过的和批量签的混成一类，那比没有这个字段更糟。
+        """
+        return str((self.calibration or {}).get("signoff") or "human")
+
+    @property
+    def experimentally_signed(self) -> bool:
+        """是否为实验性签核（承重字段未逐项查证）。"""
+        return self.signoff == "experimental"
+
+    @property
+    def pivotal(self) -> tuple[str, ...]:
+        """**承重字段**：±30% 扰动后会改变受损前三集合的字段。
+
+        由 ``run_signoff_kit.py --record`` 登记进 ``calibration.pivotal``。
+        不在这里现算，因为那要跑上百次仿真；登记一次即可，且登记本身就是
+        "我知道它承重"的书面确认。
+
+        空元组有两种意思，**必须分开**，靠 key 在不在来分辨：
+
+          ``pivotal`` 键缺失      ⇒ 还没测（``settlement`` 报 ``unregistered``）
+          ``pivotal: []``         ⇒ 测过了，承重字段为 0（``settled``，无事可结项）
+
+        2026-12-05 踩过：原来用真值判断，于是"测了、承重 0"的 11 张卡
+        全被报成"未登记"，看起来像漏测。测出零和没测过是两件事——
+        前者是个结论（这张卡的结论不依赖任何判断值），后者是个待办。
+        """
+        return tuple(str(name) for name in ((self.calibration or {}).get("pivotal") or ()))
+
+    @property
+    def attributed_fields(self) -> set[str]:
+        """**整列有交代**的字段。
+
+        四种交代，强度不同但都算"说过它从哪来"：
+
+          ``sourced``            整列都有出处
+          ``card_level_sourced`` 卡片级参数（如 ``price_shock.multiple``）有出处
+          ``reasoned``           整列都有论证（确认查不到的）
+          ``node_sourced``       **所有承载该字段的节点**都各自有出处
+
+        最后一条为什么要求"全部承载节点"（2026-12-05 修）：只核了 3 个国家的
+        ``stock_days``，若让整列算作已交代，未核的 5 个国家就搭了便车——
+        而那正是 1990 卡把韩国排错、却一路放行的原因。**部分核可以记，不能算结项。**
+
+        ``card_level_sourced`` 之前漏了算（2026-12-05 同一天修）：1972 与 2012 两张卡的
+        ``price_shock.multiple`` 早就联网核对过并登记在案，却仍被报成"未归属"——
+        账记在 A 处、判据查 B 处，于是真正做完的工作在报告里消失了。
+        """
+        calibration = self.calibration or {}
+        out = {str(name) for name in calibration.get("sourced") or ()}
+        out |= {str(name) for name in calibration.get("card_level_sourced") or ()}
+        out |= {str(name) for name in calibration.get("reasoned") or ()}
+
+        node_sourced = calibration.get("node_sourced") or {}
+        if isinstance(node_sourced, dict) and node_sourced:
+            carriers: dict[str, set[str]] = {}
+            for actor in self.actors:
+                for name in actor.attrs:
+                    carriers.setdefault(str(name), set()).add(actor.id)
+            covered: dict[str, set[str]] = {}
+            for node_id, names in node_sourced.items():
+                for name in names or ():
+                    covered.setdefault(str(name), set()).add(str(node_id))
+            for name, nodes in covered.items():
+                holding = carriers.get(name) or set()
+                if holding and holding <= nodes:
+                    out.add(name)
+        return out
+
+    @property
+    def pivotal_unattributed(self) -> tuple[str, ...]:
+        """承重但**仍无交代**的字段。非空 ⇒ 这张卡的结论随时可能因它而变。"""
+        known = self.attributed_fields
+        return tuple(name for name in self.pivotal if name not in known)
+
+    @property
+    def settlement(self) -> str:
+        """结项状态，取值见 ``SETTLEMENT_STATES``。
+
+        这是"experimental + reasoned"能否当**终态**的机器判据：
+        ``settled`` 意味着每个会改变结论的数字都有交代（查到了，或说清了为什么查不到）。
+        """
+        if self.status == "draft":
+            return "draft"
+        if self.signoff == "human":
+            return "human"
+        if "pivotal" not in (self.calibration or {}):
+            return "unregistered"
+        return "open" if self.pivotal_unattributed else "settled"
 
     @property
     def profile(self) -> Profile:
@@ -453,12 +524,28 @@ class Card:
             payload["power_anchor"] = dict(self.power_anchor)
         if self.price_shock:
             payload["price_shock"] = dict(self.price_shock)
+        if self.financial_shock:
+            payload["financial_shock"] = dict(self.financial_shock)
         if self.regulatory_cost:
             payload["regulatory_cost"] = dict(self.regulatory_cost)
         if self.geo:
             payload["geo"] = dict(self.geo)
         if self.shock_type:
             payload["shock_type"] = self.shock_type
+        if self.phenomenon:
+            payload["phenomenon"] = self.phenomenon
+        if self.instrument:
+            payload["instrument"] = self.instrument
+        if len(self.instruments) > 1:
+            payload["instruments"] = list(self.instruments)
+        if self.as_of:
+            payload["as_of"] = self.as_of
+        if self.assumption_status != "fact":
+            payload["assumption_status"] = self.assumption_status
+        if self.stale_after_days != 90:
+            payload["stale_after_days"] = self.stale_after_days
+        if self.export_loss:
+            payload["export_loss"] = [dict(item) for item in self.export_loss]
         if self.ground_truth:
             payload["ground_truth"] = {
                 "ranked": list(self.ground_truth.ranked),
@@ -483,396 +570,6 @@ class Card:
             if self.ground_truth.magnitude_gap:
                 payload["ground_truth"]["magnitude_gap"] = self.ground_truth.magnitude_gap
         return payload
-
-
-# ==========================================
-# 校验
-# ==========================================
-def _check_evidence(
-    refs: Sequence[str],
-    where: str,
-    sources: Sequence[str],
-    kb: KnowledgeBase | None,
-    problems: list[str],
-) -> None:
-    if not refs:
-        problems.append(f"{where}：缺少 evidence（必须能指回原文或书目）")
-        return
-    for ref in refs:
-        text = str(ref).strip()
-        source_match = _S_REF.match(text)
-        chunk_match = _E_REF.match(text)
-        if source_match:
-            index = int(source_match.group(1))
-            if not 1 <= index <= len(sources):
-                problems.append(f"{where}：{text} 超出 sources 范围（共 {len(sources)} 条）")
-        elif chunk_match:
-            if kb is not None and kb.get(text) is None:
-                problems.append(f"{where}：{text} 在本地史料库中不存在")
-        else:
-            problems.append(f"{where}：无法识别的引用 {text}（应为 E12 或 S1 形式）")
-
-
-def validate(
-    payload: dict[str, Any],
-    kb: KnowledgeBase | None = None,
-    strict: bool = True,
-) -> tuple[list[str], list[str]]:
-    """返回 (errors, warnings)。
-
-    ``strict=True`` 时证据缺失记为错误（签核/入回测/载入沙盘必须严格）；
-    草稿保存用 ``strict=False``，证据问题降级为警告，但结构性错误仍拒绝。
-    """
-    errors: list[str] = []
-    warnings: list[str] = []
-    evidence_problems: list[str] = []
-
-    for name in REQUIRED_FIELDS:
-        if not payload.get(name):
-            errors.append(f"缺少必填字段：{name}")
-    if errors:
-        return errors, warnings
-
-    key = str(payload["key"])
-    if not _KEY.match(key):
-        errors.append(f"key 只能包含小写字母、数字与下划线：{key}")
-    if payload.get("profile") not in VALID_PROFILES:
-        errors.append(f"profile 必须是 {VALID_PROFILES} 之一")
-    for extra in payload.get("profiles") or []:
-        if extra not in VALID_PROFILES:
-            errors.append(f"profiles 含有未知档案：{extra}")
-    if payload.get("profiles") and payload.get("profile") not in payload["profiles"]:
-        warnings.append("profiles 未包含主档案 profile，载入时以 profiles 为准")
-    status = payload.get("status", "draft")
-    if status not in VALID_STATUS:
-        errors.append(f"status 必须是 {VALID_STATUS} 之一")
-    if "step_days" in payload:
-        try:
-            step_days = int(payload["step_days"])
-        except (TypeError, ValueError):
-            errors.append("step_days 必须是整数（一步代表的天数）")
-        else:
-            if not 1 <= step_days <= 365:
-                errors.append("step_days 必须在 1-365 之间（一步代表的天数）")
-    if status == "draft":
-        warnings.append("草稿卡片不能载入沙盘，也不参与回测；签核后才生效")
-
-    sources = [str(item) for item in payload.get("sources") or []]
-    if not sources:
-        warnings.append("未提供 sources：引用只能是 E 编号，无法回溯书目")
-
-    # 关系类型必须属于该档案注册过的集合，否则引擎会静默当普通边处理
-    try:
-        allowed_types = {style.key for style in profiles.get(str(payload.get("profile"))).relations}
-    except Exception:
-        allowed_types = set()
-
-    actors = payload.get("actors") or []
-    attrs_by_id = {
-        str(actor.get("id")): actor for actor in actors if isinstance(actor, dict) and actor.get("id")
-    }
-    seen: set[str] = set()
-    for index, actor in enumerate(actors):
-        if not isinstance(actor, dict):
-            errors.append(f"actors[{index}] 不是对象")
-            continue
-        actor_id = str(actor.get("id") or "").strip()
-        if not actor_id:
-            errors.append(f"actors[{index}] 缺少 id")
-            continue
-        if actor_id in seen:
-            errors.append(f"actors 中 id 重复：{actor_id}")
-        seen.add(actor_id)
-        if not actor.get("label"):
-            errors.append(f"{actor_id} 缺少 label")
-        power = actor.get("power")
-        if power is not None and not (0 < float(power) <= 100):
-            errors.append(f"{actor_id} 的 power 应在 1-100 之间")
-        # `cost_caliber` 缺失**不报警**：存量 18 张卡全是判断值，逐个补齐前不该一片红。
-        # 填了就必须合法，且 `ebitda_margin` 一律拒绝——它是「变量搞反」的书面记录，
-        # 让它过关等于允许一个已知会放大损害的值长期待在卡上。见 COST_CALIBERS。
-        cost_caliber = str(actor.get("cost_caliber") or "")
-        if cost_caliber:
-            if cost_caliber not in COST_CALIBERS:
-                errors.append(
-                    f"{actor_id} 的 cost_caliber 只能是 {'/'.join(COST_CALIBERS)} 之一，"
-                    f"收到 {cost_caliber}"
-                )
-            elif cost_caliber == "ebitda_margin":
-                errors.append(
-                    f"{actor_id} 把 EBITDA margin 填进了 fixed_cost_share（应改为 1 − 它）："
-                    "settle_costs 的 profit=(revenue−share)/(1−share) 要求 share 是成本率，"
-                    "填 margin 会把损害放大 1/(1−share) 倍，且毛利越高放大越狠"
-                )
-            elif cost_caliber in COST_CALIBER_BIAS:
-                warnings.append(f"{actor_id} 的 cost_caliber={cost_caliber}：{COST_CALIBER_BIAS[cost_caliber]}")
-        _check_evidence(actor.get("evidence") or [], f"{actor_id} 的证据", sources, kb, evidence_problems)
-
-    epicenter = str(payload.get("epicenter") or "")
-    if epicenter not in seen:
-        errors.append(f"epicenter={epicenter} 不在 actors 中")
-
-    # 声称有出处却不说口径 = 过度声称。`calibration.sourced` 是回测报告 §三 的判据
-    # （「只有 sourced 里的字段有出处」），把 ``fixed_cost_share`` 列进去就等于让报告替
-    # 这张卡担保这个数可回溯——而它到底测的是成本率还是 EBITDA margin 都还没写。
-    # 注意只查 sourced：全库五张承重卡都把它归在 judgment 里（自认是估的），
-    # 对 judgment 的要求是**方向别搞反**，不是必须有财报。
-    declared_sourced = {
-        str(name) for name in ((payload.get("calibration") or {}).get("sourced") or [])
-    }
-    if "fixed_cost_share" in declared_sourced:
-        missing = [
-            str(actor.get("id"))
-            for actor in actors
-            if isinstance(actor, dict)
-            and actor.get("fixed_cost_share") is not None
-            and not actor.get("cost_caliber")
-        ]
-        if missing:
-            errors.append(
-                "calibration.sourced 声称 fixed_cost_share 有出处，但这些节点没写 cost_caliber："
-                f"{', '.join(missing)}——无法判断填的是成本率还是 EBITDA margin（两者算出的损害差一倍）"
-            )
-
-    for index, relation in enumerate(payload.get("relations") or []):
-        if not isinstance(relation, dict):
-            errors.append(f"relations[{index}] 不是对象")
-            continue
-        source = str(relation.get("source") or "")
-        target = str(relation.get("target") or "")
-        if source not in seen or target not in seen:
-            errors.append(f"relations[{index}] 的端点不在 actors 中：{source} -> {target}")
-        if source == target:
-            errors.append(f"relations[{index}] 不允许自环：{source}")
-        weight = relation.get("weight")
-        if weight is None or not (1 <= float(weight) <= 10):
-            errors.append(f"relations[{index}] 的 weight 应在 1-10 之间")
-        if not relation.get("type"):
-            errors.append(f"relations[{index}] 缺少 type")
-        elif allowed_types and relation["type"] not in allowed_types:
-            # 类型未注册会静默降级成"普通损害边"，必须在校验阶段挡住
-            errors.append(
-                f"relations[{index}] 的 type 不在档案 {payload.get('profile')} 的合法集合内："
-                f"{relation['type']}（可选 {sorted(allowed_types)}）"
-            )
-        kind = str(relation.get("buffer") or "")
-        if kind and kind not in BUFFER_KINDS:
-            errors.append(f"relations[{index}] 的 buffer 非法：{kind}（可选 {BUFFER_KINDS}）")
-        if kind in _BUFFER_INPUT_REQUIRED:
-            # 声明了口径、节点却给不出该口径的输入 ⇒ 引擎静默回落声明值
-            # （basis: "fallback"）。回落本身是合法设计（没有观测时就该用声明值），
-            # 但「这一维其实没生效」在报告里只表现为一个 fallback，看不出来。
-            # 2026-11-13 实测：三张 access 卡因此把缓冲跑成常数 60 天。
-            #
-            # 只查三个口径、只查 target，两个限制都不是为了少报警：
-            # ① `physical` 的回落**是设计本身**——节点只声明 `buffer_days`（"这家大概
-            #    能撑 45 天"）而不填 `stock_days`，本来就该用声明值，报它等于报噪声；
-            # ② source 是冲击的发出方（监管机构、出口国、震中），受损方才需要缓冲，
-            #    要求 EC / NHSA / US_LOCAL 有"已批容量占比"是把两种角色混成一类。
-            attrs = attrs_by_id.get(target) or {}
-            if attrs and derive.compute(kind, attrs) is None:
-                warnings.append(
-                    f"relations[{index}] 声明 buffer: {kind}，但 {target} 缺该口径的输入，"
-                    "载入时会回落成声明值（basis=fallback）"
-                )
-        rent = relation.get("rent")
-        if rent is not None and not (0 <= float(rent) <= 1):
-            errors.append(f"relations[{index}] 的 rent 应在 0-1 之间")
-        _check_evidence(
-            relation.get("evidence") or [], f"relations[{index}] 的证据", sources, kb, evidence_problems
-        )
-
-    mandate = payload.get("regulatory_cost")
-    if isinstance(mandate, dict) and mandate:
-        burden = mandate.get("burden")
-        if burden is None:
-            errors.append("regulatory_cost 缺少 burden（与利用率无关的强制成本占营收比例）")
-        elif not (0 < float(burden) < 1):
-            errors.append(f"regulatory_cost.burden 应在 0-1 之间（当前 {burden}）")
-        if not str(mandate.get("basis") or "").strip():
-            errors.append("regulatory_cost 缺少 basis：必须写明这个比例是怎么算出来的")
-        for node_id in mandate.get("exempt_actors") or ():
-            if str(node_id) not in seen:
-                errors.append(f"regulatory_cost.exempt_actors 含未知节点：{node_id}")
-        if float(mandate.get("duration_years") or 0) <= 0:
-            warnings.append(
-                "regulatory_cost 未声明 duration_years：强制成本在本模型里是全程按比例扣除的，"
-                "约束期短于推演窗口时这个假设会高估损害"
-            )
-
-    for index, indicator in enumerate(payload.get("indicators") or []):
-        if not isinstance(indicator, dict):
-            errors.append(f"indicators[{index}] 不是对象")
-            continue
-        entity = str(indicator.get("entity") or "")
-        if entity not in seen:
-            errors.append(f"indicators[{index}] 的 entity 不在 actors 中：{entity}")
-        if not indicator.get("name"):
-            errors.append(f"indicators[{index}] 缺少 name")
-        if indicator.get("value") is None:
-            errors.append(f"indicators[{index}] 缺少 value")
-        if indicator.get("confidence") not in ("high", "medium", "low"):
-            warnings.append(f"indicators[{index}] 建议标注 confidence（high/medium/low）")
-        _check_evidence(
-            indicator.get("evidence") or [], f"indicators[{index}] 的证据", sources, kb, evidence_problems
-        )
-
-    truth = payload.get("ground_truth")
-    if isinstance(truth, dict):
-        for node_id in truth.get("ranked") or []:
-            if str(node_id) not in seen:
-                errors.append(f"ground_truth.ranked 含未知实体：{node_id}")
-        for node_id in truth.get("beneficiaries") or []:
-            if str(node_id) not in seen:
-                errors.append(f"ground_truth.beneficiaries 含未知实体：{node_id}")
-        # 标注为「推断」的名次必须是排序里的实体，且不能全部都是推断
-        ranked_ids = [str(item) for item in truth.get("ranked") or []]
-        inferred = [str(item) for item in truth.get("inferred") or []]
-        for node_id in inferred:
-            if node_id not in ranked_ids:
-                errors.append(f"ground_truth.inferred 含不在排序里的实体：{node_id}")
-        if inferred and ranked_ids and len(inferred) >= len(ranked_ids):
-            warnings.append("ground_truth 的所有名次都被标为推断：该案例没有可直接引用的史实排序")
-        calibration = payload.get("calibration")
-        if calibration is not None:
-            if not isinstance(calibration, dict):
-                errors.append("calibration 必须是对象")
-            else:
-                known = {item.name for item in profiles.get(str(payload.get("profile"))).node_fields}
-                known |= {"power", "weight", "buffer_days"}
-                for group in ("sourced", "judgment"):
-                    values = calibration.get(group) or []
-                    if not isinstance(values, list):
-                        errors.append(f"calibration.{group} 必须是列表")
-                        continue
-                    for name in values:
-                        if str(name) not in known:
-                            errors.append(f"calibration.{group} 含未定义字段：{name}")
-
-        rent = payload.get("epicenter_rent")
-        if isinstance(rent, dict):
-            if float(rent.get("after_steps", 0) or 0) < 0:
-                errors.append("epicenter_rent.after_steps 不能为负")
-            if not (0 <= float(rent.get("rate", 0) or 0) <= 1):
-                errors.append("epicenter_rent.rate 应在 0-1 之间")
-            if "decay_after" in rent:
-                if int(rent["decay_after"]) < int(rent.get("after_steps", 0) or 0):
-                    errors.append("epicenter_rent.decay_after 不能早于 after_steps")
-                if not (0 <= float(rent.get("decay_rate", 0.5) or 0) <= 1):
-                    errors.append("epicenter_rent.decay_rate 应在 0-1 之间")
-
-        for node_id, value in (truth.get("magnitude") or {}).items():
-            if str(node_id) not in seen:
-                errors.append(f"ground_truth.magnitude 含未知实体：{node_id}")
-            if float(value) <= 0:
-                errors.append(f"ground_truth.magnitude[{node_id}] 应为正数百分比")
-        if truth.get("magnitude") and not truth.get("magnitude_basis"):
-            warnings.append("提供了 magnitude 但未说明 magnitude_basis（幅度口径）")
-        if truth.get("magnitude") and not truth.get("magnitude_caliber"):
-            warnings.append(
-                "提供了 magnitude 但未写 magnitude_caliber（这个数字实际测的是什么）"
-                "——只写 kind=gdp/output 不足以判断史料与模型输出是不是同一个量"
-            )
-        if truth.get("magnitude") and str(truth.get("magnitude_kind") or "gdp") not in ("gdp", "output"):
-            errors.append("magnitude_kind 只能是 gdp 或 output")
-        shock_type = payload.get("shock_type")
-        if shock_type and shock_type != "mixed":
-            # 类型由 price_shock 与边级 buffer 推导，手填容易与实际口径打架
-            errors.append(
-                "shock_type 由数据自动推导（price_shock → price，边级 buffer → physical/access），"
-                "只有 mixed 允许手填"
-            )
-        # 路线 A：只有价格冲击型案例允许声明幅度锚点
-        if truth.get("magnitude") and not payload.get("price_shock"):
-            errors.append("非价格冲击案例不得声明 magnitude：本模型只对价格冲击给幅度")
-        if not truth.get("magnitude") and not truth.get("magnitude_gap") and truth.get("ranked"):
-            warnings.append("有史实排序但既无 magnitude 也未说明 magnitude_gap（为什么没有幅度锚点）")
-        _check_evidence(truth.get("evidence") or [], "ground_truth 的证据", sources, kb, evidence_problems)
-
-    # 价格冲击的倍数必须声明口径（峰价 / 年均 / 进口单价）。放在 truth 块外面：
-    # 情景卡有 price_shock 但**没有** ground_truth，放进 truth 块里它们就永不被校验。
-    shock = payload.get("price_shock")
-    if isinstance(shock, dict) and shock:
-        if float(shock.get("multiple", 0) or 0) <= 1.0:
-            errors.append("price_shock.multiple 必须大于 1（它是「涨到几倍」，不是涨幅）")
-        caliber = str(shock.get("caliber") or "")
-        if not caliber:
-            warnings.append(
-                "price_shock 有 multiple 但未写 caliber（峰价 / 年均 / 进口单价）"
-                "——同一张卡里 2.5 若指现货峰价与指年均单价，含义差 20%，而它整体乘在折损上"
-            )
-        elif caliber not in PRICE_SHOCK_CALIBERS:
-            errors.append(
-                f"price_shock.caliber 只能是 {'/'.join(PRICE_SHOCK_CALIBERS)} 之一，收到 {caliber}"
-            )
-        # 分子口径：``commodity_import_share`` 算的是哪一种进口账单。
-        # 缺了它，锚点越界时无法区分「share 填低」与「史料口径更宽」——
-        # 而这两种情况的处置方向相反（重填输入 vs 换锚点），不能靠猜。
-        share_caliber = str(shock.get("share_caliber") or "")
-        if not share_caliber:
-            errors.append(
-                "price_shock 必须写 share_caliber（commodity_import_share 的分子是哪种账单："
-                f"{'/'.join(SHARE_CALIBERS)}）。不写就无法判断锚点越界是填低还是口径不同"
-            )
-        elif share_caliber not in SHARE_CALIBERS:
-            errors.append(
-                f"price_shock.share_caliber 只能是 {'/'.join(SHARE_CALIBERS)} 之一，"
-                f"收到 {share_caliber}"
-            )
-
-    geo = payload.get("geo")
-    if geo:
-        if not isinstance(geo, dict):
-            errors.append("geo 必须是对象（sites / routes）")
-        else:
-            actor_ids = {str(actor.get("id")) for actor in payload.get("actors") or [] if isinstance(actor, dict)}
-            site_ids: set[str] = set()
-            for site in geo.get("sites") or []:
-                if not isinstance(site, dict):
-                    errors.append("geo.sites 的每一项必须是对象")
-                    continue
-                site_id = str(site.get("id") or "")
-                if not site_id:
-                    errors.append("geo.sites 缺少 id")
-                    continue
-                if site_id in site_ids:
-                    errors.append(f"geo.sites 的 id 重复：{site_id}")
-                site_ids.add(site_id)
-                try:
-                    lat, lon = float(site.get("lat")), float(site.get("lon"))
-                except (TypeError, ValueError):
-                    errors.append(f"geo.sites.{site_id} 的 lat/lon 必须是数字")
-                    continue
-                if not (-90 <= lat <= 90):
-                    errors.append(f"geo.sites.{site_id}.lat 超出 -90~90：{lat}")
-                if not (-180 <= lon <= 180):
-                    errors.append(f"geo.sites.{site_id}.lon 超出 -180~180：{lon}")
-                if lat == 0 and lon == 0:
-                    # 0,0 在几内亚湾，是一个真实位置——把它当默认值会把「没填」画成一个真地点
-                    errors.append(f"geo.sites.{site_id} 的坐标是 (0, 0)，看起来是占位值不是真实位置")
-                kind = str(site.get("kind") or "chokepoint")
-                if kind not in SITE_KINDS:
-                    errors.append(f"geo.sites.{site_id}.kind 只能是 {'/'.join(SITE_KINDS)} 之一")
-            known = actor_ids | site_ids
-            for route in geo.get("routes") or []:
-                if not isinstance(route, dict):
-                    errors.append("geo.routes 的每一项必须是对象")
-                    continue
-                refs = [str(x) for x in [route.get("from"), *list(route.get("via") or []), route.get("to")] if x]
-                if len(refs) < 2:
-                    errors.append(f"geo.routes 的「{route.get('label') or '未命名'}」至少要两个端点")
-                unknown = [ref for ref in refs if ref not in known]
-                if unknown:
-                    errors.append(
-                        f"geo.routes 的「{route.get('label') or '未命名'}」引用了不存在的节点/站点："
-                        f"{', '.join(unknown)}"
-                    )
-
-    if strict:
-        errors.extend(evidence_problems)
-    else:
-        warnings.extend(evidence_problems)
-    return errors, warnings
 
 
 # ==========================================
@@ -913,6 +610,22 @@ def _card_from_payload(
             buffer=str(raw.get("buffer") or ""),
             rent=float(raw.get("rent") or 0),
             semantics=str(raw.get("semantics") or ""),
+            #: 阵营一致度：None = 不在卡片里指定，交给 data/alignment.yaml 的条约表。
+            #: 卡片显式值优先，因为它能表达「条约存在但这条具体补给线不通」这种情形。
+            align=(
+                float(raw["align"]) if raw.get("align") is not None else None
+            ),
+            embargo=(
+                bool(raw["embargo"]) if raw.get("embargo") is not None else None
+            ),
+            share=(
+                float(raw["share"]) if raw.get("share") is not None else None
+            ),
+            export_revenue_usd_bn=(
+                float(raw["export_revenue_usd_bn"])
+                if raw.get("export_revenue_usd_bn") is not None
+                else None
+            ),
         )
         for raw in payload.get("relations") or []
     ]
@@ -974,9 +687,23 @@ def _card_from_payload(
         calibration=dict(payload.get("calibration") or {}),
         power_anchor=dict(payload.get("power_anchor") or {}),
         price_shock=dict(payload.get("price_shock") or {}),
+        financial_shock=dict(payload.get("financial_shock") or {}),
         regulatory_cost=dict(payload.get("regulatory_cost") or {}),
         geo=dict(payload.get("geo") or {}),
         shock_type=str(payload.get("shock_type") or ""),
+        phenomenon=str(payload.get("phenomenon") or ""),
+        instrument=str(payload.get("instrument") or ""),
+        instruments=tuple(
+            str(item) for item in (payload.get("instruments") or []) if str(item).strip()
+        ),
+        as_of=str(payload.get("as_of") or ""),
+        assumption_status=str(payload.get("assumption_status") or "fact"),
+        stale_after_days=int(payload.get("stale_after_days") or 90),
+        export_loss=tuple(
+            dict(item)
+            for item in (payload.get("export_loss") or [])
+            if isinstance(item, dict)
+        ),
         path=path,
         errors=errors,
         warnings=warnings,
@@ -985,10 +712,24 @@ def _card_from_payload(
 
 def load_card(path: str | Path, kb: KnowledgeBase | None = None) -> Card:
     file_path = Path(path)
-    payload = yaml.safe_load(file_path.read_text(encoding="utf-8")) or {}
+    cache_key: tuple[str, int, int, Any] | None = None
+    try:
+        st = file_path.stat()
+        cache_key = (str(file_path.resolve()), st.st_mtime_ns, st.st_size, _kb_cache_sig(kb))
+        cached = _CARD_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+    except OSError:
+        cache_key = None
+    payload = yaml.load(file_path.read_text(encoding="utf-8"), Loader=_YAML_LOADER) or {}
     strict = str(payload.get("status") or "draft") != "draft"
     errors, warnings = validate(payload, kb, strict=strict)
-    return _card_from_payload(payload, file_path, tuple(errors), tuple(warnings))
+    card = _card_from_payload(payload, file_path, tuple(errors), tuple(warnings))
+    if cache_key is not None:
+        if len(_CARD_CACHE) > 512:
+            _CARD_CACHE.clear()
+        _CARD_CACHE[cache_key] = card
+    return card
 
 
 def load_cards(
@@ -1030,12 +771,120 @@ def save_card(
         yaml.safe_dump(payload, allow_unicode=True, sort_keys=False, default_flow_style=False),
         encoding="utf-8",
     )
+    clear_card_cache()
     return path
 
 
 # ==========================================
 # 编译为引擎输入
 # ==========================================
+def _default_kind(profile_key: str) -> str:
+    """档案对应的默认实体类型。
+
+    geo / macro 的节点是**国家与组织**（state），micro 的节点是**企业**（firm）。
+    卡片显式写 ``kind`` 时以卡片为准——例如 2026 数据中心那两张卡里，
+    即便挂在 macro 档案下，业主与设备商仍是企业。
+    """
+    return "firm" if profile_key == "micro" else "state"
+
+
+def price_scope(card: Card) -> dict[str, Any]:
+    """价格通道的国别排序**在哪些节点上有支撑**。
+
+    为什么要有这个函数（2026-12-05）：``commodity_import_share`` 决定价格通道的
+    国别次序（``transmission.settle_prices`` 明文），而抽验显示它被按「占贸易额」
+    填高了 1.5—8 倍。库里 114 个节点里只有 3 个交出了发票（账单金额 + GDP），
+    其余全是手填比值。
+
+    于是必须回答一个此前没有被回答的问题：**这张卡的价格排序，是在多大范围上
+    成立的？** 在没有发票的节点上，「谁第二」只是两个估计值相减，不该被引用。
+
+    返回：
+      ``mode``
+        ``na``      非价格型卡，价格通道不参与排序；
+        ``full``    每个被判排序的节点都有发票支撑；
+        ``partial`` 部分有（``eligible`` 可引用，``unbacked`` 不可）；
+        ``none``    一个都没有——本卡的价格排序整体不可引用。
+      ``eligible`` / ``unbacked``  节点 id 列表，供判据层限制名次范围。
+    """
+    if card.impact_kind != "price":
+        return {"mode": "na", "eligible": [], "unbacked": [], "note": ""}
+
+    eligible: list[str] = []
+    unbacked: list[str] = []
+    for actor in card.actors:
+        if actor.id == card.epicenter:
+            continue  # 震中是冲击源，不参与受害者排序
+        hand = float(actor.attrs.get("commodity_import_share") or 0)
+        bill = float(actor.attrs.get("commodity_import_usd_bn") or 0)
+        gdp = float(actor.attrs.get("gdp_usd_tn") or 0)
+        if bill > 0 and gdp > 0:
+            eligible.append(actor.id)
+        elif hand > 0:
+            unbacked.append(actor.id)
+
+    if unbacked and eligible:
+        mode, note = "partial", (
+            f"价格排序只对 {len(eligible)} 个有账单的节点成立（"
+            + "、".join(eligible)
+            + "）；"
+            + f"其余 {len(unbacked)} 个节点是手填比值，其间名次不可引用"
+        )
+    elif unbacked:
+        mode, note = "none", "本卡没有任何节点交出账单：价格通道的国别排序整体不可引用"
+    else:
+        mode, note = "full", ""
+    return {"mode": mode, "eligible": eligible, "unbacked": unbacked, "note": note}
+
+
+def fact_gate(card: Card, today: date | None = None) -> list[str]:
+    """这张卡的结论能不能当**当前事实**读。
+
+    为什么要有这一层（2026-12-09 实战）：卡片可以跑出很漂亮的名次，但它的假设
+    可能已被事实否定（稀土已暂停、CBAM 已改成 2028 扩围），或者只是情景假设。
+    判据层此前只看「参照组稳不稳/极差够不够」，不看「这张卡还是不是当前事实」。
+
+    返回的每条都是人话，``run_verdict`` 直接印在开头；空列表 = 没有事实闸拦截。
+    证据缺口的统计只对草稿/情景/反事实卡做，避免历史卡被噪声淹没。
+    """
+    warnings: list[str] = []
+    status = card.assumption_status or "fact"
+    if status == "counterfactual":
+        warnings.append(
+            "反事实假设：与当前事实相反，结论只回答「若假设成立」，不得当事实引用"
+        )
+    elif status == "scenario":
+        warnings.append("情景假设：不是事实预测；名次只回答「若假设成立」")
+
+    if card.status == "draft":
+        warnings.append("草稿卡：未签核，名次不得当结论")
+
+    if card.as_of:
+        try:
+            base = date.fromisoformat(card.as_of)
+        except ValueError:
+            base = None
+        if base is not None:
+            current = today or date.today()
+            age = (current - base).days
+            if age < 0:
+                warnings.append(f"事实基准 as_of={card.as_of} 在未来，日期有误")
+            elif age > card.stale_after_days:
+                warnings.append(
+                    f"事实基准 as_of={card.as_of}，已过期 {age} 天"
+                    f"（阈值 {card.stale_after_days}）"
+                )
+
+    if card.status == "draft" or status in {"scenario", "counterfactual"}:
+        missing_actors = sum(1 for actor in card.actors if not actor.evidence)
+        missing_relations = sum(1 for relation in card.relations if not relation.evidence)
+        if missing_actors or missing_relations:
+            warnings.append(
+                f"证据缺口：{missing_actors} 个节点、{missing_relations} 条关系缺 evidence"
+            )
+    return warnings
+
+
 def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
     """把卡片编译成引擎/渲染使用的 graph dict。"""
     target = profile or card.profile
@@ -1054,6 +903,18 @@ def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
         attrs = dict(actor.attrs)
         if default_burden > 0 and actor.id != card.epicenter and actor.id not in exempt:
             attrs.setdefault("regulatory_burden", default_burden)
+        #: 商品进口占比由**发票派生**（2026-12-05）：卡上填账单金额 + GDP，
+        #: 比值现算并记进 derivations。
+        #:
+        #: 覆盖手填值是刻意的：手填比值等于让读者相信一个没有分子的数，
+        #: 而 2026-12-05 抽验发现它被系统性地按「占贸易额」填高 1.5—8 倍。
+        #: 两者并存且冲突时由 ``validate`` 报错，不在运行时静默选一个。
+        resolved_share = derive.commodity_share(attrs)
+        if resolved_share is not None:
+            attrs["commodity_import_share"] = resolved_share.value
+            derivations.append(
+                resolved_share.record(actor.id, "commodity_import_share", digits=4)
+            )
         power = float(attrs.get("power", 50))
         gdp = attrs.get("gdp_usd_tn")
         if gdp and reference:
@@ -1066,6 +927,13 @@ def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
             "label": actor.label,
             "power": int(round(power)),
             "strategic_intent_group": int(attrs.get("strategic_intent_group", 1) or 1),
+            #: 实体类型（2026-11-22）：state / firm / org。
+            #: 为什么需要它：`align`（阵营一致度）只对国家间补给线有意义——
+            #: 同一辖区内的企业转单（SOX 的 SMALL→BIG4、REACH 的 SPEC_SME→CRO）
+            #: 没有"阵营"可言。没有这个字段时，审计只能把 57 条替代边里的 55 条
+            #: 一律记成"缺省 1.0"，把"不适用"和"没查到"混成同一堆。
+            #: 卡片可显式写 `kind:`；不写则按档案默认（geo/macro=state、micro=firm）。
+            "kind": str(attrs.get("kind") or _default_kind(target.key)),
         }
         for item in target.node_fields:
             declared = item.name in attrs or any(alias in attrs for alias in item.aliases)
@@ -1081,7 +949,23 @@ def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
                 derivations.append(computed.record(actor.id, item.name))
         nodes.append(node)
     edges: list[dict[str, Any]] = []
+    feedback_edges: list[dict[str, Any]] = []
     for relation in card.relations:
+        if relation.type == "demand_loss":
+            fb_edge: dict[str, Any] = {
+                "source": relation.source,
+                "target": relation.target,
+                "weight": relation.weight,
+                "type": "demand_loss",
+            }
+            if relation.share is not None:
+                fb_edge["share"] = relation.share
+            if relation.export_revenue_usd_bn is not None:
+                fb_edge["export_revenue_usd_bn"] = relation.export_revenue_usd_bn
+            if relation.note:
+                fb_edge["note"] = relation.note
+            feedback_edges.append(fb_edge)
+            continue
         edge = {
             "source": relation.source,
             "target": relation.target,
@@ -1097,14 +981,27 @@ def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
         # 用的不是同一个口径。空串照写：空串在检索里等价于 relief，
         # 「字段不存在」才是"这一维算不出来"，两者不能混。
         edge["semantics"] = relation.semantics or ""
+        #: 阵营一致度只在卡片**显式**写时才透传——不写就交给
+        #: `data/alignment.yaml` 的条约表（engine.edge_alignment 的两级回落）。
+        #: 这里若填默认 1.0，「条约表」这一层就永远轮不到，等于把刚做的来源层废掉。
+        if relation.align is not None:
+            edge["align"] = relation.align
+        if relation.embargo is not None:
+            edge["embargo"] = relation.embargo
         edges.append(edge)
     result: dict[str, Any] = {"nodes": nodes, "edges": edges, "derivations": derivations}
+    if feedback_edges:
+        result["feedback_edges"] = feedback_edges
+    if card.export_loss:
+        result["export_loss"] = [dict(item) for item in card.export_loss]
     if card.epicenter_rent:
         result["epicenter_rent"] = dict(card.epicenter_rent)
     if card.power_anchor:
         result["power_anchor"] = dict(card.power_anchor)
     if card.price_shock:
         result["price_shock"] = dict(card.price_shock)
+    if card.financial_shock:
+        result["financial_shock"] = dict(card.financial_shock)
     return result
 
 
@@ -1127,6 +1024,10 @@ def as_sandbox_data(card: Card, profile: Profile | None = None) -> dict[str, Any
         # price_shock / regulatory_cost 这两个"能推导出类型"的字段已经不在 data 里了。
         # 让界面回头去读卡片文件，等于把「类型从哪来」拆成两条路径。
         "impact_kind": card.impact_kind,
+        #: 现象类别同样随数据走：判据的第二道闸（历史参照组）要按它分组。
+        #: 与 impact_kind 同一条理由——让界面回头去读卡片文件，等于把
+        #: 「分组从哪来」拆成两条路径，而两条路径迟早会分叉。
+        "phenomenon": card.phenomenon,
         "version": card.version,
         "status": card.status,
         "reviewer": card.reviewer,
@@ -1425,13 +1326,37 @@ def verify_payload(
     payload: dict[str, Any],
     reviewer: str = "本地审校",
     kb: KnowledgeBase | None = None,
+    *,
+    signoff: str = "human",
+    note: str = "",
 ) -> dict[str, Any]:
-    """签核：草稿 → verified。严格校验不通过则抛错，绝不带着缺证据的卡片进入计算。"""
+    """签核：草稿 → verified。严格校验不通过则抛错，绝不带着缺证据的卡片进入计算。
+
+    ``signoff`` 记**签核等级**，不是装饰（2026-12-05 加）：
+
+      ``human``        逐项查证（或经领域专家论证）后签发
+      ``experimental`` 在**明确授权**下批量签发，承重字段未逐项查证
+
+    为什么必须区分：``validate`` 只查「引用格式是否合法」，不查「被引用的文献是否
+    支持这个数」——后者无法自动化。于是一张所有数值都是判断值的卡，技术上能通过
+    ``strict=True``。如果不留下等级标记，"签过"这个词就在库里失去了含义，
+    而 ``reports/cards_todo.md`` / ``run_signoff_kit.py`` 也就成了装饰品。
+
+    标记落在 ``calibration.signoff``，机器可筛：将来要重核时，
+    ``grep signoff: experimental`` 就能把这一批全部捞出来。
+    """
+    if signoff not in SIGNOFF_LEVELS:
+        raise ValueError(f"signoff 只能是 {'/'.join(SIGNOFF_LEVELS)} 之一，收到 {signoff}")
     updated = dict(payload)
     updated["status"] = "verified"
     updated["reviewer"] = reviewer
     updated["version"] = int(payload.get("version") or 1) + 1
     updated["updated_at"] = date.today().isoformat()
+    calibration = dict(updated.get("calibration") or {})
+    calibration["signoff"] = signoff
+    if note:
+        calibration["signoff_note"] = note
+    updated["calibration"] = calibration
     errors, _ = validate(updated, kb, strict=True)
     if errors:
         raise ValueError("；".join(errors))

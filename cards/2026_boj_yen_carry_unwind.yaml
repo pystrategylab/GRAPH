@@ -1,0 +1,281 @@
+key: 2026_boj_yen_carry_unwind
+label: 日本央行加息与日元套息交易（Carry Trade）大平仓冲击（2026—2027）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: JPN
+instrument: financial_sanction
+as_of: '2026-12-20'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 30
+time_window: 情景假设：日本央行连续加息叠加日本国债收益率飙升（+250bp 等效融资重定价），引发全球数万亿美元日元套息头寸集中平仓的 6 个月金融冲击期
+narrative: >
+  情景假设日本通胀粘性迫使日本央行超预期持续加息并缩表，日元短期急升、JGB 收益率大幅上行，
+  引发借入低息日元配置美债/美股科技资产及墨西哥、巴西、印尼、土耳其等高息新兴市场的套息交易（Carry Trade）踩踏平仓。
+  本卡不设任何贸易制裁或 SWIFT 冻结（swift_freeze = 0.0），纯粹检验 GRAPH 金融与汇率传导通道（settle_finance）
+  与外储进口覆盖缓冲（import_cover）——对照储备货币发行国（美、英）的免疫特征与高外币债/薄外储新兴市场的资产负债表收缩。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-12-20'
+power_anchor:
+  reference_usd_tn: 28.8
+  note: 基于 IMF 2024 GDP 基准缩放
+financial_shock:
+  rate_hike_bps: 250
+  fx_depreciation: 0.18
+  capital_flight_intensity: 0.65
+  swift_freeze: 0.0
+  targeted_actors:
+  - MEX
+  - BRA
+  - IDN
+  - TUR
+  - SGP
+  basis: 情景假设：BOJ 政策利率与全球套息融资成本跳升 +250bp，日元急升引发高息新兴市场汇率贬值 18% 与跨境资本集中撤离（无制裁，swift_freeze=0）
+sources:
+- IMF World Economic Outlook (Oct 2024) — GDP、外汇储备与月度进口
+- BIS Locational Banking Statistics & QEDS (2024) — 跨境日元负债、外债/GDP 与外币债占比
+- Bank of Japan / 2024-08 日元套息平仓市场波动复盘基准
+notes: >
+  纯金融流动性冲击情景卡（status: draft，无 ground_truth，不参与历史回测）。
+  重点展示：(1) 美国/英国作为储备货币发行国免疫外币债原罪错配，主要承受资本流与波动溢出；
+  (2) 土耳其（外储薄、外币债占比 88%）、墨西哥（全球最大日元套息目的地之一）、印尼与巴西承受外币债重估与利差跳升；
+  (3) 资本流边（capital_flow）自动走 import_cover 外储覆盖天数口径，可直观测试扩外储 vs 降外币债敞口的减损差异。
+
+actors:
+- id: JPN
+  label: 日本（BOJ 加息与全球低息融资锚点）
+  role: 震中
+  power: 52
+  control: 62
+  gdp_usd_tn: 4.07
+  reserves_usd_bn: 1230.0
+  monthly_import_usd_bn: 62.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.8
+  stock_days: 150
+  volatility: 0.38
+  strategic_intent_group: 1
+  self_sufficiency: 0.25
+  external_debt_gdp: 1.05
+  fx_debt_share: 0.18
+  financial_openness: 0.92
+  swift_dependency: 0.35
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: USA
+  label: 美国（美债回流抛压与杠杆科技股中枢）
+  role: 受害方
+  power: 100
+  control: 55
+  gdp_usd_tn: 28.8
+  reserves_usd_bn: 245.0
+  monthly_import_usd_bn: 265.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.6
+  stock_days: 120
+  volatility: 0.34
+  strategic_intent_group: 1
+  self_sufficiency: 0.70
+  external_debt_gdp: 0.96
+  fx_debt_share: 0.05
+  financial_openness: 0.98
+  swift_dependency: 0.15
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: GBR
+  label: 英国（伦敦离岸外汇与杠杆资金清算枢纽）
+  role: 摇摆枢纽
+  power: 44
+  control: 28
+  gdp_usd_tn: 3.59
+  reserves_usd_bn: 185.0
+  monthly_import_usd_bn: 68.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.9
+  stock_days: 90
+  volatility: 0.36
+  strategic_intent_group: 1
+  self_sufficiency: 0.40
+  external_debt_gdp: 2.80
+  fx_debt_share: 0.28
+  financial_openness: 0.98
+  swift_dependency: 0.25
+  evidence: [S1, S2]
+  confidence: medium
+- id: MEX
+  label: 墨西哥（头号日元-比索高息套息标的）
+  role: 受害方
+  power: 30
+  control: 12
+  gdp_usd_tn: 1.84
+  reserves_usd_bn: 225.0
+  monthly_import_usd_bn: 51.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 2.0
+  stock_days: 55
+  volatility: 0.52
+  strategic_intent_group: 3
+  self_sufficiency: 0.30
+  external_debt_gdp: 0.34
+  fx_debt_share: 0.78
+  financial_openness: 0.85
+  swift_dependency: 0.72
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: BRA
+  label: 巴西（拉美高息套息与股债外资重仓国）
+  role: 受害方
+  power: 36
+  control: 14
+  gdp_usd_tn: 2.19
+  reserves_usd_bn: 355.0
+  monthly_import_usd_bn: 22.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.9
+  stock_days: 70
+  volatility: 0.48
+  strategic_intent_group: 3
+  self_sufficiency: 0.45
+  external_debt_gdp: 0.33
+  fx_debt_share: 0.72
+  financial_openness: 0.72
+  swift_dependency: 0.68
+  evidence: [S1, S2]
+  confidence: medium
+- id: IDN
+  label: 印尼（亚洲套息债券与外币债敏感国）
+  role: 受害方
+  power: 28
+  control: 11
+  gdp_usd_tn: 1.40
+  reserves_usd_bn: 150.0
+  monthly_import_usd_bn: 19.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.9
+  stock_days: 60
+  volatility: 0.44
+  strategic_intent_group: 3
+  self_sufficiency: 0.35
+  external_debt_gdp: 0.30
+  fx_debt_share: 0.82
+  financial_openness: 0.70
+  swift_dependency: 0.70
+  evidence: [S1, S2]
+  confidence: medium
+- id: TUR
+  label: 土耳其（高外币债薄外储脆弱新兴市场）
+  role: 受害方
+  power: 26
+  control: 10
+  gdp_usd_tn: 1.34
+  reserves_usd_bn: 75.0
+  monthly_import_usd_bn: 29.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 2.1
+  stock_days: 45
+  volatility: 0.58
+  strategic_intent_group: 3
+  self_sufficiency: 0.25
+  external_debt_gdp: 0.42
+  fx_debt_share: 0.88
+  financial_openness: 0.78
+  swift_dependency: 0.75
+  evidence: [S1, S2]
+  confidence: medium
+- id: SGP
+  label: 新加坡（亚太财富管理与外汇杠杆中转枢纽）
+  role: 摇摆枢纽
+  power: 24
+  control: 14
+  gdp_usd_tn: 0.53
+  reserves_usd_bn: 385.0
+  monthly_import_usd_bn: 36.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.6
+  stock_days: 80
+  volatility: 0.34
+  strategic_intent_group: 3
+  self_sufficiency: 0.15
+  external_debt_gdp: 1.20
+  fx_debt_share: 0.65
+  financial_openness: 0.96
+  swift_dependency: 0.80
+  evidence: [S1, S2]
+  confidence: medium
+
+relations:
+- source: JPN
+  target: USA
+  type: alliance
+  weight: 8
+  buffer: import_cover
+  evidence: [S2, S3]
+  note: 日本寿险/银行抛售美债回流本土，叠加全球套息基金平仓纳斯达克杠杆头寸
+- source: JPN
+  target: GBR
+  type: alliance
+  weight: 6
+  buffer: import_cover
+  evidence: [S2]
+  note: 伦敦离岸日元掉期与欧洲机构主经纪商（PB）追缴保证金传导
+- source: JPN
+  target: MEX
+  type: alliance
+  weight: 8
+  buffer: import_cover
+  evidence: [S2, S3]
+  note: 日元-墨西哥比索（MXNJPY）是全球流动性最集中的套息交易对，平仓踩踏最剧烈
+- source: JPN
+  target: IDN
+  type: alliance
+  weight: 6
+  buffer: import_cover
+  evidence: [S2]
+  note: 日本资金回流导致东南亚国债收益率跳升与外资净流出
+- source: USA
+  target: MEX
+  type: alliance
+  weight: 6
+  buffer: import_cover
+  evidence: [S2]
+  note: 美债利率跳升与美元流动性收紧对墨西哥形成二跳金融挤压
+- source: USA
+  target: BRA
+  type: alliance
+  weight: 6
+  buffer: import_cover
+  evidence: [S2]
+  note: 全球避险情绪引发美资基金从拉美高息资产集中赎回
+- source: GBR
+  target: TUR
+  type: alliance
+  weight: 7
+  buffer: import_cover
+  evidence: [S2]
+  note: 伦敦离岸掉期流动性收缩直接冲击高外币债薄外储的土耳其金融体系
+- source: JPN
+  target: SGP
+  type: alliance
+  weight: 5
+  buffer: import_cover
+  evidence: [S2]
+  note: 亚太对冲基金与家族办公室去杠杆经新加坡枢纽外溢
+- source: USA
+  target: JPN
+  type: demand_loss
+  weight: 5
+  revenue_share: 0.16
+  evidence: [S2, S3]
+  note: 日元急升叠加美国需求放缓，反向压低日本汽车与设备出口商汇兑及海外营收
+
+export_loss:
+- source: USA
+  target: JPN
+  share: 0.18
+  export_revenue_usd_bn: 148.0
+  note: 日本对美出口基准约 1480 亿美元，面临日元急升与外需放缓的反向汇兑/盈利回旋镖（卫星账）

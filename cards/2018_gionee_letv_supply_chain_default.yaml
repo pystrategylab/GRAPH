@@ -1,0 +1,196 @@
+key: 2018_gionee_letv_supply_chain_default
+label: 2017—2018 乐视与金立资金链断裂波及手机供应链
+profile: micro
+profiles:
+- micro
+epicenter: GIONEE_LETV
+instrument: financial_sanction
+phenomenon: 金融汇率
+steps: 5
+step_days: 60
+time_window: 2017年7月—2018年12月
+narrative: 2017—2018 年乐视手机与金立相继爆发资金链危机与破产清算，拖欠上下游数百亿元货款。高度依赖单一二线品牌且应收账期长的酷派与中小结构件/模组厂大面积计提坏账乃至停产；客户多元且现金厚实的舜宇光学、京东方受影响有限；小米与 OV 迅速承接二线品牌出清留下的中低端手机份额。
+status: verified
+version: 1
+reviewer: PHSL 史料校订（企业历史同构补强 2026-12-20）
+updated_at: '2026-12-20'
+sources:
+- 酷派集团 / 维科技术 / 欧菲光 / 舜宇光学 / 京东方 / 小米集团 2017—2018 年度报告
+- 金立破产清算债权申报公开报道与 IDC 2018 中国智能手机市场份额报告
+notes: 消费电子终端品牌倒闭引发的“应收坏账 + 二跳供应链挤兑”经典史料卡。
+
+actors:
+- id: GIONEE_LETV
+  label: 乐视与金立终端资金链断裂源
+  role: 震中
+  power: 68
+  control: 54
+  asset_multiplier: 4.2
+  cash_usd_bn: 0.20
+  daily_opex_usd_bn: 0.025
+  stock_days: 25
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.48
+  volatility: 0.70
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+- id: COOLPAD
+  label: 酷派集团 (股权深度绑定 · 巨亏停牌)
+  role: 受害方
+  power: 28
+  control: 12
+  asset_multiplier: 4.0
+  cash_usd_bn: 0.08
+  daily_opex_usd_bn: 0.0028
+  stock_days: 30
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.54
+  volatility: 0.65
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: SMALL_MODULE
+  label: 中小电池与结构件供应商 (高应收坏账停产)
+  role: 受害方
+  power: 24
+  control: 10
+  asset_multiplier: 3.8
+  cash_usd_bn: 0.03
+  daily_opex_usd_bn: 0.0010
+  stock_days: 35
+  self_sufficiency: 0.22
+  fixed_cost_share: 0.52
+  volatility: 0.62
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: medium
+- id: MID_DISPLAY
+  label: 二线手机屏幕模组厂 (大额坏账计提由盈转亏)
+  role: 受害方
+  power: 36
+  control: 18
+  asset_multiplier: 2.9
+  cash_usd_bn: 0.22
+  daily_opex_usd_bn: 0.0040
+  stock_days: 45
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.44
+  volatility: 0.50
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: medium
+- id: SUNNY_OPT
+  label: 舜宇光学 (头部客户多元 · 温和减值高增长)
+  role: 第三方
+  power: 64
+  control: 42
+  asset_multiplier: 1.9
+  cash_usd_bn: 0.95
+  daily_opex_usd_bn: 0.0075
+  stock_days: 55
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.32
+  volatility: 0.36
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: XIAOMI_2018
+  label: 小米集团 (承接二线出清份额逆势增长)
+  role: 受益方
+  power: 82
+  control: 48
+  asset_multiplier: 1.8
+  cash_usd_bn: 5.5
+  daily_opex_usd_bn: 0.055
+  stock_days: 48
+  self_sufficiency: 0.50
+  fixed_cost_share: 0.26
+  volatility: 0.38
+  strategic_intent_group: 3
+  evidence: [S1, S2]
+  confidence: high
+- id: OV_2018
+  label: OPPO / vivo (承接金立线下渠道份额)
+  role: 受益方
+  power: 84
+  control: 52
+  asset_multiplier: 1.7
+  cash_usd_bn: 6.2
+  daily_opex_usd_bn: 0.058
+  stock_days: 50
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.28
+  volatility: 0.32
+  strategic_intent_group: 3
+  evidence: [S2]
+  confidence: medium
+
+relations:
+- source: GIONEE_LETV
+  target: COOLPAD
+  type: capital_flow
+  weight: 9
+  buffer: cash_runway
+  evidence: [S1]
+  note: 酷派深度绑定乐视体系，资金链抽干叠加应收违约导致连年巨亏停牌
+- source: COOLPAD
+  target: SMALL_MODULE
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 乐视系与酷派同步拖欠中小电池、外壳供应商货款，击穿其 30 天现金跑道
+- source: GIONEE_LETV
+  target: MID_DISPLAY
+  type: capital_flow
+  weight: 6
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 二线屏幕与摄像头模组厂对金立/乐视计提数亿元坏账
+- source: MID_DISPLAY
+  target: SMALL_MODULE
+  type: capital_flow
+  weight: 5
+  buffer: cash_runway
+  evidence: [S2]
+  note: 一级模组厂收款受阻后向二级结构件延付货款
+- source: MID_DISPLAY
+  target: SUNNY_OPT
+  type: capital_flow
+  weight: 2
+  buffer: cash_runway
+  evidence: [S1]
+  note: 舜宇主攻华为/三星/OV，仅受行业温和账期情绪波及
+- source: GIONEE_LETV
+  target: XIAOMI_2018
+  type: substitute
+  semantics: reroute
+  weight: 5
+  evidence: [S1, S2]
+  note: 乐视退出高性价比线上市场后订单流向小米
+- source: GIONEE_LETV
+  target: OV_2018
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S2]
+  note: 金立退出三四线线下渠道后由 OV 快速收编
+
+ground_truth:
+  ranked:
+  - COOLPAD
+  - SMALL_MODULE
+  - MID_DISPLAY
+  - SUNNY_OPT
+  beneficiaries:
+  - OV_2018
+  - XIAOMI_2018
+  basis: 酷派 2017 年亏损逾 26 亿港元并长期停牌；中小配套厂（维科等）大额计提坏账乃至停产清盘；二线模组厂显著受损但得以存续；舜宇光学 2017—2018 年营收保持高双位数增长；OV 与小米接管线下与线上出清份额。
+  evidence: [S1, S2]
+  magnitude_gap: 手机供应链坏账传导只验证受损梯队方向与受益份额迁移，不声明具体坏账占营收绝对比例锚点。
+
+calibration:
+  sourced: [cash_usd_bn, daily_opex_usd_bn, asset_multiplier]
+  judgment: [control, fixed_cost_share, power, volatility]
+  note: 现金与日耗依据 2017—2018 年公开财报与债权披露折算估算。

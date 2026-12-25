@@ -1,0 +1,164 @@
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+key: 2012_germany_eeg_cut
+label: 2012 德国 EEG 补贴下调（光伏参与权重新定价）
+profile: micro
+phenomenon: 监管定价
+epicenter: DE_BMU
+instrument: compliance_cost
+steps: 6
+step_days: 60
+time_window: 2011年—2012年
+narrative: 德国《可再生能源法》(EEG) 连续下调光伏上网电价补贴并引入装机总量走廊，2012 年修订进一步压缩开发商可获得的单位电价。已建项目的现金流被削薄，新建项目的投资回收期拉长，组件与安装环节同步承压。
+sources:
+- Germany：Renewable Energy Sources Act (EEG) 2012 amendment
+- BMU：Erfahrungsbericht zum EEG 2011
+- 'IEA National Survey Report: Germany (PVPS)'
+actors:
+- id: DE_BMU
+  label: 德国联邦环境部
+  role: 震中
+  power: 70
+  control: 15
+  evidence:
+  - S1
+  confidence: low
+- id: DEVEL
+  label: 德国光伏项目开发商（聚合）
+  role: 受害方
+  power: 45
+  approved_capacity_share: 0.55
+  fixed_cost_share: 0.5
+  volatility: 0.35
+  evidence:
+  - S1
+  confidence: low
+- id: INSTALL
+  label: 德国安装与分销商（聚合）
+  role: 受害方
+  power: 40
+  approved_capacity_share: 0.4
+  fixed_cost_share: 0.6
+  volatility: 0.4
+  evidence:
+  - S1
+  confidence: low
+- id: MODULE
+  label: 组件制造商（聚合）
+  role: 受害方
+  power: 55
+  approved_capacity_share: 0.5
+  fixed_cost_share: 0.65
+  volatility: 0.45
+  evidence:
+  - S1
+  confidence: low
+- id: UTIL
+  label: 传统电力公司（聚合）
+  role: 受益方
+  power: 72
+  approved_capacity_share: 1.0
+  fixed_cost_share: 0.7
+  evidence:
+  - S1
+  confidence: low
+- id: GRID
+  label: 电网运营商（聚合）
+  role: 受益方
+  power: 60
+  approved_capacity_share: 1.0
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: DE_BMU
+  target: DEVEL
+  type: regulation
+  weight: 8
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 上网电价下调
+- source: DE_BMU
+  target: INSTALL
+  type: regulation
+  weight: 7
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: DE_BMU
+  target: MODULE
+  type: regulation
+  weight: 6
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: DE_BMU
+  target: UTIL
+  type: regulation
+  weight: 4
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 竞争者被削价
+- source: DE_BMU
+  target: GRID
+  type: regulation
+  weight: 3
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: INSTALL
+  target: UTIL
+  type: substitute
+  weight: 3
+  evidence:
+  - S1
+  note: 业务向运维与常规电源转移
+  semantics: comp
+regulatory_cost:
+  burden: 0.05
+  duration_years: 3
+  exempt_actors:
+  - UTIL
+  - GRID
+  basis: 判断值：EEG 下调与走廊约束对项目营收的折减幅度，待以 EEG 历年电价表核对
+ground_truth:
+  ranked:
+  - DEVEL
+  - INSTALL
+  - MODULE
+  beneficiaries:
+  - UTIL
+  - GRID
+  basis: 项目开发商受单位电价下调直接冲击最重；安装分销环节利润薄、固定成本占比高，次之；组件商可通过出口转移部分产能。传统电力与电网方因竞争者被削价相对受益。
+  evidence:
+  - S1
+  - S2
+  magnitude_gap: 只判方向：史料给出的是补贴费率与装机量，不是企业利润表。
+calibration:
+  sourced: []
+  judgment:
+  - fixed_cost_share
+  - volatility
+  - control
+  - power
+  - approved_capacity_share
+  note: approved_capacity_share 是**判断值不是观测值**：这里借它表达「已批项目不受新规约束的比例」，不是真实审批数据。；本卡 sourced
+    为空：`approved_capacity_share` 是量级判断，不是查证值。；以下**卡片级**判断值不进 judgment（校验器只认节点字段），但同样是拍的：regulatory_cost.burden、regulatory_cost.duration_years
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：control（关键环节供给份额，无公开统计，只能是判断值）。 其余字段扰动后不改变受损前三，留 judgment
+    不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    control: control=15（震中 DE_BMU）。分子：EEG 修订对项目单位电价的累计下调幅度 ≈ 15%；分母：项目营收。覆盖范围：德国全部新建光伏项目（存量项目在法不定期内不受影响）。control=15
+      直接对应「政策把项目收入削掉多少」，不是「监管方占多大市场份额」——监管型震中的控制力体现在**定价权**，不在体量。可反驳点：15% 需以 EEG 2012
+      修订的逐年电价表核对；若下调幅度更大（部分档次超过 20%），control 应上调。
+  pivotal:
+  - control
+notes: '【draft 骨架，2026-12-04 生成】结构与字段合法，数值全部为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 确认 price_shock.multiple 的 caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。'

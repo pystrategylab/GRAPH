@@ -1,0 +1,300 @@
+# 宏观与金融结构基线表（2024—2025 公开口径参考，供 trade_data 自动建图使用）
+# 来源：IMF WEO 2024 / World Bank WDI / BIS International Debt Statistics / IEA Oil Stocks
+# 说明：由本表生成的事件卡片恒为 status: draft（草稿/情景卡），正式研究仍须逐节点复核原始统计发票。
+
+as_of: '2024-12-31'
+sources:
+- IMF World Economic Outlook (Oct 2024) — Nominal GDP (USD tn)
+- IMF COFER / World Bank WDI (2024) — International Reserves & Monthly Merchandise Imports (USD bn)
+- BIS / World Bank QEDS (2024) — External Debt / GDP & Foreign-Currency Denominated Share
+- IEA / EIA (2024) — Crude & Strategic Stock Coverage Days
+
+economies:
+  USA:
+    label: 美国
+    gdp_usd_tn: 28.8
+    reserves_usd_bn: 245.0
+    monthly_import_usd_bn: 265.0
+    stock_days: 125
+    reserve_currency_issuer: 1
+    external_debt_gdp: 0.96
+    fx_debt_share: 0.05
+    financial_openness: 0.95
+    swift_dependency: 0.15
+    strategic_intent_group: 1
+  CHN:
+    label: 中国
+    gdp_usd_tn: 18.5
+    reserves_usd_bn: 3250.0
+    monthly_import_usd_bn: 215.0
+    stock_days: 115
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.14
+    fx_debt_share: 0.45
+    financial_openness: 0.35
+    swift_dependency: 0.55
+    strategic_intent_group: 2
+  DEU:
+    label: 德国
+    gdp_usd_tn: 4.59
+    reserves_usd_bn: 330.0
+    monthly_import_usd_bn: 120.0
+    stock_days: 95
+    reserve_currency_issuer: 1
+    external_debt_gdp: 1.45
+    fx_debt_share: 0.15
+    financial_openness: 0.92
+    swift_dependency: 0.30
+    strategic_intent_group: 1
+  JPN:
+    label: 日本
+    gdp_usd_tn: 4.07
+    reserves_usd_bn: 1240.0
+    monthly_import_usd_bn: 64.0
+    stock_days: 205
+    reserve_currency_issuer: 1
+    external_debt_gdp: 1.05
+    fx_debt_share: 0.20
+    financial_openness: 0.90
+    swift_dependency: 0.35
+    strategic_intent_group: 1
+  IND:
+    label: 印度
+    gdp_usd_tn: 3.89
+    reserves_usd_bn: 655.0
+    monthly_import_usd_bn: 58.0
+    stock_days: 74
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.19
+    fx_debt_share: 0.65
+    financial_openness: 0.45
+    swift_dependency: 0.65
+    strategic_intent_group: 3
+  GBR:
+    label: 英国
+    gdp_usd_tn: 3.59
+    reserves_usd_bn: 180.0
+    monthly_import_usd_bn: 68.0
+    stock_days: 90
+    reserve_currency_issuer: 1
+    external_debt_gdp: 2.65
+    fx_debt_share: 0.25
+    financial_openness: 0.95
+    swift_dependency: 0.30
+    strategic_intent_group: 1
+  FRA:
+    label: 法国
+    gdp_usd_tn: 3.17
+    reserves_usd_bn: 255.0
+    monthly_import_usd_bn: 62.0
+    stock_days: 95
+    reserve_currency_issuer: 1
+    external_debt_gdp: 2.35
+    fx_debt_share: 0.15
+    financial_openness: 0.92
+    swift_dependency: 0.30
+    strategic_intent_group: 1
+  BRA:
+    label: 巴西
+    gdp_usd_tn: 2.19
+    reserves_usd_bn: 355.0
+    monthly_import_usd_bn: 22.0
+    stock_days: 60
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.34
+    fx_debt_share: 0.68
+    financial_openness: 0.58
+    swift_dependency: 0.72
+    strategic_intent_group: 3
+  RUS:
+    label: 俄罗斯
+    gdp_usd_tn: 2.06
+    reserves_usd_bn: 300.0
+    monthly_import_usd_bn: 24.0
+    stock_days: 65
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.15
+    fx_debt_share: 0.55
+    financial_openness: 0.25
+    swift_dependency: 0.80
+    strategic_intent_group: 2
+  KOR:
+    label: 韩国
+    gdp_usd_tn: 1.87
+    reserves_usd_bn: 415.0
+    monthly_import_usd_bn: 53.0
+    stock_days: 200
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.38
+    fx_debt_share: 0.72
+    financial_openness: 0.85
+    swift_dependency: 0.78
+    strategic_intent_group: 1
+  MEX:
+    label: 墨西哥
+    gdp_usd_tn: 1.85
+    reserves_usd_bn: 225.0
+    monthly_import_usd_bn: 51.0
+    stock_days: 45
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.36
+    fx_debt_share: 0.78
+    financial_openness: 0.75
+    swift_dependency: 0.82
+    strategic_intent_group: 3
+  AUS:
+    label: 澳大利亚
+    gdp_usd_tn: 1.79
+    reserves_usd_bn: 62.0
+    monthly_import_usd_bn: 24.0
+    stock_days: 65
+    reserve_currency_issuer: 1
+    external_debt_gdp: 1.15
+    fx_debt_share: 0.30
+    financial_openness: 0.90
+    swift_dependency: 0.45
+    strategic_intent_group: 1
+  IDN:
+    label: 印度尼西亚
+    gdp_usd_tn: 1.40
+    reserves_usd_bn: 150.0
+    monthly_import_usd_bn: 19.0
+    stock_days: 40
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.30
+    fx_debt_share: 0.75
+    financial_openness: 0.65
+    swift_dependency: 0.75
+    strategic_intent_group: 3
+  TUR:
+    label: 土耳其
+    gdp_usd_tn: 1.34
+    reserves_usd_bn: 95.0
+    monthly_import_usd_bn: 29.0
+    stock_days: 45
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.42
+    fx_debt_share: 0.88
+    financial_openness: 0.75
+    swift_dependency: 0.85
+    strategic_intent_group: 3
+  NLD:
+    label: 荷兰
+    gdp_usd_tn: 1.22
+    reserves_usd_bn: 65.0
+    monthly_import_usd_bn: 62.0
+    stock_days: 90
+    reserve_currency_issuer: 1
+    external_debt_gdp: 3.10
+    fx_debt_share: 0.20
+    financial_openness: 0.95
+    swift_dependency: 0.35
+    strategic_intent_group: 1
+  SAU:
+    label: 沙特阿拉伯
+    gdp_usd_tn: 1.10
+    reserves_usd_bn: 450.0
+    monthly_import_usd_bn: 18.0
+    stock_days: 90
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.26
+    fx_debt_share: 0.82
+    financial_openness: 0.72
+    swift_dependency: 0.75
+    strategic_intent_group: 3
+  TWN:
+    label: 中国台湾
+    gdp_usd_tn: 0.78
+    reserves_usd_bn: 575.0
+    monthly_import_usd_bn: 32.0
+    stock_days: 85
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.28
+    fx_debt_share: 0.75
+    financial_openness: 0.80
+    swift_dependency: 0.82
+    strategic_intent_group: 1
+  ARG:
+    label: 阿根廷
+    gdp_usd_tn: 0.60
+    reserves_usd_bn: 29.0
+    monthly_import_usd_bn: 5.5
+    stock_days: 30
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.52
+    fx_debt_share: 0.92
+    financial_openness: 0.55
+    swift_dependency: 0.88
+    strategic_intent_group: 3
+  SGP:
+    label: 新加坡
+    gdp_usd_tn: 0.53
+    reserves_usd_bn: 385.0
+    monthly_import_usd_bn: 36.0
+    stock_days: 80
+    reserve_currency_issuer: 0
+    external_debt_gdp: 2.80
+    fx_debt_share: 0.65
+    financial_openness: 0.95
+    swift_dependency: 0.85
+    strategic_intent_group: 3
+  UAE:
+    label: 阿联酋
+    gdp_usd_tn: 0.53
+    reserves_usd_bn: 215.0
+    monthly_import_usd_bn: 34.0
+    stock_days: 90
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.75
+    fx_debt_share: 0.80
+    financial_openness: 0.88
+    swift_dependency: 0.80
+    strategic_intent_group: 3
+  VNM:
+    label: 越南
+    gdp_usd_tn: 0.46
+    reserves_usd_bn: 88.0
+    monthly_import_usd_bn: 31.0
+    stock_days: 35
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.34
+    fx_debt_share: 0.85
+    financial_openness: 0.62
+    swift_dependency: 0.82
+    strategic_intent_group: 3
+  MYS:
+    label: 马来西亚
+    gdp_usd_tn: 0.44
+    reserves_usd_bn: 118.0
+    monthly_import_usd_bn: 24.0
+    stock_days: 45
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.68
+    fx_debt_share: 0.65
+    financial_openness: 0.78
+    swift_dependency: 0.80
+    strategic_intent_group: 3
+  IRN:
+    label: 伊朗
+    gdp_usd_tn: 0.41
+    reserves_usd_bn: 35.0
+    monthly_import_usd_bn: 5.5
+    stock_days: 60
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.04
+    fx_debt_share: 0.70
+    financial_openness: 0.10
+    swift_dependency: 0.20
+    strategic_intent_group: 2
+  IRQ:
+    label: 伊拉克
+    gdp_usd_tn: 0.26
+    reserves_usd_bn: 105.0
+    monthly_import_usd_bn: 6.5
+    stock_days: 45
+    reserve_currency_issuer: 0
+    external_debt_gdp: 0.22
+    fx_debt_share: 0.85
+    financial_openness: 0.25
+    swift_dependency: 0.78
+    strategic_intent_group: 3

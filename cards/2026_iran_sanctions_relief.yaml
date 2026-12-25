@@ -1,0 +1,380 @@
+key: 2026_iran_sanctions_relief
+label: 美伊协议退出与解禁复产：伊朗原油挤压沙特与俄油份额情景（2026）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: USA
+instrument: trade_restriction
+phenomenon: 贸易准入
+as_of: '2026-12-19'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 情景假设：协议解除对伊原油制裁后 12 个月复产爬坡期
+narrative: >
+  假设美伊达成协议，美国退出对抗并解除对伊朗原油出口制裁与二级制裁。
+  伊朗合法重返亚洲（中、印、韩）与欧洲重质含硫原油市场（增量情景假设 120—180 万桶/日），
+  同时俄油仍受欧美限制、买家高度集中于中印；沙特与伊拉克在亚洲官方售价（OSP）与 OPEC+ 配额上面临直接份额挤压。
+  本卡用 market_access 通道刻画「既有出口商市场准入与份额被挤出」，用 substitute(reroute) 边刻画伊朗与亚洲买方承接；
+  因引擎 price 通道对油价下跌（m<1）恒截断为 1.0，油价下跌引起的财政/出口收入折损在推演外以卫星账单列，不混入级联。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-12-19'
+sources:
+- EIA / IEA 2024—2025 伊朗、沙特、俄罗斯、伊拉克、阿联酋原油产量与海运流向公开口径
+- IMF 2024—2025 中东与中亚区域经济展望（沙特/伊拉克/阿联酋财政盈亏平衡油价与 GDP 口径）
+- Kpler / Vortexa 公开海运口径：俄油受制裁后对中印出口高度集中（占海运原油逾七成）
+notes: >
+  草稿情景卡（无 ground_truth，不进入回测基准集）。
+  核心机制判断：在「协议解禁、伊朗重返合法市场」情景下，俄罗斯与沙特面对的是结构完全不同的脆弱性：
+  (1) 俄罗斯因仍受西方制裁，合法买方池极窄（export_markets=4，contested share≈0.75），市场准入缓冲极薄，
+      伊朗合法原油回归印度与中国会直接打破俄油在亚洲折价油中的垄断溢价；
+  (2) 沙特买方池宽（export_markets=14，跨中日韩印欧美）、外储厚，准入缓冲显著厚于俄罗斯，
+      但财政盈亏平衡刚性高（fixed_cost_share=0.78），面临「减产让份额 vs 价格战伤财政」两难；
+  (3) 伊拉克重质含硫原油品质与伊朗高度同质、财政刚性极高（fixed_cost_share=0.85），是常被忽视的次大承压方。
+  已知边界：本卡不内生定价油价跌幅；油价下行导致的出口收入减少需在外部卫星账单独测算。
+actors:
+- id: USA
+  label: 美国（制裁解除与规则重塑方）
+  role: 震中
+  power: 95
+  # 伊朗解禁增量约 120—180 万桶/日，占亚洲含硫海运原油增量竞夺盘约 10%—14%，取中位 12；
+  # 实测取 28 会触发 min_margin 利润率下限封顶（俄/伊并列 95% [SAT] 失去分辨力）。
+  control: 12
+  gdp_usd_tn: 28.8
+  asset_multiplier: 1.5
+  stock_days: 125
+  volatility: 0.25
+  strategic_intent_group: 2
+  fixed_cost_share: 0.35
+  evidence:
+  - S1
+  confidence: medium
+- id: RUS
+  label: 俄罗斯（受限折价油出口方）
+  role: 受害方
+  power: 68
+  control: 18
+  gdp_usd_tn: 2.02
+  asset_multiplier: 1.8
+  stock_days: 60
+  volatility: 0.50
+  strategic_intent_group: 1
+  # 财政/能源收入刚性（非单一行业成本率，避免误触 min_margin 封顶）
+  fixed_cost_share: 0.52
+  export_markets: 4
+  export_to_shock_share: 0.75
+  evidence:
+  - S1
+  - S3
+  confidence: medium
+- id: SAU
+  label: 沙特阿拉伯（OPEC+ 机动产油国）
+  role: 受害方
+  power: 62
+  control: 24
+  gdp_usd_tn: 1.07
+  asset_multiplier: 1.5
+  stock_days: 90
+  volatility: 0.40
+  strategic_intent_group: 3
+  fixed_cost_share: 0.58
+  export_markets: 14
+  export_to_shock_share: 0.52
+  evidence:
+  - S1
+  - S2
+  confidence: medium
+- id: IRQ
+  label: 伊拉克（重质含硫原油直接竞品）
+  role: 受害方
+  power: 42
+  control: 12
+  gdp_usd_tn: 0.26
+  asset_multiplier: 1.9
+  stock_days: 45
+  volatility: 0.50
+  strategic_intent_group: 3
+  fixed_cost_share: 0.65
+  export_markets: 8
+  export_to_shock_share: 0.65
+  evidence:
+  - S1
+  - S2
+  confidence: medium
+- id: UAE
+  label: 阿联酋（轻质油与多元买家出口方）
+  role: 受害方
+  power: 52
+  control: 10
+  gdp_usd_tn: 0.51
+  asset_multiplier: 1.5
+  stock_days: 90
+  volatility: 0.35
+  strategic_intent_group: 3
+  fixed_cost_share: 0.40
+  export_markets: 12
+  export_to_shock_share: 0.42
+  evidence:
+  - S1
+  - S2
+  confidence: medium
+- id: IRN
+  label: 伊朗（解禁复产与合法份额承接方）
+  role: 受益方
+  power: 45
+  control: 18
+  gdp_usd_tn: 0.40
+  asset_multiplier: 1.8
+  stock_days: 60
+  volatility: 0.50
+  strategic_intent_group: 1
+  fixed_cost_share: 0.55
+  evidence:
+  - S1
+  confidence: medium
+- id: CHN
+  label: 中国（最大原油买方与炼厂）
+  role: 受益方
+  power: 90
+  control: 15
+  gdp_usd_tn: 17.8
+  asset_multiplier: 2.0
+  stock_days: 120
+  volatility: 0.30
+  strategic_intent_group: 1
+  fixed_cost_share: 0.35
+  evidence:
+  - S1
+  - S3
+  confidence: medium
+- id: IND
+  label: 印度（亚洲增量进口与套利买方）
+  role: 受益方
+  power: 70
+  control: 10
+  gdp_usd_tn: 3.9
+  asset_multiplier: 1.8
+  stock_days: 74
+  volatility: 0.35
+  strategic_intent_group: 3
+  fixed_cost_share: 0.35
+  evidence:
+  - S1
+  - S3
+  confidence: medium
+- id: KOR
+  label: 韩国（凝析油与中东原油买方）
+  role: 受益方
+  power: 60
+  control: 8
+  gdp_usd_tn: 1.71
+  asset_multiplier: 1.8
+  stock_days: 200
+  volatility: 0.30
+  strategic_intent_group: 2
+  fixed_cost_share: 0.35
+  evidence:
+  - S1
+  confidence: medium
+- id: EU
+  label: 欧盟炼厂（恢复合法中东重油渠道）
+  role: 受益方
+  power: 82
+  control: 10
+  gdp_usd_tn: 18.4
+  asset_multiplier: 1.7
+  stock_days: 130
+  volatility: 0.25
+  strategic_intent_group: 2
+  fixed_cost_share: 0.35
+  evidence:
+  - S1
+  confidence: medium
+relations:
+- source: USA
+  target: RUS
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence:
+  - S1
+  - S3
+  note: 对伊解禁而对俄制裁仍在，俄油在中印折价通道的排他性被直接击穿
+- source: USA
+  target: IRQ
+  type: sanction
+  weight: 8
+  buffer: market_access
+  evidence:
+  - S1
+  - S2
+  note: 伊朗重质含硫原油合法回归，与伊拉克 Basrah Heavy 在中印炼厂直接正面竞争
+- source: USA
+  target: SAU
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence:
+  - S1
+  - S2
+  note: 沙特面临亚洲 OSP 升水压缩与 OPEC+ 配额让渡压力
+- source: USA
+  target: UAE
+  type: sanction
+  weight: 5
+  buffer: market_access
+  evidence:
+  - S1
+  note: 阿联酋以轻质 Murban 为主且买方多元，受直接品级挤压相对较轻
+- source: RUS
+  target: IRN
+  type: substitute
+  weight: 9
+  rent: 0.20
+  semantics: reroute
+  evidence:
+  - S1
+  - S3
+  note: 伊朗合法重油直接替代部分受制裁俄油在中印炼厂的份额
+- source: IRQ
+  target: IRN
+  type: substitute
+  weight: 8
+  rent: 0.15
+  semantics: reroute
+  evidence:
+  - S1
+  note: 同为波斯湾重质含硫原油，炼厂装置可直接切换
+- source: SAU
+  target: IRN
+  type: substitute
+  weight: 7
+  rent: 0.15
+  semantics: reroute
+  evidence:
+  - S1
+  note: 亚洲与欧洲部分炼厂在沙特与伊朗官价之间重新分配长约/现货份额
+- source: RUS
+  target: IND
+  type: substitute
+  weight: 6
+  rent: 0.10
+  semantics: reroute
+  evidence:
+  - S3
+  note: 印度炼厂恢复合法伊油采购，议价权提升并压低俄油到岸价
+- source: SAU
+  target: CHN
+  type: substitute
+  weight: 6
+  rent: 0.10
+  semantics: reroute
+  evidence:
+  - S1
+  - S3
+  note: 中国国营与独立炼厂获得合法且更低升水的中东重油选项
+- source: IRQ
+  target: KOR
+  type: substitute
+  weight: 5
+  rent: 0.10
+  semantics: reroute
+  evidence:
+  - S1
+  note: 韩国石化恢复伊朗凝析油/重油采购渠道，降低原料溢价
+- source: RUS
+  target: EU
+  type: substitute
+  weight: 5
+  rent: 0.10
+  semantics: reroute
+  evidence:
+  - S1
+  note: 欧盟炼厂用合法伊朗原油替代原本高成本的中东/大西洋替代货源
+- source: SAU
+  target: IND
+  type: trade
+  weight: 7
+  evidence:
+  - S1
+  note: 沙特对印度传统原油贸易链
+- source: SAU
+  target: KOR
+  type: trade
+  weight: 7
+  evidence:
+  - S1
+  note: 沙特对韩国长约供给链
+- source: RUS
+  target: CHN
+  type: trade
+  weight: 8
+  evidence:
+  - S3
+  note: 俄罗斯对中国管道与海运原油出口链
+- source: IRQ
+  target: CHN
+  type: trade
+  weight: 7
+  evidence:
+  - S1
+  note: 伊拉克对中国重质原油供给链
+- source: IRQ
+  target: IND
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  note: 伊拉克对印度主力供给链
+- source: UAE
+  target: KOR
+  type: trade
+  weight: 6
+  evidence:
+  - S1
+  note: 阿联酋对韩国轻质原油供给链
+- source: UAE
+  target: IND
+  type: trade
+  weight: 6
+  evidence:
+  - S1
+  note: 阿联酋对印度原油供给链
+- source: IRN
+  target: CHN
+  type: trade
+  weight: 8
+  evidence:
+  - S1
+  - S3
+  note: 伊朗对中国传统及解禁后合法出口通道
+- source: IRN
+  target: IND
+  type: trade
+  weight: 7
+  evidence:
+  - S1
+  note: 伊朗解禁后恢复对印度合法出口
+- source: IRN
+  target: EU
+  type: trade
+  weight: 6
+  evidence:
+  - S1
+  note: 伊朗解禁后恢复对南欧/地中海炼厂出口
+calibration:
+  signoff: experimental
+  sourced: []
+  judgment:
+  - control
+  - power
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - export_markets
+  - export_to_shock_share
+  note: 情景推演卡；出口集中度与财政刚性为公开统计量级的判断映射，未做逐笔海关发票复算，不得作为事实预测引用。

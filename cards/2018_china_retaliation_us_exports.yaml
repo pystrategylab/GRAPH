@@ -1,0 +1,149 @@
+key: 2018_china_retaliation_us_exports
+label: 2018—2019 中国对美出口报复（美国农场与出口商受害）
+profile: macro
+phenomenon: 贸易准入
+epicenter: CHN
+instrument: trade_restriction
+steps: 4
+step_days: 90
+time_window: 2018-07 — 2019-12
+narrative: |
+  2018 年起中国对美国大豆、猪肉、农产品、汽车与部分工业品加征报复性关税，2018—2019
+  年多轮升级。美国大豆对华出口大幅下滑，农场收入与粮食出口商订单承压；巴西、阿根廷
+  等替代粮源对华销售上升。这张卡只记录“美国出口部门是报复受害方”，不把美国写成
+  被管制对象；美国在贸易战中的规则制定方角色由 `2018_trade_war` 另行记录。
+status: verified
+version: 1
+reviewer: 用户授权补卡（2018 对美出口报复；参数为量级判断）
+updated_at: '2026-12-15'
+sources:
+- 中国商务部 2018 年对美加征关税公告（多轮清单）
+- USDA FAS：2018—2019 美国对华大豆/农产品出口
+- UNCTAD / PIIE：2018—2019 中美关税与贸易转移
+- 中国海关总署：2018—2019 大豆进口来源
+actors:
+- id: CHN
+  label: 中国（报复加征方）
+  role: 震中
+  power: 90
+  control: 25
+  gdp_usd_tn: 13.9
+  asset_multiplier: 2.0
+  stock_days: 0
+  volatility: 0.35
+  strategic_intent_group: 2
+  evidence:
+  - S1
+  confidence: medium
+- id: USA_FARM
+  label: 美国农场（大豆与农产品出口受害）
+  role: 受害方
+  power: 45
+  gdp_usd_tn: 0.08
+  asset_multiplier: 1.5
+  stock_days: 60
+  buffer_days: 60
+  export_markets: 10
+  export_to_shock_share: 0.45
+  volatility: 0.35
+  strategic_intent_group: 3
+  evidence:
+  - S2
+  confidence: low
+- id: USA_EXPORT
+  label: 美国其他出口商（汽车/工业品订单受害）
+  role: 受害方
+  power: 50
+  gdp_usd_tn: 0.5
+  asset_multiplier: 1.6
+  stock_days: 90
+  buffer_days: 90
+  export_markets: 20
+  export_to_shock_share: 0.12
+  volatility: 0.35
+  strategic_intent_group: 3
+  evidence:
+  - S2
+  confidence: low
+- id: BRA
+  label: 巴西（大豆替代供应）
+  role: 受益方
+  power: 45
+  gdp_usd_tn: 1.9
+  asset_multiplier: 1.8
+  export_markets: 12
+  export_to_shock_share: 0.0
+  evidence:
+  - S4
+  confidence: medium
+- id: ARG
+  label: 阿根廷（大豆替代供应）
+  role: 受益方
+  power: 40
+  gdp_usd_tn: 0.5
+  asset_multiplier: 1.8
+  export_markets: 10
+  export_to_shock_share: 0.0
+  evidence:
+  - S4
+  confidence: low
+relations:
+- source: CHN
+  target: USA_FARM
+  type: sanction
+  weight: 8
+  buffer: market_access
+  evidence:
+  - S1
+  note: 对美大豆/农产品加征 25% 等报复关税
+- source: CHN
+  target: USA_EXPORT
+  type: sanction
+  weight: 6
+  buffer: market_access
+  evidence:
+  - S1
+  note: 对美汽车与部分工业品加征报复关税
+- source: BRA
+  target: CHN
+  type: substitute
+  weight: 5
+  semantics: relief
+  evidence:
+  - S4
+  note: 巴西大豆扩大对华销售，填补美豆缺口
+- source: ARG
+  target: CHN
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S4
+  note: 阿根廷大豆/豆粕扩大对华销售
+ground_truth:
+  ranked:
+  - USA_FARM
+  - USA_EXPORT
+  beneficiaries:
+  - BRA
+  - ARG
+  basis: 中国 2018—2019 年对美报复关税直击大豆与农产品，美国农场与粮食出口商订单受损；大豆可替代性使巴西、阿根廷受益，美国其他出口商受汽车/工业品关税影响但弱于农场。
+  evidence:
+  - S2
+  magnitude_gap: 只判方向：史实是关税清单、美国对华农产品出口下滑与巴西份额上升，不是各国 GDP 损失。
+calibration:
+  sourced: []
+  judgment:
+  - control
+  - gdp_usd_tn
+  - stock_days
+  - export_markets
+  - export_to_shock_share
+  card_level_sourced: []
+  note: 本卡只记录中国报复导致的美国出口受害；参数为量级判断，ground truth 只排美国农场/其他出口商与替代受益方。
+  signoff: experimental
+  pivotal: []
+notes: |
+  2018—2019 中国对美出口报复：美国是报复受害方（USA_FARM / USA_EXPORT），
+  CHN 是报复加征方（epicenter）。与 `2018_trade_war`（USA 是规则制定方）分开，
+  避免单一 USA 节点把“美国打别人”和“美国挨打”混掉。

@@ -1,0 +1,18 @@
+GRAPH 纵横 — Historical-Isomorphism Strategic Crisis Propagation & Multi-Party Game Engine
+Copyright 2026 Python History Strategy Lab (PHSL / pystrategylab)
+https://www.pystrategylab.com/graph
+https://github.com/pystrategylab/GRAPH
+
+This product includes software developed by Python History Strategy Lab (PHSL).
+
+Dual-License Notice:
+- Software source code (core/, Graph.py, Graph_Micro.py, CLI tools, tests) is licensed
+  under the Apache License, Version 2.0 (see LICENSE).
+- Structured crisis cards, historical lessons, reference matrices, manuals, and research
+  dossiers (cards/, data/, reports/) are licensed under Creative Commons
+  Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0, see DATA_LICENSE).
+
+Disclaimer:
+GRAPH is a structural hypothesis-testing and scenario stress-testing engine. Scenario cards
+marked `status: draft` represent hypothetical stress tests, not factual predictions or
+financial/investment advice.

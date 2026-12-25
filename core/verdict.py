@@ -95,6 +95,10 @@ def verdict(
     flat_gap: float = FLAT_GAP,
     tie_gap: float = TIE_GAP,
     top: int = 3,
+    group: Any | None = None,
+    eligible: Iterable[str] | None = None,
+    scope_note: str = "",
+    fact_gate: str = "",
 ) -> dict[str, Any]:
     """给出这个案例**允许**说什么。
 
@@ -103,14 +107,104 @@ def verdict(
     * ``flat``：极差 < ``flat_gap`` ⇒ ``ranking`` 为 None，只给 ``classes``。
     * ``discriminating``：极差 ≥ ``flat_gap`` ⇒ 给 ``ranking``（仍附 ``classes``，
       因为跨类才允许声称先后）。
+
+    ``group``（2026-12-04 新增，鸭子类型，见 ``prior.GroupEvidence``）是**历史参照组**。
+    它带来第二道闸：即使本案例极差够大，只要同类案例历史上**自己也分不开**
+    （``group.blocks_ranking``），本案例同样不印名次。
+
+    为什么需要第二道闸：极差只回答"这些数彼此差多少"，不回答"这些数准不准"。
+    2023 红海卡的实测是——单次极差 25–28pp 全部判 ``discriminating``，
+    而它的节点里有四个是"要么被撞 31%、要么毫发无伤"的双峰；同一张卡的
+    ``import_cover`` 口径还把储备货币发行国（美国）算成 28.8 天薄缓冲，
+    于是"美国受损第一"被一路放行。历史参照组能拦住这一类：那个通道的
+    四个同级案例自己也分不开。
+
+    两道闸的分工必须写清，否则会被读成"重复保险"：
+
+        ``flat_gap``  答"这一次算出来的数有没有差异"
+        ``group``     答"这一类问题历史上给没给过稳定差异"
+        ``eligible``  答"这些数里哪些有发票支撑"——只限制**范围**，不否决结论
+
+    ``fact_gate``（2026-12-17 新增）是第四道闸：卡片是草稿/反事实/情景/证据缺口时，
+    默认不印名次；调用方显式允许时才传空串放行。
+
+    ``eligible``（2026-12-05 新增）是第三件事，性质与前两道闸不同：
+    前两道是**否决**（不够格就不印名次），它是**限域**（只在有支撑的节点之间排）。
+    来源是 ``cards.price_scope``：价格通道的国别次序由 ``commodity_import_share``
+    决定，而该字段只有交出发票（账单金额 + GDP）的节点才是算出来的。
+
+    为什么限域比否决更合适：一张价格卡里可能 2 个节点有账单、5 个是手填比值。
+    整体否决会白白丢掉那 2 个真数据；整体放行又会让 5 个估计值混进名次。
+    ⇒ 只在有支撑的子集里排序，并把被排除的节点点名。
     """
     pool = [row for row in rows if not victims_only or float(row.get(key) or 0.0) > 0.0]
+    excluded: list[str] = []
+    allowed_ids: list[str] = []
+    if eligible is not None:
+        allowed = {str(item) for item in eligible}
+        allowed_ids = sorted(allowed)
+        kept: list[dict[str, Any]] = []
+        for row in pool:
+            node_id = str(row.get("id") or row.get("entity") or "")
+            if node_id in allowed:
+                kept.append(row)
+            else:
+                excluded.append(node_id)
+        pool = kept
+
     values = [float(row.get(key) or 0.0) for row in pool]
     span = max(values) - min(values) if values else 0.0
     classes = equivalence_classes(pool, key, tie_gap)
-    level = "discriminating" if span >= flat_gap else "flat"
+    own_level = "discriminating" if span >= flat_gap else "flat"
+    gate = ""
+    if not pool:
+        #: 有支撑的节点一个都没有 ⇒ 本口径对这张卡给不出任何名次。
+        gate = "scope"
+    elif own_level == "flat":
+        gate = "span"
+    elif group is not None and bool(getattr(group, "blocks_ranking", False)):
+        gate = "analogue"
+    elif fact_gate:
+        gate = "fact"
+
+    level = "flat" if gate else "discriminating"
+    if gate == "scope":
+        note = (
+            "本口径没有任何节点有账单支撑（{}）⇒ 价格排序整体不可引用；"
+            "补账单（commodity_import_usd_bn + gdp_usd_tn）后才谈得上名次。".format(
+                scope_note or "无"
+            )
+        )
+    elif gate == "span":
+        note = (
+            "极差 {:.2f}pp < 门槛 {:g}pp ⇒ 本案例在该口径下不携带国别信息，"
+            "名次已屏蔽；只能引用等价类结构。".format(span, flat_gap)
+        )
+    elif gate == "analogue":
+        note = (
+            "极差 {:.2f}pp ≥ 门槛 {:g}pp，但{}：同类问题历史上给不出稳定名次，"
+            "本案例不印名次（先查口径，不要先信区分度）。".format(
+                span, flat_gap, str(getattr(group, "note", "参照组不支持"))
+            )
+        )
+    elif gate == "fact":
+        note = (
+            "事实闸拦截：{} ⇒ 本卡为草稿/反事实/情景/证据缺口，默认不印名次；"
+            "需显式允许（如 CLI `--allow-draft`）才输出情景排序。".format(fact_gate)
+        )
+    else:
+        note = "极差 {:.2f}pp ≥ 门槛 {:g}pp ⇒ 可声称跨类先后，跨类不等于可区分。".format(span, flat_gap)
+        if excluded:
+            note += "（名次只在 {} 个有账单支撑的节点之间成立，已排除 {} 个手填节点）".format(
+                len(pool), len(excluded)
+            )
+
     return {
         "level": level,
+        #: 只看极差会得到的结论。留着它是为了让读者看见"第二道闸改了什么"——
+        #: 只报最终 level 的话，"历史拦下来的"和"本来就算了 flat"长得一样。
+        "own_level": own_level,
+        "gate": gate,
         "span_pp": round(span, 2),
         "flat_gap": flat_gap,
         "tie_gap": tie_gap,
@@ -124,12 +218,14 @@ def verdict(
             else [row.get("entity") or row.get("id") for row in pool[:top]]
         ),
         "deviation": deviation_ratios(pool, key) if pool else {},
-        "note": (
-            "极差 {:.2f}pp < 门槛 {:g}pp ⇒ 本案例在该口径下不携带国别信息，"
-            "名次已屏蔽；只能引用等价类结构。".format(span, flat_gap)
-            if level == "flat"
-            else "极差 {:.2f}pp ≥ 门槛 {:g}pp ⇒ 可声称跨类先后，跨类不等于可区分。".format(span, flat_gap)
-        ),
+        "group_label": str(getattr(group, "label", "")) if group is not None else "",
+        "group_note": str(getattr(group, "note", "")) if group is not None else "",
+        #: 被限域排除的节点。与 ``gate`` 分开：gate 说"不许印"，这里说"只在这些之间印"。
+        "eligible": allowed_ids,
+        "scope_excluded": excluded,
+        "scope_note": scope_note,
+        "fact_gate": fact_gate,
+        "note": note,
     }
 
 
@@ -137,8 +233,39 @@ def format_verdict(result: dict[str, Any], key: str = "damage_pct") -> str:
     """把判据结果排成报告能直接贴的表。"""
     lines = [
         f"极差 {result['span_pp']:.2f}pp · 门槛 {result['flat_gap']:g}pp · 判 {result['level']}",
-        "",
     ]
+    if result.get("gate") == "analogue":
+        lines.append(
+            f"（极差本身够大，是**历史参照组**拦下来的：{result.get('group_note') or result.get('group_label')}）"
+        )
+    elif result.get("gate") == "scope":
+        #: 不再把 ``scope_note`` 拼进来：调用方（如 run_verdict）已经在上一段
+        #: 印过一遍「价格通道的适用范围」，重复会让读者以为有两处限制。
+        lines.append("（没有节点交出账单：价格排序整体不可引用）")
+    elif result.get("gate") == "span":
+        lines.append("（极差未过门槛）")
+    elif result.get("gate") == "fact":
+        lines.append(f"（事实闸拦截：{result.get('fact_gate')}）")
+    #: 只有"有可排序子集"时才列名单。否则这一行会印成「名次只在  之间成立」——
+    #: 空名字的句子比不印更糟，读者会以为是模板坏了而不是没有子集。
+    if result.get("scope_excluded") and len(result.get("eligible") or []) == 1:
+        #: 只有一个节点有账单时说「只在 X 之间成立」是病句，而且会误导——
+        #: 一个节点不构成任何次序。这种情况要说的是"排不了"，不是"范围窄"。
+        lines.append(
+            f"范围限制：只有 {result['eligible'][0]} 一个节点有账单，构不成次序；"
+            f"已排除 {len(result['scope_excluded'])} 个无账单节点"
+        )
+    elif result.get("scope_excluded") and result.get("eligible"):
+        lines.append(
+            "范围限制：名次只在 "
+            + "、".join(result["eligible"])
+            + f" 之间成立；已排除 {len(result['scope_excluded'])} 个无账单节点"
+        )
+    elif result.get("scope_excluded"):
+        lines.append(
+            f"范围限制：{len(result['scope_excluded'])} 个节点全部无账单，没有可排序的子集"
+        )
+    lines.append("")
     if result["level"] == "flat":
         lines.append("名次：**已屏蔽**（不是没算，是不许印）")
     else:

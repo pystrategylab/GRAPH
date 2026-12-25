@@ -1,0 +1,35 @@
+key: critical_minerals_2024
+label: 全球关键矿产与电池材料多跳供应链矩阵（2024）
+sector: critical_minerals
+year: 2024
+unit: USD_bn
+default_epicenter: CHN
+default_instrument: export_control
+sources:
+- UN Comtrade 2024 (HS 2805/2846/8505/2836 稀土、永磁、锂镍加工品)
+- IEA Global Critical Minerals Outlook 2024 / USGS 2024
+notes: >
+  三层非星型供应链矩阵：资源原矿（澳/印尼/巴西）→ 精炼与磁材前驱体（中国）→
+  电芯与高端磁体/车规部件（日/韩/德）→ 终端汽车与电网市场（美/欧）。
+flows:
+  - {exporter: AUS, importer: CHN, value_usd_bn: 14.8, note: 锂辉石精矿与稀土原矿}
+  - {exporter: IDN, importer: CHN, value_usd_bn: 18.5, note: 镍铁、高冰镍与电池级硫酸镍中间品}
+  - {exporter: BRA, importer: CHN, value_usd_bn: 5.2, note: 铌铁与电池级锰/锂矿}
+  - {exporter: CHN, importer: JPN, value_usd_bn: 8.6, note: 稀土分离氧化物、永磁与石墨负极材料}
+  - {exporter: CHN, importer: KOR, value_usd_bn: 13.2, note: 氢氧化锂、正极前驱体与石墨}
+  - {exporter: CHN, importer: DEU, value_usd_bn: 7.4, note: 永磁电机磁材与电池正负极材料}
+  - {exporter: CHN, importer: USA, value_usd_bn: 9.8, note: 永磁体、镓锗锑精炼品与储能电芯}
+  - {exporter: CHN, importer: NLD, value_usd_bn: 4.5, note: 欧洲鹿特丹中转的稀土与电池材料}
+  - {exporter: KOR, importer: USA, value_usd_bn: 12.6, note: 动力电池电芯与模组对美出口}
+  - {exporter: KOR, importer: DEU, value_usd_bn: 8.4, note: 欧洲车企配套动力电池}
+  - {exporter: JPN, importer: USA, value_usd_bn: 7.9, note: 高端钕铁硼磁体与电池隔膜/电芯}
+  - {exporter: JPN, importer: DEU, value_usd_bn: 5.6, note: 精密电机磁材与车规材料}
+  - {exporter: DEU, importer: USA, value_usd_bn: 11.2, note: 工业电机与高端整车动力总成}
+  - {exporter: DEU, importer: FRA, value_usd_bn: 7.2, note: 欧洲整车与风电驱动磁体组件}
+  - {exporter: USA, importer: MEX, value_usd_bn: 9.5, note: 北美新能源整车与电池包装配流}
+  - {exporter: JPN, importer: MEX, value_usd_bn: 4.8, note: 日系墨西哥整车厂永磁与电控部件}
+  - {exporter: AUS, importer: JPN, value_usd_bn: 4.2, note: 莱纳斯等非华稀土与锂盐替代路线}
+  - {exporter: AUS, importer: KOR, value_usd_bn: 3.8, note: 锂镍精矿直供韩国精炼厂}
+substitutes:
+  - {source: CHN, target: AUS, weight: 5, semantics: relief, note: 澳大利亚锂矿与莱纳斯稀土精炼（产能爬坡慢）}
+  - {source: CHN, target: IDN, weight: 4, semantics: relief, note: 印尼镍加工替代部分中间品}

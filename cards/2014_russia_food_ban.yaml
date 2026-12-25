@@ -5,6 +5,8 @@ profiles:
 - geo
 - macro
 epicenter: RUS
+instrument: trade_restriction
+phenomenon: 贸易准入
 steps: 6
 step_days: 60
 time_window: 2014-08 — 2015-08（禁令首年，含 2015-06 延长）
@@ -389,4 +391,10 @@ notes: |
   敏感性实测（`reports/parameters.md` §1.2，转移效率 0.03→0.36）：
   overlap 1.00→0.44、平均受害者 4.9→1.7，方向与「缓冲越厚越轻」一致，
   也就是说**这个常数承重，但往哪个方向调都不会让本卡变得更接近史实**。
-  本轮只登记，不动机制。
+
+  **累计口径试过了，不采用**（2026-11-19，记录见
+  `reports/access-accumulation-eval.md`）：把「一次命中即离场」改成按窗口累计，
+  准入五案均值反而从 0.796 掉到 0.789（门槛 0.85），全库从 0.797 掉到 0.751，
+  并开始触顶。原因是累计会同时抬高厚缓冲国家，差值没有同步拉开，
+  反而一起顶到利润率下限。开关留在 `TransmissionModel.accumulate_hits`
+  （默认关闭），供日后重做「冲击量级」那一层时复测。

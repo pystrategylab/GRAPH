@@ -1,0 +1,751 @@
+# 企业版真实公开年报财务基线库（FY2024–FY2025 公开年报 / SEC 10-K / A股与港股年报口径）
+# 用途：
+#   1. 为 core/supply_chain.py（企业多跳供应链矩阵与 CSV 编译器）自动派生现金跑道、权益乘数、库存缓冲、营收标度；
+#   2. 为 core/intel.py 的企业情报抽取提供真实离线财报基线，取代旧版写死的伪造 65% 负债率样本。
+# 纪律：所有数值均为公开财报估算级基线（十亿美元 / 天 / 倍），仅供压力测试与结构排雷，不构成审计报告。
+
+as_of: '2025-12-31'
+sources:
+- 各公司 FY2024–FY2025 公开年度报告（SEC 10-K / 20-F / 港交所与深交所年报）
+- TrendForce / Counterpoint / SNE Research 2024–2025 行业出货与份额统计
+
+firms:
+  ASML:
+    label: 阿斯麦 (ASML)
+    aliases: [ASML Holding, 阿斯麦]
+    sector: 半导体光刻设备
+    revenue_usd_bn: 30.6
+    asset_multiplier: 2.6
+    cash_usd_bn: 13.8
+    daily_opex_usd_bn: 0.056
+    stock_days: 225
+    fixed_cost_share: 0.45
+    self_sufficiency: 0.72
+    export_markets: 9
+    export_to_shock_share: 0.36
+    volatility: 0.35
+    control: 92
+    intent_group: 2
+    note: EUV 光刻机全球唯一供应商（100% 垄断），高库存周期由整机组装周期决定，对华与台积电营收集中度高。
+
+  AMAT:
+    label: 应用材料 (AMAT)
+    aliases: [Applied Materials, 应用材料]
+    sector: 半导体沉积与刻蚀设备
+    revenue_usd_bn: 27.2
+    asset_multiplier: 1.8
+    cash_usd_bn: 9.5
+    daily_opex_usd_bn: 0.052
+    stock_days: 140
+    fixed_cost_share: 0.40
+    self_sufficiency: 0.78
+    export_markets: 10
+    export_to_shock_share: 0.35
+    volatility: 0.35
+    control: 46
+    intent_group: 2
+    note: 全球最大半导体工艺设备商之一，沉积/CMP 环节强卡位。
+
+  TSMC:
+    label: 台积电 (TSMC)
+    aliases: [TSM, 台积电, 台湾积体电路]
+    sector: 先进晶圆代工
+    revenue_usd_bn: 90.1
+    asset_multiplier: 1.5
+    cash_usd_bn: 68.0
+    daily_opex_usd_bn: 0.125
+    stock_days: 82
+    fixed_cost_share: 0.46
+    self_sufficiency: 0.45
+    export_markets: 10
+    export_to_shock_share: 0.65
+    volatility: 0.38
+    control: 88
+    intent_group: 2
+    note: 先进制程（5nm 及以下）与 CoWoS 封装绝对咽喉，现金充裕但重资产折旧刚性强。
+
+  SKHYNIX:
+    label: SK 海力士 (SK Hynix)
+    aliases: [SK Hynix, 海力士, SK海力士]
+    sector: HBM 高带宽存储
+    revenue_usd_bn: 48.2
+    asset_multiplier: 1.9
+    cash_usd_bn: 10.5
+    daily_opex_usd_bn: 0.085
+    stock_days: 95
+    fixed_cost_share: 0.55
+    self_sufficiency: 0.62
+    export_markets: 8
+    export_to_shock_share: 0.48
+    volatility: 0.48
+    control: 62
+    intent_group: 2
+    note: HBM3E 绝对主力供应商，深度绑定英伟达 AI GPU 放量周期。
+
+  SAMSUNG:
+    label: 三星电子 (Samsung)
+    aliases: [Samsung Electronics, 三星, 三星电子]
+    sector: 存储芯片/晶圆代工/终端
+    revenue_usd_bn: 218.0
+    asset_multiplier: 1.3
+    cash_usd_bn: 76.0
+    daily_opex_usd_bn: 0.490
+    stock_days: 105
+    fixed_cost_share: 0.52
+    self_sufficiency: 0.70
+    export_markets: 14
+    export_to_shock_share: 0.28
+    volatility: 0.36
+    control: 42
+    intent_group: 2
+    note: DRAM/NAND 龙头兼二供代工与手机品牌，资产负债表稳健但 HBM 良率承压。
+
+  NVDA:
+    label: 英伟达 (NVIDIA)
+    aliases: [NVIDIA, 英伟达]
+    sector: AI 算力芯片与平台
+    revenue_usd_bn: 130.5
+    asset_multiplier: 1.4
+    cash_usd_bn: 43.2
+    daily_opex_usd_bn: 0.135
+    stock_days: 78
+    fixed_cost_share: 0.25
+    self_sufficiency: 0.15
+    export_markets: 10
+    export_to_shock_share: 0.55
+    volatility: 0.52
+    control: 86
+    intent_group: 1
+    note: 全球数据中心 AI GPU 统治者，轻资产高毛利但先进制程与 CoWoS 100% 单源依赖台积电。
+
+  AMD:
+    label: AMD (超威半导体)
+    aliases: [Advanced Micro Devices, 超威]
+    sector: AI 芯片与 CPU 竞品
+    revenue_usd_bn: 25.8
+    asset_multiplier: 1.2
+    cash_usd_bn: 5.1
+    daily_opex_usd_bn: 0.056
+    stock_days: 115
+    fixed_cost_share: 0.38
+    self_sufficiency: 0.15
+    export_markets: 9
+    export_to_shock_share: 0.42
+    volatility: 0.48
+    control: 24
+    intent_group: 3
+    note: MI300/MI325 系列为英伟达最主要合规替代源，但同样受制于台积电 CoWoS 产能分配。
+
+  HUAWEI:
+    label: 华为 (Huawei)
+    aliases: [华为技术, 昇腾, 海思]
+    sector: 通信/终端/国产 AI 算力
+    revenue_usd_bn: 118.0
+    asset_multiplier: 2.3
+    cash_usd_bn: 68.0
+    daily_opex_usd_bn: 0.265
+    stock_days: 90
+    fixed_cost_share: 0.50
+    self_sufficiency: 0.65
+    export_markets: 10
+    export_to_shock_share: 0.22
+    volatility: 0.34
+    control: 45
+    intent_group: 3
+    note: 昇腾 AI 芯片与高端智能手机核心替代极，研发固定支出高但现金储备厚实。
+
+  SMIC:
+    label: 中芯国际 (SMIC)
+    aliases: [中芯国际, 0981.HK]
+    sector: 中国本土晶圆代工
+    revenue_usd_bn: 8.0
+    asset_multiplier: 1.6
+    cash_usd_bn: 11.2
+    daily_opex_usd_bn: 0.020
+    stock_days: 135
+    fixed_cost_share: 0.68
+    self_sufficiency: 0.50
+    export_markets: 6
+    export_to_shock_share: 0.80
+    volatility: 0.42
+    control: 28
+    intent_group: 2
+    note: 本土成熟与 N+2 先进节点代工骨干，高资本开支带来较高折旧固定成本率。
+
+  FOXCONN:
+    label: 鸿海精密 / 富士康 (Foxconn)
+    aliases: [Hon Hai, 富士康, 鸿海精密, 2317.TW]
+    sector: AI 服务器与消费电子整机代工
+    revenue_usd_bn: 210.0
+    asset_multiplier: 2.7
+    cash_usd_bn: 35.0
+    daily_opex_usd_bn: 0.545
+    stock_days: 42
+    fixed_cost_share: 0.72
+    self_sufficiency: 0.30
+    export_markets: 8
+    export_to_shock_share: 0.58
+    volatility: 0.34
+    control: 44
+    intent_group: 2
+    note: 苹果整机与英伟达 GB200 机柜核心代工厂，毛利率薄、营运资金周转敏感。
+
+  SMCI:
+    label: 超微电脑 (Supermicro)
+    aliases: [Supermicro, 超微电脑]
+    sector: AI 液冷服务器集成
+    revenue_usd_bn: 21.5
+    asset_multiplier: 2.4
+    cash_usd_bn: 2.1
+    daily_opex_usd_bn: 0.055
+    stock_days: 76
+    fixed_cost_share: 0.62
+    self_sufficiency: 0.20
+    export_markets: 6
+    export_to_shock_share: 0.62
+    volatility: 0.68
+    control: 26
+    intent_group: 2
+    note: 液冷 AI 服务器核心集成商，营运资金占用大、现金跑道较短且高度依赖英伟达配额。
+
+  MSFT:
+    label: 微软 (Microsoft)
+    aliases: [Microsoft, 微软, Azure]
+    sector: 超大规模云厂商
+    revenue_usd_bn: 245.1
+    asset_multiplier: 1.9
+    cash_usd_bn: 75.5
+    daily_opex_usd_bn: 0.380
+    stock_days: 20
+    fixed_cost_share: 0.32
+    self_sufficiency: 0.35
+    export_markets: 16
+    export_to_shock_share: 0.18
+    volatility: 0.24
+    control: 60
+    intent_group: 1
+    note: 全球最大 AI 云资本开支买方之一，现金流雄厚、可自建算力基础设施。
+
+  AMZN:
+    label: 亚马逊 AWS (Amazon)
+    aliases: [Amazon, AWS, 亚马逊]
+    sector: 超大规模云与电商
+    revenue_usd_bn: 638.0
+    asset_multiplier: 2.2
+    cash_usd_bn: 88.0
+    daily_opex_usd_bn: 1.560
+    stock_days: 36
+    fixed_cost_share: 0.42
+    self_sufficiency: 0.40
+    export_markets: 16
+    export_to_shock_share: 0.18
+    volatility: 0.28
+    control: 58
+    intent_group: 1
+    note: AWS 兼具英伟达采购与自研 Trainium 芯片双线能力。
+
+  CRWV:
+    label: CoreWeave (算力租赁新云)
+    aliases: [CoreWeave, 新云]
+    sector: 专业 GPU 算力云
+    revenue_usd_bn: 2.1
+    asset_multiplier: 4.5
+    cash_usd_bn: 1.4
+    daily_opex_usd_bn: 0.0085
+    stock_days: 15
+    fixed_cost_share: 0.78
+    self_sufficiency: 0.05
+    export_markets: 3
+    export_to_shock_share: 0.72
+    volatility: 0.65
+    control: 18
+    intent_group: 1
+    note: 高杠杆 GPU 抵押融资模式，客户高度集中于微软等少数头部买方，固定成本刚性与杠杆双高。
+
+  AAPL:
+    label: 苹果 (Apple)
+    aliases: [Apple, 苹果]
+    sector: 消费电子终端生态
+    revenue_usd_bn: 391.0
+    asset_multiplier: 5.5
+    cash_usd_bn: 65.0
+    daily_opex_usd_bn: 0.730
+    stock_days: 12
+    fixed_cost_share: 0.34
+    self_sufficiency: 0.45
+    export_markets: 18
+    export_to_shock_share: 0.22
+    volatility: 0.25
+    control: 78
+    intent_group: 1
+    note: 极致负营运资金与高回购造成账面权益乘数偏高，但供应链议价与现金造血能力极强。
+
+  QCOM:
+    label: 高通 (Qualcomm)
+    aliases: [Qualcomm, 高通]
+    sector: 移动芯片与基带
+    revenue_usd_bn: 39.0
+    asset_multiplier: 2.1
+    cash_usd_bn: 13.3
+    daily_opex_usd_bn: 0.078
+    stock_days: 112
+    fixed_cost_share: 0.42
+    self_sufficiency: 0.20
+    export_markets: 9
+    export_to_shock_share: 0.46
+    volatility: 0.38
+    control: 54
+    intent_group: 2
+    note: 高端安卓 SoC 与 5G 基带核心专利方，对华与苹果营收敞口高。
+
+  LUXSHARE:
+    label: 立讯精密 (Luxshare)
+    aliases: [立讯精密, 002475.SZ]
+    sector: 消费电子精密制造与果链
+    revenue_usd_bn: 36.8
+    asset_multiplier: 2.6
+    cash_usd_bn: 5.6
+    daily_opex_usd_bn: 0.092
+    stock_days: 48
+    fixed_cost_share: 0.68
+    self_sufficiency: 0.35
+    export_markets: 5
+    export_to_shock_share: 0.74
+    volatility: 0.42
+    control: 28
+    intent_group: 2
+    note: 深度绑定苹果大客户（营收占比超 70%），对单一大客户砍单与账期极为敏感。
+
+  BOE:
+    label: 京东方 (BOE)
+    aliases: [京东方, 000725.SZ]
+    sector: 半导体显示面板
+    revenue_usd_bn: 27.5
+    asset_multiplier: 2.1
+    cash_usd_bn: 9.8
+    daily_opex_usd_bn: 0.068
+    stock_days: 54
+    fixed_cost_share: 0.66
+    self_sufficiency: 0.60
+    export_markets: 8
+    export_to_shock_share: 0.35
+    volatility: 0.40
+    control: 36
+    intent_group: 2
+    note: 全球 LCD 龙头与 OLED 主力供应商，重资产产线折旧固定成本高。
+
+  SQM:
+    label: 智利化工矿业 (SQM)
+    aliases: [SQM, 智利锂业]
+    sector: 上游盐湖锂资源
+    revenue_usd_bn: 4.6
+    asset_multiplier: 1.9
+    cash_usd_bn: 2.4
+    daily_opex_usd_bn: 0.010
+    stock_days: 110
+    fixed_cost_share: 0.48
+    self_sufficiency: 0.90
+    export_markets: 7
+    export_to_shock_share: 0.62
+    volatility: 0.50
+    control: 48
+    intent_group: 2
+    note: 阿塔卡马盐湖核心低成本锂源，受智利国家锂战略与价格周期双向影响。
+
+  TIANQI:
+    label: 天齐锂业 (Tianqi)
+    aliases: [天齐锂业, 002466.SZ]
+    sector: 上游锂辉石与锂盐
+    revenue_usd_bn: 2.8
+    asset_multiplier: 1.8
+    cash_usd_bn: 1.3
+    daily_opex_usd_bn: 0.008
+    stock_days: 95
+    fixed_cost_share: 0.52
+    self_sufficiency: 0.85
+    export_markets: 6
+    export_to_shock_share: 0.68
+    volatility: 0.55
+    control: 36
+    intent_group: 2
+    note: 控股格林布什矿，锂价大幅回落期间现金流与存货减值弹性大。
+
+  HUAYOU:
+    label: 华友钴业 (Huayou)
+    aliases: [华友钴业, 603799.SH]
+    sector: 锂电三元前驱体与镍钴冶炼
+    revenue_usd_bn: 8.6
+    asset_multiplier: 2.8
+    cash_usd_bn: 2.2
+    daily_opex_usd_bn: 0.022
+    stock_days: 78
+    fixed_cost_share: 0.64
+    self_sufficiency: 0.55
+    export_markets: 6
+    export_to_shock_share: 0.52
+    volatility: 0.48
+    control: 34
+    intent_group: 2
+    note: 印尼镍湿法冶炼与三元前驱体中游枢纽，资本开支带来偏高财务杠杆。
+
+  RONBAY:
+    label: 容百科技 (Ronbay)
+    aliases: [容百科技, 688005.SH]
+    sector: 高镍三元正极材料
+    revenue_usd_bn: 2.3
+    asset_multiplier: 2.9
+    cash_usd_bn: 0.68
+    daily_opex_usd_bn: 0.0072
+    stock_days: 45
+    fixed_cost_share: 0.66
+    self_sufficiency: 0.25
+    export_markets: 4
+    export_to_shock_share: 0.65
+    volatility: 0.52
+    control: 26
+    intent_group: 2
+    note: 中游正极材料商，面临上游金属波动与下游电池厂/车企账期双重挤压，现金跑道偏紧。
+
+  CATL:
+    label: 宁德时代 (CATL)
+    aliases: [宁德时代, 300750.SZ]
+    sector: 动力与储能电池龙头
+    revenue_usd_bn: 50.8
+    asset_multiplier: 2.8
+    cash_usd_bn: 41.5
+    daily_opex_usd_bn: 0.112
+    stock_days: 62
+    fixed_cost_share: 0.48
+    self_sufficiency: 0.45
+    export_markets: 12
+    export_to_shock_share: 0.25
+    volatility: 0.36
+    control: 74
+    intent_group: 2
+    note: 全球市占率约 37% 的动力电池霸主，现金储备超 3000 亿人民币（跑道超 360 天），产业链议价力强。
+
+  LGES:
+    label: LG 新能源 (LGES)
+    aliases: [LG Energy Solution, LG新能源]
+    sector: 海外动力电池二供龙头
+    revenue_usd_bn: 19.2
+    asset_multiplier: 2.2
+    cash_usd_bn: 3.6
+    daily_opex_usd_bn: 0.052
+    stock_days: 72
+    fixed_cost_share: 0.60
+    self_sufficiency: 0.35
+    export_markets: 8
+    export_to_shock_share: 0.45
+    volatility: 0.44
+    control: 34
+    intent_group: 3
+    note: 欧美车企去中国化核心替代电池供应商，北美建厂固定折旧压力大。
+
+  BYD:
+    label: 比亚迪 (BYD)
+    aliases: [比亚迪, 002594.SZ, 1211.HK]
+    sector: 垂直整合新能源整车与电池
+    revenue_usd_bn: 107.5
+    asset_multiplier: 3.8
+    cash_usd_bn: 19.5
+    daily_opex_usd_bn: 0.275
+    stock_days: 58
+    fixed_cost_share: 0.56
+    self_sufficiency: 0.85
+    export_markets: 12
+    export_to_shock_share: 0.20
+    volatility: 0.38
+    control: 68
+    intent_group: 1
+    note: 刀片电池/IGBT/电机高度自给，应付账款与供应链金融体量大、价格战主动权极强。
+
+  TSLA:
+    label: 特斯拉 (Tesla)
+    aliases: [Tesla, 特斯拉]
+    sector: 全球新能源整车与储能
+    revenue_usd_bn: 97.7
+    asset_multiplier: 1.7
+    cash_usd_bn: 36.6
+    daily_opex_usd_bn: 0.238
+    stock_days: 52
+    fixed_cost_share: 0.46
+    self_sufficiency: 0.55
+    export_markets: 12
+    export_to_shock_share: 0.30
+    volatility: 0.52
+    control: 58
+    intent_group: 1
+    note: 低负债高现金，电池外采宁德时代/LGES 并行，中国与北美双制造基地。
+
+  VW:
+    label: 大众汽车 (Volkswagen)
+    aliases: [Volkswagen, 大众, 大众汽车]
+    sector: 传统与电动整车巨头
+    revenue_usd_bn: 348.0
+    asset_multiplier: 3.3
+    cash_usd_bn: 48.0
+    daily_opex_usd_bn: 0.880
+    stock_days: 68
+    fixed_cost_share: 0.64
+    self_sufficiency: 0.40
+    export_markets: 14
+    export_to_shock_share: 0.32
+    volatility: 0.34
+    control: 48
+    intent_group: 1
+    note: 电动化转型期成本刚性高、对外部电池供应链与在华合资市场依赖深。
+
+  NIO:
+    label: 蔚来 (NIO)
+    aliases: [蔚来, 蔚来汽车, 9866.HK]
+    sector: 造车新势力
+    revenue_usd_bn: 9.2
+    asset_multiplier: 4.8
+    cash_usd_bn: 5.5
+    daily_opex_usd_bn: 0.035
+    stock_days: 34
+    fixed_cost_share: 0.74
+    self_sufficiency: 0.15
+    export_markets: 3
+    export_to_shock_share: 0.88
+    volatility: 0.62
+    control: 18
+    intent_group: 1
+    note: 高杠杆、高研发/换电固定成本刚性、电池高度依赖宁德时代且承受行业价格战挤压。
+
+  # ---- 制造业出海关税选址 & CBAM 绿电洗牌咨询典型原型主体 ----
+  US_USTR:
+    label: 美国贸易代表与原产地审查 (USTR/CBP)
+    aliases: [USTR, 原产地穿透, 美国关税]
+    sector: 贸易关税与原产地监管
+    revenue_usd_bn: 500.0
+    asset_multiplier: 1.2
+    cash_usd_bn: 100.0
+    daily_opex_usd_bn: 0.50
+    stock_days: 180
+    fixed_cost_share: 0.10
+    self_sufficiency: 0.90
+    export_markets: 15
+    export_to_shock_share: 0.10
+    volatility: 0.20
+    control: 82
+    intent_group: 3
+    note: 规则制定方：301 关税、232 关税与 USMCA/东南亚原产地穿透审查执行机构。
+
+  CN_OEM:
+    label: 中国出海制造母厂 (CN_OEM)
+    aliases: [出海母厂, 中国制造龙头]
+    sector: 先进制造/汽配/家电出海总部
+    revenue_usd_bn: 18.5
+    asset_multiplier: 2.4
+    cash_usd_bn: 4.2
+    daily_opex_usd_bn: 0.042
+    stock_days: 62
+    fixed_cost_share: 0.52
+    self_sufficiency: 0.68
+    export_markets: 9
+    export_to_shock_share: 0.42
+    volatility: 0.38
+    control: 54
+    intent_group: 1
+    note: 国内核心研发与高附加值模组生产基地，向墨西哥/越南/东欧海外基地供货并直供北美。
+
+  CN_TIER1:
+    label: 中国本土核心零部件商 (CN_TIER1)
+    aliases: [本土核心部件, 专精特新配套]
+    sector: 精密部件与核心模组
+    revenue_usd_bn: 3.4
+    asset_multiplier: 2.7
+    cash_usd_bn: 0.72
+    daily_opex_usd_bn: 0.0082
+    stock_days: 55
+    fixed_cost_share: 0.62
+    self_sufficiency: 0.55
+    export_markets: 5
+    export_to_shock_share: 0.68
+    volatility: 0.44
+    control: 36
+    intent_group: 1
+    note: 深度绑定出海母厂的二级核心配套商，受原产地穿透去中国化要求直接反噬。
+
+  MX_PLANT:
+    label: 墨西哥近岸组装基地 (MX_PLANT)
+    aliases: [墨西哥厂, 蒙特雷基地]
+    sector: 北美近岸制造基地
+    revenue_usd_bn: 6.2
+    asset_multiplier: 3.2
+    cash_usd_bn: 0.95
+    daily_opex_usd_bn: 0.0155
+    stock_days: 42
+    fixed_cost_share: 0.64
+    self_sufficiency: 0.35
+    export_markets: 3
+    export_to_shock_share: 0.85
+    volatility: 0.46
+    control: 28
+    intent_group: 1
+    note: 重资产投入享受 USMCA 豁免，但高度依赖北美单一市场，面临原产地本地化率提升与重资产折旧风险。
+
+  VN_PLANT:
+    label: 越南/东南亚转口组装厂 (VN_PLANT)
+    aliases: [越南厂, 东南亚基地]
+    sector: 东南亚低成本加工基地
+    revenue_usd_bn: 4.5
+    asset_multiplier: 2.9
+    cash_usd_bn: 0.62
+    daily_opex_usd_bn: 0.0115
+    stock_days: 38
+    fixed_cost_share: 0.54
+    self_sufficiency: 0.22
+    export_markets: 5
+    export_to_shock_share: 0.72
+    volatility: 0.50
+    control: 22
+    intent_group: 1
+    note: 劳动成本低但核心料件高度依赖中国进口，在反规避/原产地穿透审查中最易被卡脖子。
+
+  EU_PLANT:
+    label: 匈牙利/东欧本地化基地 (EU_PLANT)
+    aliases: [匈牙利厂, 欧洲基地]
+    sector: 欧洲本地化制造基地
+    revenue_usd_bn: 4.8
+    asset_multiplier: 2.5
+    cash_usd_bn: 1.15
+    daily_opex_usd_bn: 0.0112
+    stock_days: 58
+    fixed_cost_share: 0.58
+    self_sufficiency: 0.48
+    export_markets: 8
+    export_to_shock_share: 0.20
+    volatility: 0.32
+    control: 30
+    intent_group: 2
+    note: 面向欧盟市场与欧洲车企本地化交付，受美国关税直接冲击小，可作为跨区市场对冲支点。
+
+  US_RETAILER:
+    label: 北美大型终端渠道/整车买方 (US_RETAILER)
+    aliases: [北美大客户, 欧美买方]
+    sector: 北美终端大客户
+    revenue_usd_bn: 145.0
+    asset_multiplier: 2.1
+    cash_usd_bn: 28.0
+    daily_opex_usd_bn: 0.36
+    stock_days: 48
+    fixed_cost_share: 0.36
+    self_sufficiency: 0.30
+    export_markets: 12
+    export_to_shock_share: 0.28
+    volatility: 0.26
+    control: 66
+    intent_group: 2
+    note: 掌握终端订单分配权，在高关税情景下会迅速要求供应商分摊关税或切向本土二供。
+
+  US_LOCAL_COMP:
+    label: 北美本土合规竞品 (US_LOCAL_COMP)
+    aliases: [美国本土竞品, 本土二供]
+    sector: 北美本土制造竞品
+    revenue_usd_bn: 14.0
+    asset_multiplier: 1.9
+    cash_usd_bn: 3.6
+    daily_opex_usd_bn: 0.032
+    stock_days: 65
+    fixed_cost_share: 0.48
+    self_sufficiency: 0.80
+    export_markets: 7
+    export_to_shock_share: 0.15
+    volatility: 0.30
+    control: 42
+    intent_group: 3
+    note: 本地化率满足豁免门槛，在关税壁垒抬升期直接承接转单与涨价红利。
+
+  EU_CBAM_REG:
+    label: 欧盟碳边境调节机制 (EU CBAM)
+    aliases: [CBAM, 欧盟碳关税]
+    sector: 碳排放合规监管机构
+    revenue_usd_bn: 400.0
+    asset_multiplier: 1.2
+    cash_usd_bn: 80.0
+    daily_opex_usd_bn: 0.40
+    stock_days: 180
+    fixed_cost_share: 0.10
+    self_sufficiency: 0.90
+    export_markets: 15
+    export_to_shock_share: 0.10
+    volatility: 0.18
+    control: 78
+    intent_group: 3
+    note: 2026 年起正式按隐含碳排放征收 CBAM 证书费用，重塑高耗能出口制造业成本曲线。
+
+  HIGH_CARBON_EXP:
+    label: 传统煤电高碳出口制造商 (HIGH_CARBON_EXP)
+    aliases: [传统钢铝厂, 高碳出口商]
+    sector: 高碳钢铝/基础化工出口
+    revenue_usd_bn: 7.5
+    asset_multiplier: 3.4
+    cash_usd_bn: 1.1
+    daily_opex_usd_bn: 0.0185
+    stock_days: 64
+    fixed_cost_share: 0.68
+    self_sufficiency: 0.35
+    export_markets: 5
+    export_to_shock_share: 0.58
+    volatility: 0.42
+    control: 26
+    intent_group: 1
+    note: 煤电工艺碳排放强度高、折旧刚性大、缺乏绿电直供认证，面临最重 CBAM 合规成本扣减。
+
+  GREEN_LEADER_EXP:
+    label: 绿电低碳转型龙头出口商 (GREEN_LEADER_EXP)
+    aliases: [低碳铝钢龙头, 绿电制造]
+    sector: 绿电再生金属与低碳制造
+    revenue_usd_bn: 12.0
+    asset_multiplier: 1.9
+    cash_usd_bn: 3.8
+    daily_opex_usd_bn: 0.026
+    stock_days: 58
+    fixed_cost_share: 0.46
+    self_sufficiency: 0.72
+    export_markets: 10
+    export_to_shock_share: 0.34
+    volatility: 0.30
+    control: 52
+    intent_group: 2
+    note: 提前布局水电/绿电与再生废料闭环，碳足迹达标并借 CBAM 洗牌承接高碳中小厂流失的欧洲订单。
+
+  EU_GREEN_STEEL:
+    label: 欧洲本土低碳钢铝厂 (EU_GREEN_STEEL)
+    aliases: [欧洲本土钢厂]
+    sector: 欧洲本土低排放基础材料
+    revenue_usd_bn: 24.0
+    asset_multiplier: 2.0
+    cash_usd_bn: 6.2
+    daily_opex_usd_bn: 0.058
+    stock_days: 72
+    fixed_cost_share: 0.56
+    self_sufficiency: 0.75
+    export_markets: 9
+    export_to_shock_share: 0.15
+    volatility: 0.28
+    control: 46
+    intent_group: 3
+    note: 本土纳入 EU ETS 且受 CBAM 保护，成为高碳进口被挤出后的主要本土替代受益方。
+
+  EU_AUTO_BUYER:
+    label: 欧洲整车与装备采购巨头 (EU_AUTO_BUYER)
+    aliases: [欧洲车企买方]
+    sector: 欧洲高端装备与整车制造
+    revenue_usd_bn: 160.0
+    asset_multiplier: 2.6
+    cash_usd_bn: 32.0
+    daily_opex_usd_bn: 0.38
+    stock_days: 54
+    fixed_cost_share: 0.54
+    self_sufficiency: 0.45
+    export_markets: 14
+    export_to_shock_share: 0.25
+    volatility: 0.28
+    control: 62
+    intent_group: 2
+    note: 面临碳合规与供应链降本双目标，加速将订单向绿电认证供应商集中。
+

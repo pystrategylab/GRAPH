@@ -1,0 +1,145 @@
+key: 2018_mifid2
+label: 2018 MiFID II（欧盟金融工具市场指令二）
+profile: micro
+phenomenon: 合规成本
+epicenter: ESMA
+instrument: compliance_cost
+steps: 6
+step_days: 180
+time_window: 2018年1月—2020年
+narrative: MiFID II 要求交易前透明、最佳执行报告、研究费用分离与交易报告库报送，研究费用「去捆绑」使卖方研究供给收缩，中小券商与独立研究机构受冲击最大。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- EU：Directive 2014/65/EU (MiFID II) 与 Regulation 600/2014 (MiFIR)
+- ESMA：MiFID II 实施与成本评估报告
+- 行业研究：research unbundling 对卖方研究供给的影响
+actors:
+- id: ESMA
+  label: 欧洲证券与市场管理局（含各国监管）
+  role: 震中
+  power: 70
+  control: 12
+  evidence:
+  - S1
+  confidence: low
+- id: SMALL_BROKER
+  label: 中小券商（聚合）
+  role: 受害方
+  power: 38
+  approved_capacity_share: 0.45
+  fixed_cost_share: 0.65
+  evidence:
+  - S1
+  confidence: low
+- id: IND_RESEARCH
+  label: 独立研究机构（聚合）
+  role: 受害方
+  power: 25
+  approved_capacity_share: 0.3
+  fixed_cost_share: 0.6
+  evidence:
+  - S1
+  confidence: low
+- id: BIG_BROKER
+  label: 大型投行（聚合）
+  role: 受益方
+  power: 78
+  approved_capacity_share: 1.0
+  fixed_cost_share: 0.6
+  evidence:
+  - S1
+  confidence: low
+- id: DATA_VENDOR
+  label: 交易报告与数据供应商（聚合）
+  role: 受益方
+  power: 50
+  approved_capacity_share: 1.0
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: ESMA
+  target: SMALL_BROKER
+  type: regulation
+  weight: 9
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: ESMA
+  target: IND_RESEARCH
+  type: regulation
+  weight: 9
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: 研究费用必须单独定价
+- source: ESMA
+  target: BIG_BROKER
+  type: regulation
+  weight: 5
+  buffer: approved_capacity
+  evidence:
+  - S1
+  note: ''
+- source: SMALL_BROKER
+  target: BIG_BROKER
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S1
+  note: ''
+- source: IND_RESEARCH
+  target: DATA_VENDOR
+  type: substitute
+  weight: 3
+  semantics: comp
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - IND_RESEARCH
+  - SMALL_BROKER
+  beneficiaries:
+  - BIG_BROKER
+  - DATA_VENDOR
+  basis: 独立研究机构失去捆绑付费这一主要收入来源，受损最重；中小券商合规与报送成本无法摊薄；大型投行以规模优势吸收成本；数据供应商获新增需求。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是指令条文与行业研究供给统计，不含单家损益。
+regulatory_cost:
+  burden: 0.035
+  duration_years: 5
+  basis: 判断值：指令要求折算成营收负担，待以 ESMA 成本评估核对
+  exempt_actors: []
+calibration:
+  sourced: []
+  judgment:
+  - approved_capacity_share
+  - control
+  - fixed_cost_share
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：fixed_cost_share。 其余字段扰动后不改变受损前三，留 judgment 不影响本卡结论。
+    **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    fixed_cost_share: 【fixed_cost_share 区间校验 2026-12-05】现值 0.60—0.65。公开代理指标：MiFID
+      II 实施后欧洲股票研究收入整体降约 20%（Greenwich，-3 亿美元）；大型投行研究收入降 10—30%，独立研究机构最高降 60%（Oliver
+      Wyman）。结论：券商成本率 60—65% 与行业区间一致；独立研究机构收入降幅更大，说明其固定成本占比**不应低于**券商——现值 0.60 偏保守，**不改**。**口径差异必须记下**：CIR
+      / 成本率是*总成本率*（含随收入变动的部分），而 fixed_cost_share 是*收入下滑时不跟着降的成本占比*——前者是后者的**上界**。因此本字段**不写
+      sourced**，只做区间校验。
+  reasoned_basis:
+    fixed_cost_share: proxy-interval
+  pivotal:
+  - fixed_cost_share
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  这张卡的受损方里有一个**非金融机构**（独立研究机构），用来测模型能否表达「同一监管对不同业态的非对称影响」。'

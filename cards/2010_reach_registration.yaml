@@ -4,6 +4,8 @@ profile: micro
 profiles:
 - micro
 epicenter: ECHA
+instrument: compliance_cost
+phenomenon: 合规成本
 steps: 6
 step_days: 60
 time_window: 2010-06 — 2011-06（2010-11-30 首个注册截止期前后 12 个月）

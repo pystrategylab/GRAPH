@@ -2,6 +2,8 @@ key: 2019_japan_korea_materials
 label: 2019 日韩半导体材料管制
 profile: macro
 epicenter: JPN
+instrument: export_control
+phenomenon: 供应链断点
 steps: 6
 step_days: 55
 time_window: 2019年7月—2020年6月

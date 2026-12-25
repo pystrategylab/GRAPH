@@ -1,0 +1,160 @@
+key: 2022_fertilizer_shortage
+label: 2022 全球化肥短缺（天然气→合成氨断链）
+profile: micro
+phenomenon: 供应链断点
+epicenter: EU_GAS
+instrument: export_control
+steps: 6
+step_days: 60
+time_window: 2021年9月—2023年
+narrative: 欧洲天然气价格飙升推高合成氨成本，多家化肥厂减产停产；叠加俄白钾肥出口受限，全球化肥价格大涨，进口依赖的农业经济体被迫减少施肥、影响单产。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- IFA（国际肥料协会）：化肥市场报告 2021—2023
+- World Bank：Fertilizer price index 2022
+- FAO：Fertilizer outlook and food security 2022
+actors:
+- id: EU_GAS
+  label: 欧洲天然气与合成氨产能（聚合）
+  role: 震中
+  power: 60
+  control: 14
+  evidence:
+  - S1
+  confidence: low
+- id: FERT_MFR
+  label: 化肥生产商（聚合）
+  role: 受害方
+  power: 55
+  approved_capacity_share: 0.4
+  fixed_cost_share: 0.6
+  evidence:
+  - S1
+  confidence: low
+- id: FARM
+  label: 进口国农户（聚合）
+  role: 受害方
+  power: 40
+  approved_capacity_share: 0.3
+  fixed_cost_share: 0.4
+  evidence:
+  - S1
+  confidence: low
+- id: GRAIN_BUYER
+  label: 粮食进口国（聚合）
+  role: 受害方
+  power: 45
+  approved_capacity_share: 0.5
+  fixed_cost_share: 0.3
+  evidence:
+  - S1
+  confidence: low
+- id: K_POTASH
+  label: 钾肥出口方（聚合）
+  role: 受益方
+  power: 50
+  approved_capacity_share: 1.0
+  evidence:
+  - S1
+  confidence: low
+- id: NAT_GAS
+  label: 其它天然气出口方（聚合）
+  role: 受益方
+  power: 55
+  approved_capacity_share: 1.0
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: EU_GAS
+  target: FERT_MFR
+  type: supply_chain
+  weight: 9
+  buffer: physical
+  evidence:
+  - S1
+  note: 合成氨成本超过售价
+- source: EU_GAS
+  target: FARM
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: FERT_MFR
+  target: FARM
+  type: supply_chain
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: FARM
+  target: GRAIN_BUYER
+  type: supply_chain
+  weight: 5
+  buffer: physical
+  evidence:
+  - S1
+  note: 少施肥→减产→粮价
+- source: FARM
+  target: K_POTASH
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S1
+  note: ''
+- source: FERT_MFR
+  target: NAT_GAS
+  type: substitute
+  weight: 3
+  semantics: relief
+  evidence:
+  - S1
+  note: ''
+ground_truth:
+  ranked:
+  - FARM
+  - FERT_MFR
+  - GRAIN_BUYER
+  beneficiaries:
+  - K_POTASH
+  - NAT_GAS
+  basis: 农户与化肥厂同时受压：前者面对涨价，后者面对成本倒挂。粮食进口国的受损通过粮价滞后传导，量级取决于其进口依赖度。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是化肥价格指数与产量，不是企业损益。
+calibration:
+  sourced: []
+  judgment:
+  - approved_capacity_share
+  - control
+  - fixed_cost_share
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：control（关键环节供给份额，无公开统计，只能是判断值）、fixed_cost_share。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    control: control=14（震中 EU_GAS）。分子：欧洲合成氨产能约占全球 10%，但欧洲天然气价格是全球 LNG 价格的定价锚；氨价对气价的传导弹性远大于
+      1（天然气占合成氨现金成本的 70—80%）。control=14 表达的是「欧洲气价能在多大程度上重塑全球化肥成本」，不是产能份额。可反驳点：欧洲合成氨产能份额与气价传导弹性都是判断值；若俄白钾肥出口受限被算作独立通道（本卡未建模），control
+      会偏低。
+    fixed_cost_share: 【fixed_cost_share 区间校验 2026-12-05】现值 0.30（粮食进口国）—0.60（化肥厂）。公开代理指标：化肥厂天然气占合成氨现金成本
+      70—80%（可变），故固定成本刚性偏低；贸易与农业环节固定成本占比更低。结论：现值方向正确，**不改**；但化肥厂 0.60 对「气价占现金成本 75%」的行业偏高，若按可变成本主导应下调至
+      0.4—0.45。**口径差异必须记下**：CIR / 成本率是*总成本率*（含随收入变动的部分），而 fixed_cost_share 是*收入下滑时不跟着降的成本占比*——前者是后者的**上界**。因此本字段**不写
+      sourced**，只做区间校验。
+  reasoned_basis:
+    fixed_cost_share: proxy-interval
+  pivotal:
+  - control
+  - fixed_cost_share
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  这张卡的价值在于**跨通道**：起点是价格（天然气），终点是物理（少施肥减产）。模型中只能选一个主通道。'

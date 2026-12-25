@@ -1,0 +1,258 @@
+key: 2022_russia_swift_sanctions
+label: 2022 俄罗斯 SWIFT 排除与外储冻结（次级清算制裁与摇摆转口）
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 金融汇率
+epicenter: USA
+instrument: financial_sanction
+steps: 6
+step_days: 60
+time_window: 2022年2月—2023年2月
+narrative: 2022 年 2—3 月美欧 G7 冻结俄罗斯央行约 3000 亿美元海外外储，并将俄白主要国有银行踢出 SWIFT 清算网络。俄白美元/欧元贸易结算中断并承受资本外流与金融脱钩；德国因在俄工业与金融资产退出承受显著双向回流损失；阿联酋（迪拜）、印度与中国分别承接能源贸易转移、大宗清算与本币结算扩容，土耳其则在转口套利与次级审查间摇摆。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库金融通道补强 2026-12-19）
+updated_at: '2026-12-19'
+financial_shock:
+  rate_hike_bps: 150
+  fx_depreciation: 0.28
+  capital_flight_intensity: 0.50
+  swift_freeze: 0.90
+  targeted_actors: [RUS, BLR]
+  basis: 2022-03 G7 冻结俄央行半数外储并切断俄白主力银行 SWIFT 连接，跨境贸易融资与代理行大面积去风险
+sources:
+- U.S. Treasury OFAC / EU Council Sanctions Packages (Feb—Jun 2022) — CBR Freeze & SWIFT Exclusion
+- IMF World Economic Outlook (Apr 2023) & CBR 2022 Annual Report — Trade Rerouting & Settlement Shift
+- Kpler / UN Comtrade (2022—2023) — India, UAE, China & Turkey Trade Expansion with Russia
+actors:
+- id: USA
+  label: 美国（G7 金融制裁主导方）
+  role: 震中
+  power: 100
+  control: 58
+  gdp_usd_tn: 25.5
+  reserves_usd_bn: 240.0
+  monthly_import_usd_bn: 270.0
+  reserve_currency_issuer: 1
+  volatility: 0.22
+  strategic_intent_group: 1
+  external_debt_gdp: 0.96
+  fx_debt_share: 0.05
+  financial_openness: 0.95
+  swift_dependency: 0.15
+  evidence: [S1]
+  confidence: medium
+- id: RUS
+  label: 俄罗斯
+  role: 受害方
+  power: 62
+  control: 24
+  gdp_usd_tn: 2.24
+  reserves_usd_bn: 180.0
+  monthly_import_usd_bn: 25.0
+  reserve_currency_issuer: 0
+  volatility: 0.58
+  strategic_intent_group: 2
+  fixed_cost_share: 0.35
+  self_sufficiency: 0.45
+  external_debt_gdp: 0.21
+  fx_debt_share: 0.65
+  financial_openness: 0.40
+  swift_dependency: 0.88
+  evidence: [S1, S2]
+  confidence: medium
+- id: BLR
+  label: 白俄罗斯
+  role: 受害方
+  power: 24
+  control: 4
+  gdp_usd_tn: 0.07
+  reserves_usd_bn: 7.5
+  monthly_import_usd_bn: 3.2
+  reserve_currency_issuer: 0
+  volatility: 0.55
+  strategic_intent_group: 2
+  fixed_cost_share: 0.30
+  self_sufficiency: 0.25
+  external_debt_gdp: 0.55
+  fx_debt_share: 0.90
+  financial_openness: 0.45
+  swift_dependency: 0.85
+  evidence: [S1, S2]
+  confidence: medium
+- id: DEU
+  label: 德国（对俄脱钩与资产减值方）
+  role: 受害方
+  power: 76
+  control: 20
+  gdp_usd_tn: 4.08
+  reserves_usd_bn: 295.0
+  monthly_import_usd_bn: 125.0
+  reserve_currency_issuer: 1
+  volatility: 0.32
+  strategic_intent_group: 1
+  external_debt_gdp: 1.45
+  fx_debt_share: 0.15
+  financial_openness: 0.92
+  swift_dependency: 0.25
+  evidence: [S1, S2]
+  confidence: medium
+- id: TUR
+  label: 土耳其（转口枢纽与次级合规受压方）
+  role: 相关方
+  power: 46
+  control: 12
+  gdp_usd_tn: 0.91
+  reserves_usd_bn: 85.0
+  monthly_import_usd_bn: 30.0
+  reserve_currency_issuer: 0
+  volatility: 0.45
+  strategic_intent_group: 3
+  self_sufficiency: 0.25
+  external_debt_gdp: 0.50
+  fx_debt_share: 0.85
+  financial_openness: 0.72
+  swift_dependency: 0.80
+  evidence: [S2, S3]
+  confidence: medium
+- id: UAE
+  label: 阿联酋（大宗贸易与资金转移承接方）
+  role: 受益方
+  power: 46
+  control: 14
+  gdp_usd_tn: 0.51
+  reserves_usd_bn: 138.0
+  monthly_import_usd_bn: 32.0
+  reserve_currency_issuer: 0
+  volatility: 0.25
+  strategic_intent_group: 3
+  external_debt_gdp: 0.65
+  fx_debt_share: 0.70
+  financial_openness: 0.85
+  swift_dependency: 0.70
+  evidence: [S3]
+  confidence: medium
+- id: IND
+  label: 印度（折价俄油与本币结算套利方）
+  role: 受益方
+  power: 66
+  control: 14
+  gdp_usd_tn: 3.39
+  reserves_usd_bn: 560.0
+  monthly_import_usd_bn: 60.0
+  reserve_currency_issuer: 0
+  volatility: 0.28
+  strategic_intent_group: 3
+  external_debt_gdp: 0.19
+  fx_debt_share: 0.65
+  financial_openness: 0.42
+  swift_dependency: 0.60
+  evidence: [S3]
+  confidence: medium
+- id: CHN
+  label: 中国（本币结算与工业替代承接方）
+  role: 受益方
+  power: 90
+  control: 35
+  gdp_usd_tn: 17.9
+  reserves_usd_bn: 3130.0
+  monthly_import_usd_bn: 225.0
+  reserve_currency_issuer: 0
+  volatility: 0.25
+  strategic_intent_group: 2
+  external_debt_gdp: 0.14
+  fx_debt_share: 0.45
+  financial_openness: 0.32
+  swift_dependency: 0.45
+  evidence: [S2, S3]
+  confidence: medium
+relations:
+- source: USA
+  target: RUS
+  type: sanction
+  weight: 10
+  buffer: import_cover
+  evidence: [S1]
+  note: 冻结央行外储与 SWIFT 主力银行排除
+- source: USA
+  target: BLR
+  type: sanction
+  weight: 8
+  buffer: import_cover
+  evidence: [S1]
+  note: 同步实施金融封锁与 SWIFT 排除
+- source: RUS
+  target: DEU
+  type: trade
+  weight: 7
+  buffer: import_cover
+  evidence: [S2]
+  note: 德企在俄金融与制造业资产退出及贸易中断
+- source: USA
+  target: TUR
+  type: trade
+  weight: 4
+  buffer: import_cover
+  evidence: [S3]
+  note: 美方对土银行 Mir 支付系统与转口发出次级合规警告
+- source: RUS
+  target: UAE
+  type: substitute
+  semantics: reroute
+  weight: 7
+  rent: 0.14
+  evidence: [S3]
+  note: 迪拜承接大宗商品贸易商、航运与资本流入
+- source: RUS
+  target: IND
+  type: substitute
+  semantics: reroute
+  weight: 7
+  rent: 0.15
+  evidence: [S3]
+  note: 印度大幅扩大折价俄油采购并转卖成品油
+- source: RUS
+  target: CHN
+  type: substitute
+  semantics: reroute
+  weight: 7
+  rent: 0.12
+  evidence: [S2, S3]
+  note: 人民币结算占比跃升并承接西方退出后的工业品市场
+- source: RUS
+  target: DEU
+  type: demand_loss
+  weight: 7
+  share: 0.20
+  export_revenue_usd_bn: 29.0
+  evidence: [S2]
+  note: 俄罗斯市场关闭与资产减值拖累德国机电汽车对俄出口
+- source: RUS
+  target: USA
+  type: demand_loss
+  weight: 4
+  share: 0.10
+  export_revenue_usd_bn: 14.0
+  evidence: [S2]
+  note: 跨国油服、航空租赁与支付网络退出俄市场
+ground_truth:
+  ranked: [RUS, BLR, DEU, TUR]
+  beneficiaries: [UAE, IND, CHN]
+  basis: 2022 年俄白因外储冻结与 SWIFT 排除出现金融隔离与进口断崖（白俄 GDP -4.7%、俄 GDP -1.2% 且外汇通道剧变），德国在欧承受最重对俄脱钩减值；阿联酋、印度、中国作为非西方结算与贸易替代枢纽显著受益。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 金融清算封锁与跨境贸易脱钩综合受损排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡验证大规模 SWIFT 排除下的直接封锁效应与第三方摇摆枢纽替代承接。
+calibration:
+  sourced: [reserves_usd_bn, monthly_import_usd_bn, external_debt_gdp]
+  judgment: [control, fixed_cost_share, swift_dependency]
+  card_level_sourced: []
+  note: 冻结后俄可用外储按 2022 年公开非冻结部分估计，其余宏观口径取自 IMF/CBR；控制力与清算依赖度为结构判断。
+  signoff: experimental
+  signoff_note: 历史金融通道首批实证卡（直接锚定 2026 次级金融制裁推演）。
+  pivotal: [control, swift_dependency]
+  reasoned:
+    control: control=58（震中 USA）反映美欧 G7 协同冻结央行外储与 SWIFT 的历史最高级金融打击强度。
+notes: 2022 俄罗斯 SWIFT 制裁非星型多跳历史卡：直接为次级金融制裁与多方摇摆博弈提供历史锚点。

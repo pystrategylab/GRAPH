@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import networkx as nx
 
@@ -20,6 +20,10 @@ class TopologyReport:
 
     communities: tuple[tuple[str, ...], ...]
     betweenness: dict[str, float]
+    #: 节点度数与星型中心（2026-12-16）：度=n-1 的节点会把介数顶成星型
+    #: 构造值；这不是“发现枢纽”，界面与璇玑都必须显式标注。
+    degrees: dict[str, int] = field(default_factory=dict)
+    star_center: str = ""
 
     def community_index(self) -> dict[str, int]:
         return {node: idx for idx, camp in enumerate(self.communities) for node in camp}
@@ -59,4 +63,15 @@ def analyze(graph: nx.Graph) -> TopologyReport:
     if graph.number_of_nodes() == 0:
         return TopologyReport(communities=(), betweenness={})
     betweenness = nx.betweenness_centrality(_distance_graph(graph), weight="distance")
-    return TopologyReport(communities=_communities(graph), betweenness=betweenness)
+    degrees = {node: graph.degree(node) for node in graph.nodes()}
+    n = graph.number_of_nodes()
+    star_center = next(
+        (node for node, degree in degrees.items() if n > 2 and degree == n - 1),
+        "",
+    )
+    return TopologyReport(
+        communities=_communities(graph),
+        betweenness=betweenness,
+        degrees=degrees,
+        star_center=star_center,
+    )

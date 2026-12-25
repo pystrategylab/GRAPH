@@ -1,0 +1,153 @@
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+key: 1999_taiwan_earthquake
+label: 1999 台湾集集地震（全球电子供应链断点）
+profile: micro
+phenomenon: 供应链断点
+epicenter: TW_QUAKE
+instrument: outage
+steps: 6
+step_days: 60
+time_window: 1999年9月—2000年3月
+narrative: 9·21 集集地震导致台湾晶圆厂与封测厂停摆数周，全球 DRAM 与部分逻辑芯片供应紧张、现货价格短期上扬。这是「单点地理集中 → 全球断供」的早期典型样本，比
+  2011 泰国洪水更早，但机制相同。
+sources:
+- 台湾经济部：921 大地震工业损害调查报告
+- DRAMeXchange / iSuppli 1999—2000 年内存价格统计
+- SEMI：1999 年台湾半导体产能影响评估
+actors:
+- id: TW_QUAKE
+  label: 台湾晶圆与封测产能（震中，聚合）
+  role: 震中
+  power: 60
+  control: 16
+  evidence:
+  - S1
+  confidence: low
+- id: PC_MAKER
+  label: 全球 PC 整机厂（聚合）
+  role: 受害方
+  power: 65
+  approved_capacity_share: 0.4
+  fixed_cost_share: 0.7
+  volatility: 0.35
+  evidence:
+  - S1
+  confidence: low
+- id: MB_MAKER
+  label: 主板与模组厂（聚合）
+  role: 受害方
+  power: 50
+  approved_capacity_share: 0.35
+  fixed_cost_share: 0.65
+  volatility: 0.4
+  evidence:
+  - S1
+  confidence: low
+- id: OEM_BRAND
+  label: 品牌整机商（聚合）
+  role: 受害方
+  power: 60
+  approved_capacity_share: 0.5
+  fixed_cost_share: 0.55
+  volatility: 0.3
+  evidence:
+  - S1
+  confidence: low
+- id: KR_DRAM
+  label: 韩国内存厂（聚合）
+  role: 受益方
+  power: 65
+  approved_capacity_share: 1.0
+  fixed_cost_share: 0.6
+  evidence:
+  - S1
+  confidence: low
+- id: OTHER_FAB
+  label: 其它地区晶圆代工（聚合）
+  role: 受益方
+  power: 55
+  approved_capacity_share: 1.0
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: TW_QUAKE
+  target: PC_MAKER
+  type: supply_chain
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: DRAM 与芯片组断供
+- source: TW_QUAKE
+  target: MB_MAKER
+  type: supply_chain
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: TW_QUAKE
+  target: OEM_BRAND
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: PC_MAKER
+  target: KR_DRAM
+  type: substitute
+  weight: 5
+  evidence:
+  - S1
+  note: 转单韩国内存
+  semantics: relief
+- source: MB_MAKER
+  target: OTHER_FAB
+  type: substitute
+  weight: 4
+  evidence:
+  - S1
+  note: ''
+  semantics: relief
+- source: OEM_BRAND
+  target: KR_DRAM
+  type: substitute
+  weight: 4
+  evidence:
+  - S1
+  note: ''
+  semantics: relief
+ground_truth:
+  ranked:
+  - MB_MAKER
+  - PC_MAKER
+  - OEM_BRAND
+  beneficiaries:
+  - KR_DRAM
+  - OTHER_FAB
+  basis: 模组与主板厂库存最薄、议价能力最弱，断供时最先停产；整机厂可调整配置与渠道库存；品牌商有长约与替代料号，受损相对轻。韩国内存厂与其它代工厂承接转单受益。
+  evidence:
+  - S1
+  - S2
+  magnitude_gap: 只判方向：史料是产能停摆与内存现货价，不是整机厂损益。
+calibration:
+  sourced: []
+  judgment:
+  - fixed_cost_share
+  - volatility
+  - control
+  - power
+  - approved_capacity_share
+  note: 与 2011 泰国洪水卡机制相同（单点停产 + 库存天数主导排序），可作同组的第二条锚点。；本卡 sourced 为空：`approved_capacity_share`
+    是量级判断，不是查证值。
+  signoff: experimental
+  signoff_note: 本卡**承重字段为 0**：以 ±30% 扰动任一判断字段，受损前三的集合都不变。也就是说本卡的排序不依赖任何判断值的具体取值。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal: []
+notes: '【draft 骨架，2026-12-04 生成】结构与字段合法，数值全部为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 确认 price_shock.multiple 的 caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。'

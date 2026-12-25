@@ -54,6 +54,15 @@ def _node_tooltip(profile: Profile, attrs: dict[str, Any], hub: float) -> str:
     gain = float(attrs.get("gain_pct", 0) or 0)
     if gain > 0:
         lines.append(f"承接转单: +{gain:.1f}%")
+    fb_rev = float(attrs.get("feedback_rev_pct", 0) or 0)
+    fb_gdp = float(attrs.get("feedback_pct", 0) or 0)
+    if fb_rev > 0 or fb_gdp > 0:
+        lines.append(f"反向需求/出口回流: 收入 -{fb_rev:.1f}% / 实体 -{fb_gdp:.2f}%")
+    fin_loss = float(attrs.get("finance_loss_pct", 0) or 0)
+    fx_dep = float(attrs.get("fx_depreciation_pct", 0) or 0)
+    spread = float(attrs.get("spread_bps", 0) or 0)
+    if fin_loss > 0 or fx_dep > 0 or spread > 0:
+        lines.append(f"金融/汇率冲击: 贬值 {fx_dep:.1f}% / 利差 +{spread:.0f}bp / 实体 -{fin_loss:.2f}%")
     lines.append(f"{profile.hub_label}: {hub:.3f}")
     return "\n".join(lines)
 
@@ -104,6 +113,30 @@ def render_network_html(
             title=f"关系: {data.get('type')}\n{profile.weight_label}: {weight:g}{evidence}",
             color=edge_color,
             dashes=dashes,
+        )
+
+    # 平行渲染定向反向需求/出口回流边（琥珀色虚线带箭头，不与无向主边冲突）
+    for fb in graph.graph.get("feedback_edges") or ():
+        src = str(fb.get("source") or "")
+        tgt = str(fb.get("target") or "")
+        if src not in graph or tgt not in graph:
+            continue
+        weight = float(fb.get("weight", 5.0) or 5.0)
+        parts = [f"关系: 需求回流 / 出口损失 ({src} → {tgt})"]
+        if fb.get("share") is not None:
+            parts.append(f"暴露占比: {float(fb['share']):.0%}")
+        if fb.get("export_revenue_usd_bn") is not None:
+            parts.append(f"关联出口额: ${float(fb['export_revenue_usd_bn']):g}B")
+        if fb.get("note"):
+            parts.append(f"注: {fb['note']}")
+        net.add_edge(
+            src,
+            tgt,
+            value=max(1.0, weight * 0.8),
+            title="\n".join(parts),
+            color="#F39C12",
+            dashes=[6, 4],
+            arrows="to",
         )
 
     return net.generate_html()

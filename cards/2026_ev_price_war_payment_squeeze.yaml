@@ -1,0 +1,315 @@
+key: 2026_ev_price_war_payment_squeeze
+label: 2026 新能源车企价格战与 180 天账期供应链现金流挤兑（企业版情景）
+profile: micro
+profiles:
+- micro
+epicenter: BYD
+instrument: outage
+instruments:
+- outage
+- financial_sanction
+as_of: '2026-12-20'
+assumption_status: scenario
+steps: 6
+step_days: 60
+time_window: 情景假设：2026 年新能源整车价格战升级，龙头整车厂叠加年降 15% 与 180 天供应链票据账期挤压全链现金流
+narrative: |
+  专为验证企业版「资金链 / 账期现金跑道（capital_flow → cash_runway）× 财务杠杆（asset_multiplier）
+  × 固定成本刚性（fixed_cost_share）× 大客户反向砍单（demand_loss）」四引擎联动的非星型多跳情景卡：
+  上游锂矿（SQM / TIANQI）→ 前驱体与正极（HUAYOU / RONBAY）→ 电池双雄（CATL / LGES）→
+  整车混战（BYD / TSLA / VW / NIO）。
+  对比现金跑道 370 天的宁德时代、低杠杆特斯拉与跑道偏短/高杠杆的中游正极厂（容百）与新势力（蔚来），
+  揭示「价格战里谁先倒在现金流而非技术上」。
+status: draft
+version: 1
+reviewer: 企业版情景推演（非史料案例）
+updated_at: '2026-12-20'
+sources:
+- 比亚迪 / 宁德时代 / 蔚来 / 大众 / 特斯拉 / LGES / 华友钴业 / 容百科技 / 天齐锂业 / SQM FY2024–FY2025 公开年报
+- 中国汽车工业协会与 SNE Research 2025 动力电池与整车账期行业统计
+notes: >
+  企业版资金链与现金跑道压力测试情景卡（status: draft，无 ground_truth）：所有 capital_flow 边的目标节点均提供
+  实测公开年报级 cash_usd_bn 与 daily_opex_usd_bn，确保 cash_runway 公式 100% 实算而非回落。
+
+actors:
+- id: BYD
+  label: 比亚迪 (BYD · 垂直整合龙头)
+  role: 震中
+  power: 86
+  control: 68
+  gdp_usd_tn: 0.1075
+  asset_multiplier: 3.8
+  cash_usd_bn: 19.5
+  daily_opex_usd_bn: 0.275
+  stock_days: 58
+  transit_import_share: 0.30
+  self_sufficiency: 0.85
+  fixed_cost_share: 0.56
+  volatility: 0.38
+  export_markets: 12
+  export_to_shock_share: 0.20
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: CATL
+  label: 宁德时代 (CATL · 高现金电池龙头)
+  role: 第三方
+  power: 76
+  control: 74
+  gdp_usd_tn: 0.0508
+  asset_multiplier: 2.8
+  cash_usd_bn: 41.5
+  daily_opex_usd_bn: 0.112
+  stock_days: 62
+  transit_import_share: 0.45
+  self_sufficiency: 0.45
+  fixed_cost_share: 0.48
+  volatility: 0.36
+  export_markets: 12
+  export_to_shock_share: 0.25
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+- id: LGES
+  label: LG 新能源 (LGES)
+  role: 受害方
+  power: 54
+  control: 34
+  gdp_usd_tn: 0.0192
+  asset_multiplier: 2.2
+  cash_usd_bn: 3.6
+  daily_opex_usd_bn: 0.052
+  stock_days: 72
+  transit_import_share: 0.65
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.60
+  volatility: 0.44
+  export_markets: 8
+  export_to_shock_share: 0.45
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: medium
+- id: HUAYOU
+  label: 华友钴业 (前驱体中游)
+  role: 受害方
+  power: 44
+  control: 34
+  gdp_usd_tn: 0.0086
+  asset_multiplier: 2.8
+  cash_usd_bn: 2.2
+  daily_opex_usd_bn: 0.022
+  stock_days: 78
+  transit_import_share: 0.60
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.64
+  volatility: 0.48
+  export_markets: 6
+  export_to_shock_share: 0.52
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+- id: RONBAY
+  label: 容百科技 (高镍正极材料)
+  role: 受害方
+  power: 34
+  control: 26
+  gdp_usd_tn: 0.0023
+  asset_multiplier: 2.9
+  cash_usd_bn: 0.68
+  daily_opex_usd_bn: 0.0085
+  stock_days: 45
+  transit_import_share: 0.78
+  self_sufficiency: 0.25
+  fixed_cost_share: 0.66
+  volatility: 0.52
+  export_markets: 4
+  export_to_shock_share: 0.65
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+- id: TIANQI
+  label: 天齐锂业 (上游锂盐)
+  role: 第三方
+  power: 38
+  control: 36
+  gdp_usd_tn: 0.0028
+  asset_multiplier: 1.8
+  cash_usd_bn: 1.3
+  daily_opex_usd_bn: 0.008
+  stock_days: 95
+  transit_import_share: 0.45
+  self_sufficiency: 0.85
+  fixed_cost_share: 0.52
+  volatility: 0.55
+  export_markets: 6
+  export_to_shock_share: 0.68
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+- id: TSLA
+  label: 特斯拉 (Tesla)
+  role: 受益方
+  power: 82
+  control: 58
+  gdp_usd_tn: 0.0977
+  asset_multiplier: 1.7
+  cash_usd_bn: 36.6
+  daily_opex_usd_bn: 0.238
+  stock_days: 52
+  transit_import_share: 0.50
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.46
+  volatility: 0.52
+  export_markets: 12
+  export_to_shock_share: 0.30
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: high
+- id: VW
+  label: 大众汽车 (Volkswagen)
+  role: 受害方
+  power: 96
+  control: 48
+  gdp_usd_tn: 0.3480
+  asset_multiplier: 3.3
+  cash_usd_bn: 48.0
+  daily_opex_usd_bn: 0.880
+  stock_days: 68
+  transit_import_share: 0.60
+  self_sufficiency: 0.40
+  fixed_cost_share: 0.64
+  volatility: 0.34
+  export_markets: 14
+  export_to_shock_share: 0.32
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+- id: NIO
+  label: 蔚来 (NIO · 高杠杆新势力)
+  role: 受害方
+  power: 36
+  control: 18
+  gdp_usd_tn: 0.0092
+  asset_multiplier: 3.6
+  cash_usd_bn: 3.8
+  daily_opex_usd_bn: 0.036
+  stock_days: 34
+  transit_import_share: 0.90
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.58
+  volatility: 0.62
+  export_markets: 3
+  export_to_shock_share: 0.88
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+
+relations:
+- source: BYD
+  target: NIO
+  type: capital_flow
+  weight: 6
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 龙头整车极限降价直接压缩新势力毛利与融资窗口，直击高杠杆现金跑道
+- source: BYD
+  target: VW
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 在华与欧洲电动车型价格战迫使传统车企加大促销补贴并抬升日耗
+- source: BYD
+  target: HUAYOU
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 180 天长账期与年降要求向中游前驱体传导营运资金压力
+- source: HUAYOU
+  target: RONBAY
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1]
+  note: 上游现款采购与下游商票回款错配，正极材料厂现金跑道被二次挤压
+- source: VW
+  target: LGES
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1]
+  note: 欧洲整车厂削减排产并延后结算，冲击 LGES 欧美高折旧产线现金流
+- source: TIANQI
+  target: RONBAY
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S1]
+  note: 氢氧化锂高镍正极原料物理供应通道
+- source: RONBAY
+  target: CATL
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S1]
+  note: 正极材料向电池龙头交付通道
+- source: CATL
+  target: NIO
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S1]
+  note: 换电体系与动力电池包主供通道
+- source: CATL
+  target: TSLA
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S1]
+  note: 储能与整车磷酸铁锂电池长协
+- source: VW
+  target: TSLA
+  type: competition
+  weight: 7
+  semantics: relief
+  evidence: [S2]
+  note: 传统车企电动化退守期间低杠杆纯电龙头承接部分中高端需求
+- source: NIO
+  target: TSLA
+  type: competition
+  weight: 6
+  semantics: relief
+  evidence: [S2]
+  note: 价格战出清阶段部分纯电意向客户向低负债头部品牌集中
+- source: CATL
+  target: LGES
+  type: substitute
+  weight: 6
+  semantics: reroute
+  evidence: [S2]
+  note: 国际车企电池采购在宁德与 LGES 之间动态调仓
+- source: NIO
+  target: CATL
+  type: demand_loss
+  weight: 6
+  share: 0.08
+  export_revenue_usd_bn: 3.1
+  evidence: [S1]
+  note: 反向需求回流：新势力缩量对宁德时代构成可控局部订单回流
+- source: RONBAY
+  target: TIANQI
+  type: demand_loss
+  weight: 8
+  share: 0.39
+  export_revenue_usd_bn: 1.1
+  evidence: [S1]
+  note: 反向需求回流：正极材料厂减产去库直接反噬上游锂盐厂商营收
+- source: VW
+  target: LGES
+  type: demand_loss
+  weight: 7
+  share: 0.22
+  export_revenue_usd_bn: 3.8
+  evidence: [S1]
+  note: 反向需求回流：大众电动车型减量反噬 LGES 欧洲产能利用率

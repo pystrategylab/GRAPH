@@ -1,0 +1,219 @@
+key: 2019_huawei_entity_list
+label: 2019—2020 美国华为实体清单与外国直接产品规则升级（双向芯片需求回流）
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 贸易准入
+epicenter: USA
+instrument: export_control
+steps: 6
+step_days: 60
+time_window: 2019年5月—2020年9月
+narrative: 2019 年 5 月美国将华为列入 BIS 实体清单，并于 2020 年 5 月升级外国直接产品规则（FDPR），切断含美系技术的海外晶圆代工与高端存储对华为供货。中国华为手机与先进 SoC 业务遭遇断崖冲击，中国台湾（台积电约 14% 营收敞口）、韩国（存储大客户）与日本（索尼图像传感器等）同步承受大额需求回流与合规切换；越南与印度在海外中低端智能机整机组装与市场份额中相对受益。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库科技管制池补强 2026-12-19）
+updated_at: '2026-12-19'
+sources:
+- U.S. BIS Entity List Additions (May 2019) & Foreign-Produced Direct Product Rule Expansion (May/Aug 2020)
+- TSMC / Samsung / Sony FY2020 Annual Reports — Major Customer Concentration & Revenue Reallocation
+- IDC Worldwide Quarterly Mobile Phone Tracker (2020—2021) — Smartphone Supply & Market Share Shifts
+actors:
+- id: USA
+  label: 美国（BIS 实体清单与 FDPR 发起方）
+  role: 震中
+  power: 100
+  control: 52
+  gdp_usd_tn: 21.4
+  volatility: 0.25
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: medium
+- id: CHN
+  label: 中国（华为及受限终端体系）
+  role: 受害方
+  power: 88
+  control: 24
+  gdp_usd_tn: 14.3
+  export_markets: 5
+  export_to_shock_share: 0.32
+  buffer_days: 60
+  volatility: 0.42
+  strategic_intent_group: 2
+  fixed_cost_share: 0.36
+  evidence: [S1, S3]
+  confidence: medium
+- id: TWN
+  label: 中国台湾（晶圆代工核心敞口）
+  role: 受害方
+  power: 62
+  control: 22
+  gdp_usd_tn: 0.61
+  export_markets: 6
+  export_to_shock_share: 0.24
+  buffer_days: 65
+  volatility: 0.35
+  strategic_intent_group: 1
+  fixed_cost_share: 0.30
+  evidence: [S2]
+  confidence: medium
+- id: KOR
+  label: 韩国（存储大客户流失）
+  role: 受害方
+  power: 60
+  control: 18
+  gdp_usd_tn: 1.65
+  export_markets: 6
+  export_to_shock_share: 0.22
+  buffer_days: 70
+  volatility: 0.34
+  strategic_intent_group: 1
+  fixed_cost_share: 0.26
+  evidence: [S2]
+  confidence: medium
+- id: JPN
+  label: 日本（图像传感器与精密元件）
+  role: 受害方
+  power: 80
+  control: 18
+  export_markets: 8
+  export_to_shock_share: 0.16
+  buffer_days: 85
+  volatility: 0.28
+  strategic_intent_group: 1
+  fixed_cost_share: 0.20
+  evidence: [S2]
+  confidence: medium
+- id: NLD
+  label: 荷兰（先进光刻设备合规受限）
+  role: 受害方
+  power: 54
+  control: 16
+  export_markets: 8
+  export_to_shock_share: 0.14
+  buffer_days: 90
+  volatility: 0.28
+  strategic_intent_group: 1
+  fixed_cost_share: 0.18
+  evidence: [S1, S2]
+  confidence: medium
+- id: VNM
+  label: 越南（三星及非华手机组装承接方）
+  role: 受益方
+  power: 38
+  control: 8
+  export_markets: 9
+  export_to_shock_share: 0.05
+  buffer_days: 95
+  volatility: 0.28
+  strategic_intent_group: 3
+  evidence: [S3]
+  confidence: medium
+- id: IND
+  label: 印度（海外中低端手机份额与制造承接方）
+  role: 受益方
+  power: 68
+  control: 12
+  export_markets: 10
+  export_to_shock_share: 0.05
+  buffer_days: 95
+  volatility: 0.28
+  strategic_intent_group: 3
+  evidence: [S3]
+  confidence: medium
+relations:
+- source: USA
+  target: CHN
+  type: sanction
+  weight: 10
+  buffer: market_access
+  evidence: [S1]
+  note: 实体清单切断美系芯片、EDA 与海外先进代工准入
+- source: USA
+  target: TWN
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence: [S1, S2]
+  note: FDPR 规则强制禁止台积电继续承接海思先进制程流片
+- source: USA
+  target: KOR
+  type: sanction
+  weight: 6
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 限制韩国存储大厂向受限清单主体供货
+- source: TWN
+  target: JPN
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S2]
+  note: 东亚高端手机芯片与 CIS 传感器配套链联动收缩
+- source: JPN
+  target: NLD
+  type: trade
+  weight: 4
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 半导体光刻与材料设备链同步受对华许可不确定性波及
+- source: CHN
+  target: VNM
+  type: substitute
+  semantics: reroute
+  weight: 6
+  rent: 0.10
+  evidence: [S3]
+  note: 韩国与非华手机产能及海外订单向越南组装基地倾斜
+- source: CHN
+  target: IND
+  type: substitute
+  semantics: reroute
+  weight: 6
+  rent: 0.10
+  evidence: [S3]
+  note: 印度承接华为退出后的海外中端机份额与本地制造扩张
+- source: CHN
+  target: USA
+  type: demand_loss
+  weight: 7
+  share: 0.18
+  export_revenue_usd_bn: 11.0
+  evidence: [S2]
+  note: 美系射频、模拟芯片与 FPGA 供应商失去约 110 亿美元年对华大客户采购
+- source: CHN
+  target: TWN
+  type: demand_loss
+  weight: 7
+  share: 0.14
+  export_revenue_usd_bn: 5.5
+  evidence: [S2]
+  note: 台积电年报披露第二大客户约 14% 营收敞口回流
+- source: CHN
+  target: KOR
+  type: demand_loss
+  weight: 6
+  share: 0.12
+  export_revenue_usd_bn: 8.0
+  evidence: [S2]
+  note: 韩国存储厂短期损失对华为大额采购订单
+ground_truth:
+  ranked: [CHN, TWN, KOR, JPN, NLD]
+  beneficiaries: [VNM, IND]
+  basis: 2020—2021 年华为全球智能手机出货暴跌逾七成，中国台湾晶圆代工与韩国存储承受最直接的大客户营收剥离（分别达 14% 与约 10% 级敞口），日本传感器与荷兰光刻次之；越南与印度在整机组装与海外份额转移中相对受益。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 实体清单与 FDPR 切断核心芯片供给及上游客户流失深度排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡作为 2022 芯片管制与 2026 BIS 算力规则的直接前传，验证双向芯片需求回流。
+calibration:
+  sourced: [export_to_shock_share]
+  judgment: [control, export_markets, fixed_cost_share]
+  card_level_sourced: []
+  note: 客户营收占比参考台积电/三星/索尼 2020 年报公开口径；控制力与市场数为结构判断。
+  signoff: experimental
+  signoff_note: export_control 工具池第 7 例历史锚点，原生包含美/台/韩三条双向 demand_loss 回流边。
+  pivotal: [control, export_markets]
+  reasoned:
+    control: control=52（震中 USA）反映美方首次动用 FDPR 长臂管辖覆盖全球含美技术代工与存储产线的执行力度。
+notes: 2019—2020 华为实体清单非星型多跳历史卡：直接验证上游设备/代工/存储的双向需求回流反噬。

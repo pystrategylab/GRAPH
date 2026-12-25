@@ -5,6 +5,9 @@ profiles:
 - geo
 - macro
 epicenter: IRN
+instrument: price_shock
+as_of: 2026-12-07
+assumption_status: counterfactual
 steps: 6
 step_days: 30
 time_window: 情景假设：封锁 6 个月
@@ -18,6 +21,7 @@ sources:
 - IMF WEO 2023
 - BP Statistical Review 2023
 - EIA Hormuz 通行量估计
+- UN Comtrade HS 270900 原油进口额（2024，经 CEPII BACI 202601 / World Bank WITS）：中国 318.4、美国 169.2、印度 141.8、韩国 84.5、日本 73.1、德国 36.8（十亿美元）
 notes: 情景卡，非史料案例：无 ground_truth，不参与回测，只给排序与幅度。假设：霍尔木兹通行中断 6 个月；油价年均 1.32
   倍（2026-02→09 布伦特月度均价 71.32→93.81；日度峰值 4/7 盘中 138.21 = 1.94×，6/24 达成协议后跌回 70.46）。
   **2026-11-14 修正**：此处原写「年均 2.2 倍（无绕行约 2.5 倍，扣除绕行后折到 2.2）」，而 `price_shock.multiple`
@@ -75,6 +79,7 @@ notes: 情景卡，非史料案例：无 ground_truth，不参与回测，只给
   **所以任何引用过「中国 1.00pp / 第 3」的旧句子，其数字来自分母错误，不是模型判断。**
   待办：库里还有 50 个节点的分母仍是全部进口（`run_channel_audit.py` 第四节列全）——
   其中 1973 卡若填真实占比会改回测分数，需要单独一轮重跑，不在本次范围内。
+  2026-12-09 补账单：UN Comtrade HS 270900 2024 原油进口额（十亿美元）中国 318.4、美国 169.2、印度 141.8、韩国 84.5、日本 73.1、德国 36.8；占比由 derive 现算。price_scope 由 none→partial；极差 1.30pp，仍判 flat，只给等价类（韩/印 > 中/日/德/美），不是数据缺口。
 geo:
   sites:
   - id: HORMUZ
@@ -204,10 +209,12 @@ actors:
   domestic_pass_through: 0.4
   volatility: 0.4
   strategic_intent_group: 2
-  commodity_import_share: 0.023
+  commodity_import_usd_bn: 318.4
+  # S4：2024 原油进口额（十亿美元，UN Comtrade HS 270900）
   indexation: 0.3
   evidence:
   - S1
+  - S4
   confidence: medium
   self_sufficiency: 0.3
   net_exporter: 0
@@ -235,10 +242,12 @@ actors:
   domestic_pass_through: 0.85
   volatility: 0.4
   strategic_intent_group: 2
-  commodity_import_share: 0.024
+  commodity_import_usd_bn: 73.1
+  # S4：2024 原油进口额（十亿美元，UN Comtrade HS 270900）
   indexation: 0.3
   evidence:
   - S1
+  - S4
   confidence: medium
   self_sufficiency: 0.005
   net_exporter: 0
@@ -264,10 +273,12 @@ actors:
   domestic_pass_through: 0.85
   volatility: 0.4
   strategic_intent_group: 2
-  commodity_import_share: 0.041
+  commodity_import_usd_bn: 84.5
+  # S4：2024 原油进口额（十亿美元，UN Comtrade HS 270900）
   indexation: 0.3
   evidence:
   - S1
+  - S4
   confidence: medium
   self_sufficiency: 0.005
   net_exporter: 0
@@ -298,10 +309,12 @@ actors:
   domestic_pass_through: 0.8
   volatility: 0.45
   strategic_intent_group: 2
-  commodity_import_share: 0.041
+  commodity_import_usd_bn: 141.8
+  # S4：2024 原油进口额（十亿美元，UN Comtrade HS 270900）
   indexation: 0.3
   evidence:
   - S1
+  - S4
   confidence: medium
   self_sufficiency: 0.14
   net_exporter: 0
@@ -329,10 +342,12 @@ actors:
   domestic_pass_through: 0.9
   volatility: 0.35
   strategic_intent_group: 3
-  commodity_import_share: 0.013
+  commodity_import_usd_bn: 36.8
+  # S4：2024 原油进口额（十亿美元，UN Comtrade HS 270900）
   indexation: 0.3
   evidence:
   - S1
+  - S4
   confidence: medium
   self_sufficiency: 0.02
   net_exporter: 0
@@ -362,10 +377,12 @@ actors:
   domestic_pass_through: 0.95
   volatility: 0.3
   strategic_intent_group: 3
-  commodity_import_share: 0.02
+  commodity_import_usd_bn: 169.2
+  # S4：2024 原油进口额（十亿美元，UN Comtrade HS 270900）
   indexation: 0.3
   evidence:
   - S1
+  - S4
   confidence: medium
   self_sufficiency: 0.7
   net_exporter: 0
@@ -377,6 +394,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: IRN
   target: JPN
@@ -385,6 +403,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: IRN
   target: KOR
@@ -393,6 +412,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: IRN
   target: IND
@@ -401,6 +421,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: 2026-11-14 由 4 改为 1。原值与「2023—2024 实际进口来源结构」不符：印度 2019-05 起因制裁与
     保险禁令停购伊朗原油（连续六年为零），2026-04 才短暂恢复 13.3 万桶/日（约其进口的 2.8%，只持续约
     两个月，豁免到期后再停）⇒ 2026 年年度加权约 0.5%。按中国 w=9 为标尺换算 9×(0.5÷13.5)≈0.33，
@@ -414,6 +435,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: IRN
   target: USA
@@ -422,6 +444,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: SAU
   target: CHN
@@ -430,6 +453,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: SAU
   target: JPN
@@ -438,6 +462,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: SAU
   target: KOR
@@ -446,6 +471,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: SAU
   target: IND
@@ -454,6 +480,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: SAU
   target: USA
@@ -462,6 +489,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: SAU
   target: DEU
@@ -470,6 +498,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: UAE
   target: JPN
@@ -478,6 +507,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: UAE
   target: KOR
@@ -486,6 +516,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: UAE
   target: CHN
@@ -494,6 +525,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: UAE
   target: IND
@@ -502,6 +534,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: QAT
   target: KOR
@@ -510,6 +543,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: QAT
   target: JPN
@@ -518,6 +552,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 - source: QAT
   target: DEU
@@ -526,6 +561,7 @@ relations:
   buffer: binding_import
   evidence:
   - S1
+  - S4
   note: ''
 price_shock:
   multiple: 1.32

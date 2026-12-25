@@ -2,6 +2,8 @@ key: 2011_tohoku_earthquake
 label: 2011 日本地震供应链中断
 profile: micro
 epicenter: RENESAS
+instrument: outage
+phenomenon: 供应链断点
 steps: 5
 step_days: 30
 time_window: 2011年3月—2011年8月

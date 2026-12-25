@@ -2,6 +2,8 @@ key: 2021_chip_shortage
 label: 2021 全球芯片荒
 profile: micro
 epicenter: TSMC
+instrument: outage
+phenomenon: 供应链断点
 steps: 5
 step_days: 90
 time_window: 2020年Q4—2022年Q1

@@ -2,6 +2,8 @@ key: 2022_europe_energy
 label: 2022 欧洲能源危机
 profile: macro
 epicenter: RUS
+instrument: price_shock
+phenomenon: 能源价格
 steps: 6
 step_days: 55
 time_window: 2022年2月—2023年1月
@@ -279,6 +281,10 @@ relations:
 - source: RUS
   target: USA
   type: substitute
+  #: 边级禁运判断（2026-11-22）：这条边问的是「USA 能不能把货卖给欧洲」，
+  #: 不是「俄与 USA 之间有没有制裁」。美国 2022-03 起禁俄能源进口属实，
+  #: 但那是**买方禁令**，不阻断USA对外供货 ⇒ embargo: false。
+  embargo: false
   weight: 7
   evidence:
   - S1
@@ -288,6 +294,10 @@ relations:
 - source: RUS
   target: NOR
   type: substitute
+  #: 边级禁运判断（2026-11-22）：这条边问的是「NOR 能不能把货卖给欧洲」，
+  #: 不是「俄与 NOR 之间有没有制裁」。美国 2022-03 起禁俄能源进口属实，
+  #: 但那是**买方禁令**，不阻断NOR对外供货 ⇒ embargo: false。
+  embargo: false
   weight: 6
   evidence:
   - S1
@@ -297,6 +307,10 @@ relations:
 - source: RUS
   target: QAT
   type: substitute
+  #: 边级禁运判断（2026-11-22）：这条边问的是「QAT 能不能把货卖给欧洲」，
+  #: 不是「俄与 QAT 之间有没有制裁」。美国 2022-03 起禁俄能源进口属实，
+  #: 但那是**买方禁令**，不阻断QAT对外供货 ⇒ embargo: false。
+  embargo: false
   weight: 4
   evidence:
   - S1

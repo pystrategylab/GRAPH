@@ -1,0 +1,148 @@
+key: 2020_auto_chip_crunch
+label: 2020—2021 汽车芯片断供
+profile: micro
+phenomenon: 供应链断点
+epicenter: FOUNDRY
+instrument: outage
+steps: 6
+step_days: 60
+time_window: 2020年12月—2022年
+narrative: 疫情初期车厂砍单、消费电子抢占晶圆产能，随后汽车需求反弹，车规级 MCU 交期由 12 周拉长到 50 周以上，多家整车厂停产减配。
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+sources:
+- IHS Markit / S&P Global：2021 年汽车减产统计
+- AlixPartners：2021 半导体短缺对汽车业影响估算
+- 主要车厂 2021 年财报披露
+actors:
+- id: FOUNDRY
+  label: 晶圆代工产能（聚合）
+  role: 震中
+  power: 65
+  control: 16
+  evidence:
+  - S1
+  confidence: low
+- id: OEM
+  label: 整车厂（聚合）
+  role: 受害方
+  power: 70
+  approved_capacity_share: 0.35
+  fixed_cost_share: 0.7
+  evidence:
+  - S1
+  confidence: low
+- id: TIER1
+  label: 一级零部件供应商（聚合）
+  role: 受害方
+  power: 55
+  approved_capacity_share: 0.4
+  fixed_cost_share: 0.6
+  evidence:
+  - S1
+  confidence: low
+- id: DEALER
+  label: 经销商（聚合）
+  role: 受害方
+  power: 35
+  approved_capacity_share: 0.5
+  fixed_cost_share: 0.5
+  evidence:
+  - S1
+  confidence: low
+- id: CONSUMER_ELEC
+  label: 消费电子厂商（聚合）
+  role: 受益方
+  power: 60
+  approved_capacity_share: 1.0
+  evidence:
+  - S1
+  confidence: low
+- id: IDM
+  label: 其它车规 IDM（聚合）
+  role: 受益方
+  power: 50
+  approved_capacity_share: 1.0
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: FOUNDRY
+  target: OEM
+  type: supply_chain
+  weight: 9
+  buffer: physical
+  evidence:
+  - S1
+  note: MCU 交期 50 周以上
+- source: FOUNDRY
+  target: TIER1
+  type: supply_chain
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: FOUNDRY
+  target: DEALER
+  type: supply_chain
+  weight: 5
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: OEM
+  target: IDM
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S1
+  note: ''
+- source: TIER1
+  target: IDM
+  type: substitute
+  weight: 4
+  semantics: relief
+  evidence:
+  - S1
+  note: ''
+- source: OEM
+  target: CONSUMER_ELEC
+  type: competition
+  weight: 5
+  semantics: comp
+  evidence:
+  - S1
+  note: 争抢同一批晶圆产能
+ground_truth:
+  ranked:
+  - OEM
+  - TIER1
+  - DEALER
+  beneficiaries:
+  - CONSUMER_ELEC
+  - IDM
+  basis: 整车厂直接停线与减配，受损最重；一级供应商随主机厂排产波动；经销商受损体现在库存与加价。消费电子与其它 IDM 因产能议价力上升而相对受益。
+  evidence:
+  - S1
+  magnitude_gap: 只判方向：史料是交期与减产台数，不是企业损益。
+calibration:
+  sourced: []
+  judgment:
+  - approved_capacity_share
+  - control
+  - fixed_cost_share
+  card_level_sourced: []
+  note: 本卡 sourced 为空：全部节点字段均为量级判断，签核前须逐项查证。
+  signoff: experimental
+  signoff_note: 本卡**承重字段为 0**：以 ±30% 扰动任一判断字段，受损前三的集合都不变。也就是说本卡的排序不依赖任何判断值的具体取值。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  pivotal: []
+notes: '【draft 骨架，2026-12-05 生成】结构与字段合法，节点数值为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的节点字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 若为价格型，确认 price_shock.caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。
+
+
+  与 2021 芯片荒卡的区别：那张是**全品类**短缺（含消费电子），本卡是**车规专用**的结构性错配。'

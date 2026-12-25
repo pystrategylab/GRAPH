@@ -14,7 +14,10 @@ from __future__ import annotations
 import os
 
 DEFAULT_MODEL_GEMINI = "gemini-3.5-flash"
+PRO_MODEL_GEMINI = "gemini-2.5-pro"
 DEFAULT_MODEL_QWEN = "qwen3.7-flash"
+BALANCED_MODEL_QWEN = "qwen-plus"
+PRO_MODEL_QWEN = "qwen-max"
 DEFAULT_QWEN_BASE = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 
 
@@ -48,6 +51,29 @@ def model_name() -> str:
     if explicit:
         return explicit
     return DEFAULT_MODEL_QWEN if llm_provider() == "qwen" else DEFAULT_MODEL_GEMINI
+
+
+def advisor_model_options() -> list[tuple[str, str]]:
+    """璇玑参谋可选推理档位列表：[(界面展示名, 模型 ID), ...]。
+
+    将强推理模型放在首位，供战略问答默认或一键切换；若用户显式设置了 GRAPH_MODEL，
+    则保留该自定义模型为首位选项。
+    """
+    explicit = (os.getenv("GRAPH_MODEL") or _secret("GRAPH_MODEL") or "").strip()
+    if llm_provider() == "qwen":
+        base = [
+            (f"🧠 深度参谋（{PRO_MODEL_QWEN} · 强推理推荐）", PRO_MODEL_QWEN),
+            (f"⚖️ 均衡参谋（{BALANCED_MODEL_QWEN}）", BALANCED_MODEL_QWEN),
+            (f"⚡ 快速模式（{DEFAULT_MODEL_QWEN} · 低延迟）", DEFAULT_MODEL_QWEN),
+        ]
+    else:
+        base = [
+            (f"🧠 深度参谋（{PRO_MODEL_GEMINI} · 强推理推荐）", PRO_MODEL_GEMINI),
+            (f"⚡ 快速模式（{DEFAULT_MODEL_GEMINI} · 低延迟）", DEFAULT_MODEL_GEMINI),
+        ]
+    if explicit and all(mid != explicit for _, mid in base):
+        base.insert(0, (f"⚙️ 自定义配置（{explicit}）", explicit))
+    return base
 
 
 def api_key_from_secrets() -> str:

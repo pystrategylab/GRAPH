@@ -1,0 +1,238 @@
+key: 2018_turkey_lira_crisis
+label: 2018 土耳其里拉危机（美元紧缩叠加美土摩擦与外币债错配）
+profile: macro
+profiles:
+- geo
+- macro
+phenomenon: 金融汇率
+epicenter: USA
+instrument: financial_sanction
+steps: 6
+step_days: 60
+time_window: 2018年5月—2019年4月
+narrative: 2018 年美联储持续加息缩表叠加上半年美土外交摩擦与 8 月美国对土钢铝关税翻倍及金融制裁警告，引爆土耳其私营部门高外币债错配危机，里拉年内贬值逾三成。危机同步共振波及薄外储高外币债的阿根廷与经常账户脆弱的南非；西班牙银行体系与德国机械出口承受对土需求回流外溢，而瑞士法郎资产录得避险资金流入。
+status: verified
+version: 1
+reviewer: 实验性批量签核（历史库金融通道补强 2026-12-19）
+updated_at: '2026-12-19'
+financial_shock:
+  rate_hike_bps: 225
+  fx_depreciation: 0.35
+  capital_flight_intensity: 0.65
+  swift_freeze: 0.25
+  targeted_actors: [TUR]
+  basis: 2018 美联储加息周期 + 美土制裁警告，里拉与比索剧烈贬值、新兴市场美元利差急升
+sources:
+- IMF World Economic Outlook (Oct 2018 / Apr 2019) — Turkey & Argentina Currency Crisis
+- BIS Quarterly Review (Sep 2018) — European Bank Exposures to Turkey (Spain BBVA / France / Italy)
+- U.S. Treasury OFAC & Presidential Proclamation on Turkey Steel/Aluminum (Aug 2018)
+actors:
+- id: USA
+  label: 美国（美元紧缩与制裁施压方）
+  role: 震中
+  power: 100
+  control: 52
+  gdp_usd_tn: 20.5
+  reserves_usd_bn: 125.0
+  monthly_import_usd_bn: 212.0
+  reserve_currency_issuer: 1
+  volatility: 0.22
+  strategic_intent_group: 1
+  external_debt_gdp: 0.95
+  fx_debt_share: 0.05
+  financial_openness: 0.95
+  swift_dependency: 0.15
+  evidence: [S1, S3]
+  confidence: medium
+- id: TUR
+  label: 土耳其
+  role: 受害方
+  power: 45
+  control: 12
+  gdp_usd_tn: 0.77
+  reserves_usd_bn: 72.0
+  monthly_import_usd_bn: 18.6
+  reserve_currency_issuer: 0
+  volatility: 0.60
+  strategic_intent_group: 3
+  fixed_cost_share: 0.30
+  self_sufficiency: 0.20
+  external_debt_gdp: 0.56
+  fx_debt_share: 0.90
+  financial_openness: 0.80
+  swift_dependency: 0.82
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: ARG
+  label: 阿根廷
+  role: 受害方
+  power: 38
+  control: 8
+  gdp_usd_tn: 0.52
+  reserves_usd_bn: 48.0
+  monthly_import_usd_bn: 5.4
+  reserve_currency_issuer: 0
+  volatility: 0.65
+  strategic_intent_group: 3
+  fixed_cost_share: 0.28
+  self_sufficiency: 0.35
+  external_debt_gdp: 0.54
+  fx_debt_share: 0.92
+  financial_openness: 0.72
+  swift_dependency: 0.80
+  evidence: [S1]
+  confidence: medium
+- id: ZAF
+  label: 南非
+  role: 受害方
+  power: 35
+  control: 8
+  gdp_usd_tn: 0.37
+  reserves_usd_bn: 45.0
+  monthly_import_usd_bn: 7.8
+  reserve_currency_issuer: 0
+  volatility: 0.48
+  strategic_intent_group: 3
+  fixed_cost_share: 0.18
+  external_debt_gdp: 0.47
+  fx_debt_share: 0.55
+  financial_openness: 0.75
+  swift_dependency: 0.72
+  evidence: [S1]
+  confidence: medium
+- id: ESP
+  label: 西班牙（对土/阿银行敞口国）
+  role: 相关方
+  power: 62
+  control: 14
+  gdp_usd_tn: 1.42
+  reserves_usd_bn: 70.0
+  monthly_import_usd_bn: 31.0
+  reserve_currency_issuer: 1
+  volatility: 0.28
+  strategic_intent_group: 1
+  external_debt_gdp: 1.65
+  fx_debt_share: 0.15
+  financial_openness: 0.90
+  swift_dependency: 0.25
+  evidence: [S2]
+  confidence: medium
+- id: DEU
+  label: 德国（对土工业出口国）
+  role: 相关方
+  power: 78
+  control: 22
+  gdp_usd_tn: 3.97
+  reserves_usd_bn: 198.0
+  monthly_import_usd_bn: 107.0
+  reserve_currency_issuer: 1
+  volatility: 0.24
+  strategic_intent_group: 1
+  external_debt_gdp: 1.40
+  fx_debt_share: 0.15
+  financial_openness: 0.92
+  swift_dependency: 0.25
+  evidence: [S2]
+  confidence: medium
+- id: CHE
+  label: 瑞士（避险资金流入方）
+  role: 受益方
+  power: 55
+  control: 14
+  gdp_usd_tn: 0.73
+  reserves_usd_bn: 785.0
+  monthly_import_usd_bn: 23.0
+  reserve_currency_issuer: 1
+  volatility: 0.18
+  strategic_intent_group: 1
+  external_debt_gdp: 2.20
+  fx_debt_share: 0.10
+  financial_openness: 0.95
+  swift_dependency: 0.25
+  evidence: [S1, S2]
+  confidence: medium
+relations:
+- source: USA
+  target: TUR
+  type: sanction
+  weight: 9
+  buffer: import_cover
+  evidence: [S1, S3]
+  note: 美联储紧缩 + 美土金融制裁警告与钢铝关税加倍
+- source: USA
+  target: ARG
+  type: sanction
+  weight: 7
+  buffer: import_cover
+  evidence: [S1]
+  note: 美元流动性收紧触发阿根廷外币主权债挤兑
+- source: TUR
+  target: ZAF
+  type: trade
+  weight: 6
+  buffer: import_cover
+  evidence: [S1]
+  note: 新兴市场风险偏好恶化与跨境债券基金联动抛售
+- source: TUR
+  target: ESP
+  type: trade
+  weight: 5
+  buffer: import_cover
+  evidence: [S2]
+  note: 欧洲银行（BBVA 等）对土资产敞口传导
+- source: TUR
+  target: DEU
+  type: trade
+  weight: 4
+  buffer: import_cover
+  evidence: [S2]
+  note: 德土制造业中间品贸易联系
+- source: TUR
+  target: CHE
+  type: substitute
+  semantics: reroute
+  weight: 6
+  evidence: [S1]
+  note: 欧亚与新兴市场避险资金流入瑞郎与瑞士金融体系
+- source: ARG
+  target: CHE
+  type: substitute
+  semantics: reroute
+  weight: 4
+  evidence: [S1]
+  note: 拉美资本外逃避险配置
+- source: TUR
+  target: DEU
+  type: demand_loss
+  weight: 7
+  share: 0.20
+  export_revenue_usd_bn: 21.0
+  evidence: [S2]
+  note: 土耳其内需骤降直接压缩德国机械与汽车部件对土出口
+- source: TUR
+  target: ESP
+  type: demand_loss
+  weight: 6
+  share: 0.18
+  export_revenue_usd_bn: 6.5
+  evidence: [S2]
+  note: 土耳其银行业与进口萎缩拖累西班牙银行盈利与出口
+ground_truth:
+  ranked: [TUR, ARG, ZAF, ESP, DEU]
+  beneficiaries: [CHE]
+  basis: 2018 下半年土耳其陷入衰退且里拉贬值逾 30%，阿根廷同期 GDP 萎缩 -2.6% 并求助 IMF 570 亿美元，南非陷入技术性衰退；欧元区西班牙（银行敞口）与德国（出口回流）受外溢但免疫本币危机，瑞士吸收避险资金。
+  evidence: [S1, S2, S3]
+  ranking_caliber: 汇率贬值、主权利差跳升与跨境敞口收缩综合排序
+  ranking_comparable: true
+  magnitude_gap: 只判方向：本卡验证外币债资产负债表错配、储备货币区免疫与欧土双向需求回流。
+calibration:
+  sourced: [reserves_usd_bn, monthly_import_usd_bn, external_debt_gdp]
+  judgment: [control, fixed_cost_share, fx_debt_share]
+  card_level_sourced: []
+  note: 外储与外债口径取自 IMF/BIS 2018 公开统计；打击控制力与成本刚性为结构判断。
+  signoff: experimental
+  signoff_note: 历史金融通道首批实证卡（验证新兴市场外币债错配 + 储备货币免疫）。
+  pivotal: [control, external_debt_gdp]
+  reasoned:
+    control: control=52（震中 USA）反映美元加息叠加针对性金融制裁声明对脆弱外币债务体的冲击强度，无公开单一统计口径。
+notes: 2018 土耳其里拉危机非星型多跳历史卡：含金融/汇率通道与德/西双向需求回流边。

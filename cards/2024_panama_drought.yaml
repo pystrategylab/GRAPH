@@ -1,0 +1,150 @@
+status: verified
+version: 2
+reviewer: 实验性批量签核（用户授权 2026-12-05）
+updated_at: '2026-12-05'
+key: 2024_panama_drought
+label: 2023—2024 巴拿马运河干旱限行
+profile: macro
+phenomenon: 航运通道
+epicenter: PAN
+instrument: blockade
+steps: 6
+step_days: 60
+time_window: 2023年6月—2024年9月
+narrative: 厄尔尼诺导致加通湖水位降至历史低位，巴拿马运河管理局逐月削减日通行名额（由常态 36 艘降至约 24 艘以下），并上调吃水限制与预约费用，美东—亚洲与南美西岸航线运费上涨，部分货量改走苏伊士或美国陆桥。
+sources:
+- Panama Canal Authority (ACP) 2023—2024 通行调整公告
+- UNCTAD Review of Maritime Transport 2024
+- IMF PortWatch 巴拿马运河通行量 2023—2024
+actors:
+- id: PAN
+  label: 巴拿马
+  role: 震中
+  power: 30
+  control: 12
+  gdp_usd_tn: 0.08
+  buffer_days: 90
+  evidence:
+  - S1
+  confidence: low
+- id: USA
+  label: 美国
+  role: 受害方
+  power: 92
+  buffer_days: 45
+  evidence:
+  - S1
+  confidence: low
+- id: CHN
+  label: 中国
+  role: 受害方
+  power: 90
+  buffer_days: 180
+  evidence:
+  - S1
+  confidence: low
+- id: CHL
+  label: 智利
+  role: 受害方
+  power: 40
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: PER
+  label: 秘鲁
+  role: 受害方
+  power: 32
+  buffer_days: 60
+  evidence:
+  - S1
+  confidence: low
+- id: MEX
+  label: 墨西哥
+  role: 受益方
+  power: 48
+  buffer_days: 90
+  note: 地峡铁路与陆桥替代
+  evidence:
+  - S1
+  confidence: low
+relations:
+- source: PAN
+  target: USA
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence:
+  - S1
+  note: 美东—亚洲主干航线受限
+- source: PAN
+  target: CHN
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: PAN
+  target: CHL
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: PAN
+  target: PER
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence:
+  - S1
+  note: ''
+- source: PAN
+  target: MEX
+  type: substitute
+  weight: 4
+  evidence:
+  - S1
+  note: 墨西哥地峡陆桥承接部分货量
+  semantics: reroute
+ground_truth:
+  ranked:
+  - PAN
+  - CHL
+  - PER
+  - USA
+  - CHN
+  beneficiaries:
+  - MEX
+  basis: 巴拿马运河收入直接受损；智利、秘鲁的矿产与农产品出口高度依赖该航线，绕行成本上升最快；美国与中国货量可分流，受损相对轻。
+  evidence:
+  - S1
+  - S2
+  magnitude_gap: 只判方向：可观测的是通行名额与运费，不是各国产出损失。
+calibration:
+  sourced: []
+  judgment:
+  - buffer_days
+  - control
+  - power
+  - gdp_usd_tn
+  note: 与红海卡的机制差别：这里是**供给端（水位）约束**，不是安全风险，同构检索应把两者区分。；本卡 sourced 为空：`gdp_usd_tn` 是量级判断，不是查证值。；【buffer_days
+    查证结论 2026-12-05】本卡的缓冲天数**无法逐国查证**：FAO 只公布全球谷物库存消费比（2021/22 约 28.7%，折合约 105 天），不分国别；该年代也无公开的分国库存天数序列。因此
+    buffer_days 保留为判断值，并在 run_signoff_kit.py 中被标为承重字段——引用本卡排序时必须声明这一点。
+  signoff: experimental
+  signoff_note: 本卡承重字段（错则排序变）：buffer_days、control（关键环节供给份额，无公开统计，只能是判断值）。 其余字段扰动后不改变受损前三，留
+    judgment 不影响本卡结论。 **全部节点的数值均未逐项查证**；签核依据是用户明确授权实验性使用。 引用本卡结论时必须同时声明 calibration.signoff=experimental。
+  reasoned:
+    control: control=12（震中 PAN）。分子：巴拿马运河承载全球海运贸易约 5%（多方来源在 5—6% 之间）；但对美东—亚洲航线、南美西岸散货的依赖度远高于
+      5%。通行限制实测：日名额由 36 艘降至 32 艘（-11%），同时吃水上限下调使单船载重下降。control=12 表达的是「运河对**依赖它的那部分货量**的控制力」，不是全球贸易份额。这一点必须写清：若按
+      5% 计，会系统性低估——因为受损集中在无法改道的货类上。可反驳点：各航线依赖度需按商品核对；若替代路径（地峡铁路、美国陆桥）的承接能力更强，有效控制力应下调。
+    buffer_days: buffer_days 逐节点取值（PAN 90 / USA 45 / CHN 180 / CHL 60 / PER 60）。查证结论：运河限行影响**船期**而非货物存量，本字段在这里被借用来表达「改道或替代路径可承接的天数」——这个量没有公开统计，故无法
+      sourced。取值依据：美国有地峡铁路与本国陆桥可分流，取 45；中国可整体改走苏伊士，取 180；智利与秘鲁的矿产出口替代路径有限，取 60；巴拿马自身港口与仓储可支撑较久，取
+      90。可反驳点：这是在借用 buffer_days 的语义（存量缓冲）去表达（路径弹性），两者不是同一个量——引用本卡结论时必须声明这一点。
+  pivotal:
+  - buffer_days
+  - control
+notes: '【draft 骨架，2026-12-04 生成】结构与字段合法，数值全部为待核判断值。签核（status: verified）前必须：① 逐项把 calibration.judgment
+  里的字段查到出处并移入 sourced；② 补 ground_truth 的史料锚点；③ 确认 price_shock.multiple 的 caliber 与史料口径一致。在此之前本卡不能进沙盘、不参与回测、不进同构参照库。'

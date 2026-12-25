@@ -1,0 +1,214 @@
+key: 1980_us_grain_embargo
+label: 1980 美国对苏粮食禁运（规则制定方与本国农场同时受损）
+profile: macro
+phenomenon: 贸易准入
+epicenter: USA
+instrument: export_control
+steps: 5
+step_days: 90
+time_window: 1980-01 — 1981-04（卡特政府 1980-01-04 宣布，里根 1981-04 解除）
+narrative: |
+  1980 年 1 月 4 日，卡特政府因苏联入侵阿富汗宣布对苏粮食禁运，暂停向苏联交付
+  约 1,700 万吨粮食（占苏联当年计划进口的很大一部分）。苏联转向阿根廷、巴西、
+  澳大利亚、加拿大采购；美国农场与粮食出口商失去订单、价格与收入承压，联邦政府
+  随后以补偿与采购部分托底。这张卡用来同时记录两种美国角色：美国是规则制定方
+  （USA），美国农场/出口部门是本国政策的受害方（USA_FARM / USA_EXPORT）。
+status: verified
+version: 1
+reviewer: 用户授权补卡（1980 粮食禁运；参数为量级判断）
+updated_at: '2026-12-15'
+sources:
+- Carter Library：1980 Soviet Grain Embargo（1980-01-04 宣布）
+- USDA ERS：The 1980 Grain Embargo（美国农场收入、出口与补偿）
+- FAO / UNCTAD：1980—1981 国际谷物贸易与苏联进口来源
+- The New York Times 1980-01-05：Carter Orders Embargo on Grain to Soviet Union
+actors:
+- id: USA
+  label: 美国（禁令发布方）
+  role: 震中
+  power: 96
+  control: 40
+  gdp_usd_tn: 2.8
+  asset_multiplier: 1.6
+  stock_days: 0
+  volatility: 0.3
+  strategic_intent_group: 1
+  export_markets: 20
+  export_to_shock_share: 0.08
+  evidence:
+  - S1
+  confidence: medium
+- id: USA_FARM
+  label: 美国农场（粮食出口受害）
+  role: 受害方
+  power: 45
+  gdp_usd_tn: 0.08
+  asset_multiplier: 1.5
+  stock_days: 60
+  buffer_days: 60
+  export_markets: 10
+  export_to_shock_share: 0.35
+  volatility: 0.35
+  strategic_intent_group: 2
+  evidence:
+  - S2
+  confidence: low
+- id: USA_EXPORT
+  label: 美国粮食出口商（订单受害）
+  role: 受害方
+  power: 40
+  gdp_usd_tn: 0.05
+  asset_multiplier: 1.5
+  stock_days: 30
+  buffer_days: 30
+  export_markets: 10
+  export_to_shock_share: 0.25
+  volatility: 0.35
+  strategic_intent_group: 2
+  evidence:
+  - S2
+  confidence: low
+- id: USSR
+  label: 苏联（粮食进口目标）
+  role: 受害方
+  power: 80
+  gdp_usd_tn: 1.2
+  asset_multiplier: 1.8
+  stock_days: 120
+  buffer_days: 120
+  volatility: 0.4
+  strategic_intent_group: 1
+  evidence:
+  - S3
+  confidence: low
+- id: ARG
+  label: 阿根廷（替代粮源）
+  role: 受益方
+  power: 40
+  gdp_usd_tn: 0.25
+  asset_multiplier: 1.8
+  export_markets: 10
+  export_to_shock_share: 0.0
+  evidence:
+  - S3
+  confidence: medium
+- id: BRA
+  label: 巴西（替代粮源）
+  role: 受益方
+  power: 45
+  gdp_usd_tn: 0.35
+  asset_multiplier: 1.8
+  export_markets: 10
+  export_to_shock_share: 0.0
+  evidence:
+  - S3
+  confidence: medium
+- id: AUS
+  label: 澳大利亚（替代粮源）
+  role: 受益方
+  power: 35
+  gdp_usd_tn: 0.15
+  asset_multiplier: 1.6
+  export_markets: 10
+  export_to_shock_share: 0.0
+  evidence:
+  - S3
+  confidence: medium
+- id: CAN
+  label: 加拿大（替代粮源）
+  role: 受益方
+  power: 38
+  gdp_usd_tn: 0.25
+  asset_multiplier: 1.6
+  export_markets: 10
+  export_to_shock_share: 0.0
+  evidence:
+  - S3
+  confidence: medium
+relations:
+- source: USA
+  target: USSR
+  type: sanction
+  weight: 9
+  buffer: physical
+  evidence:
+  - S1
+  note: 暂停约 1,700 万吨对苏粮食交付
+- source: USSR
+  target: USA_FARM
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence:
+  - S2
+  note: 苏联转向替代货源，美国农场失去订单
+- source: USSR
+  target: USA_EXPORT
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence:
+  - S2
+  note: 粮食出口商订单与升贴水受损
+- source: ARG
+  target: USSR
+  type: substitute
+  weight: 6
+  semantics: relief
+  evidence:
+  - S3
+  note: 阿根廷扩大对苏粮食销售
+- source: BRA
+  target: USSR
+  type: substitute
+  weight: 6
+  semantics: relief
+  evidence:
+  - S3
+  note: 巴西扩大对苏粮食销售
+- source: AUS
+  target: USSR
+  type: substitute
+  weight: 5
+  semantics: relief
+  evidence:
+  - S3
+  note: 澳大利亚扩大对苏粮食销售
+- source: CAN
+  target: USSR
+  type: substitute
+  weight: 5
+  semantics: relief
+  evidence:
+  - S3
+  note: 加拿大扩大对苏粮食销售
+ground_truth:
+  ranked:
+  - USA_FARM
+  - USA_EXPORT
+  beneficiaries:
+  - ARG
+  - BRA
+  - AUS
+  - CAN
+  basis: 1980-01-04 卡特政府对苏粮食禁运后，美国农场收入与粮食价格承压、粮食出口商订单减少；苏联转向阿根廷、巴西、澳大利亚、加拿大补货。排序只区分美国农场为第一、出口商为第二，不把苏联列作受害前三。
+  evidence:
+  - S2
+  magnitude_gap: 只判方向：史实是禁运、订单转移与农场补偿，不是各国 GDP 损失。
+calibration:
+  sourced: []
+  judgment:
+  - control
+  - gdp_usd_tn
+  - stock_days
+  - export_markets
+  - export_to_shock_share
+  card_level_sourced: []
+  note: 本卡是 1980 禁运的机制卡：actor 数值为量级判断，ground truth 只给美国农场/出口商两档，供角色校验与同构使用。
+  signoff: experimental
+  pivotal: []
+notes: |
+  1980 年美国对苏粮食禁运：美国既是规则制定方（USA），也是本国农业出口部门受损的
+  来源（USA_FARM / USA_EXPORT）。拆子节点是为了让 `actor_role(..., "USA_FARM")`
+  能判 victim，而 `actor_role(..., "USA")` 判 epicenter；单 USA 节点会把两种角色混掉。
+  参数为量级判断；ground truth 只排美国农场与出口商，不声称精确幅度。
