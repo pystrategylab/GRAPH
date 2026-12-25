@@ -60,7 +60,7 @@ jobs:
         shell: bash
         run: |
           test -s reports/ci_backtest.md || { echo "报告为空"; exit 1; }
-          for key in "时间切分" "覆盖不足" "已知框架缺陷" "复现方式"; do
+          for key in "时间切分" "分冲击类型" "已知框架缺陷" "复现方式"; do
             grep -q "$key" reports/ci_backtest.md || { echo "报告缺少章节：$key"; exit 1; }
           done
           echo "报告自检通过"
