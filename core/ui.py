@@ -2639,9 +2639,15 @@ def _render_report(
                         f"，冲击 ≈ {float(buffer['hit_to_buffer']):.1f}×缓冲"
                         f" · 饱和 {float(buffer['saturation']) * 100:.0f}%"
                     )
+                buf_kind = str(buffer.get("kind") or "")
+                buf_prefix = (
+                    "等效缓冲"
+                    if buf_kind in ("market_access", "approved_capacity", "approved_pipeline")
+                    else "缓冲"
+                )
                 buffer_text = (
-                    f"，缓冲 {buffer['days']:.0f} 天（"
-                    f"{_BUFFER_KIND.get(str(buffer['kind']), buffer['kind'])}/"
+                    f"，{buf_prefix} {buffer['days']:.0f} 天（"
+                    f"{_BUFFER_KIND.get(buf_kind, buf_kind)}/"
                     f"{_BUFFER_BASIS.get(str(buffer['basis']), buffer['basis'])}{sat_text}）"
                     if buffer
                     else ""
