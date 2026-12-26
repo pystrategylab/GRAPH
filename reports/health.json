@@ -1,21 +1,21 @@
 {
-  "generated_at": "2026-12-26T13:28:05",
+  "generated_at": "2026-12-26T13:38:47",
   "cards": {
-    "total": 96,
+    "total": 97,
     "verified": 73,
-    "draft": 23,
+    "draft": 24,
     "historical": 73,
     "load_problems": []
   },
   "warnings": {
-    "cards_with_warnings": 42,
-    "total_warnings": 126
+    "cards_with_warnings": 43,
+    "total_warnings": 127
   },
   "fact_gate": {
     "counts": {
-      "counterfactual": 4,
+      "counterfactual": 5,
       "scenario": 19,
-      "draft": 23,
+      "draft": 24,
       "evidence_gap": 4,
       "stale": 0
     },
@@ -681,6 +681,13 @@
       "2026_us_s6088_ecma_chip_act": {
         "counterfactual": false,
         "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_us_s6088_rare_earth_counterstrike": {
+        "counterfactual": true,
+        "scenario": false,
         "draft": true,
         "evidence_gap": false,
         "stale": false

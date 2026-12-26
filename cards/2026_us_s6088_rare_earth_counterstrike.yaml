@@ -1,0 +1,340 @@
+key: 2026_us_s6088_rare_earth_counterstrike
+label: S.6088 触发中方关键矿产反制：镓锗锑与中重稀土精准断供（2026-12）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: CHN
+instrument: export_control
+instruments:
+- export_control
+- trade_restriction
+as_of: '2026-12-26'
+assumption_status: counterfactual
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 反事实分支情景：针对美国 S.6088 签署落地，中方对美及配合 MATCH 150 天对齐的盟友链启动镓、锗、锑与中重稀土（镝/铽/永磁）最终用户追溯与定向出口禁令的首年窗口
+narrative: >
+  作为 S.6088 情景卡（2026_us_s6088_ecma_chip_act）的对称反制分支（Branch B），本卡假设中方依据两用物项出口管制清单，
+  针对美国国防、化合物半导体、光刻光学器件与 AI 数据中心供应链，全面收紧精炼镓（全球约 90% 份额）、锗（约 60%）、锑（约 50%）
+  及中重稀土分离与永磁材料（约 90%）出口，并同步实施最终用户穿透核查（禁止经第三方转口流向受限军工与高端芯片主体）。
+  与芯片市场准入战不同，上游关键矿产反制走 physical（实物库存消耗）通道：买方消耗的是工厂生产性库存（stock_days）与经华进口占比（transit_import_share），
+  一旦库存见底即面临光学部件、化合物晶圆与精密电机停线。图谱构建 9 节点非星型多跳网络，叠加澳大利亚（Lynas/澳矿）替代分流边，
+  以及中方稀土/矿材与下游科技贸易反噬平行有向边（demand_loss），用于与单边 S.6088（Branch A）做严格 A/B 对照。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-12-26'
+power_anchor:
+  reference_usd_tn: 28.8
+  note: 基于 IMF 2024 GDP 基准缩放
+sources:
+- USGS Mineral Commodity Summaries (2024–2025) — 中国在全球镓、锗、锑、重稀土精炼分离中的供给份额与美国净进口依赖度
+- IEA Global Critical Minerals Outlook (2024) — 关键矿产精炼集中度与海外分离产能建设周期
+- 中国商务部 2023—2026 年两用物项出口管制公告与最终用户追溯口径
+- WTO DS431/432/433（2010—2014 稀土案）及日本经济产业省储备基准
+notes: >
+  反事实分支情景卡（status: draft，assumption_status: counterfactual，不参与历史回测）。
+  非星型多跳构造：除 CHN 对美/荷/日/韩/台/德的物理矿产管制边外，显式建模 NLD→TWN、JPN→TWN、KOR→TWN、TWN→USA 上游光学/材料-晶圆-算力传导链，
+  以及 AUS→USA、AUS→JPN 替代矿源分流边（semantics: relief）与 USA/JPN/NLD/KOR 对华的反向需求回流边（demand_loss）。
+  本卡走 physical（实物库存）口径，主受损读数为无量纲结构脆弱度指数（绝非 GDP 跌幅），用于与 S.6088 单边卡做同尺度 A/B 分支对照；
+  真实美元与 GDP 口径反噬只看 export_loss 卫星账与 feedback_rev_pct / feedback_pct。
+  震中 CHN 的 -30% 仅为第 0 步人工冲击触发标记，绝非中方自我反噬。
+
+actors:
+- id: CHN
+  label: 中国（关键矿产与重稀土精炼反制发起方）
+  role: 震中
+  power: 72
+  control: 74
+  gdp_usd_tn: 18.5
+  reserves_usd_bn: 3250.0
+  monthly_import_usd_bn: 215.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 2.0
+  stock_days: 120
+  transit_import_share: 0.15
+  volatility: 0.36
+  strategic_intent_group: 2
+  self_sufficiency: 0.88
+  export_markets: 8
+  export_to_shock_share: 0.14
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: USA
+  label: 美国（军工光学、化合物半导体与 AI 数据中心终端）
+  role: 受害方
+  power: 100
+  control: 35
+  gdp_usd_tn: 28.8
+  reserves_usd_bn: 245.0
+  monthly_import_usd_bn: 265.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.5
+  stock_days: 45
+  transit_import_share: 0.78
+  volatility: 0.40
+  strategic_intent_group: 1
+  self_sufficiency: 0.18
+  export_markets: 14
+  export_to_shock_share: 0.07
+  evidence: [S1, S2]
+  confidence: medium
+- id: NLD
+  label: 荷兰（ASML 精密光学、磁体与欧盟设备制造）
+  role: 受害方
+  power: 24
+  control: 28
+  gdp_usd_tn: 1.18
+  reserves_usd_bn: 55.0
+  monthly_import_usd_bn: 62.0
+  monthly_re_export_usd_bn: 26.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.7
+  stock_days: 32
+  transit_import_share: 0.75
+  volatility: 0.42
+  strategic_intent_group: 1
+  self_sufficiency: 0.06
+  export_markets: 8
+  export_to_shock_share: 0.04
+  evidence: [S1, S2]
+  confidence: low
+- id: JPN
+  label: 日本（半导体材料、永磁电机与光学器件 · 有 2010 后储备）
+  role: 摇摆枢纽
+  power: 46
+  control: 26
+  gdp_usd_tn: 4.11
+  reserves_usd_bn: 1230.0
+  monthly_import_usd_bn: 62.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.6
+  stock_days: 65
+  transit_import_share: 0.60
+  volatility: 0.34
+  strategic_intent_group: 1
+  self_sufficiency: 0.12
+  export_markets: 9
+  export_to_shock_share: 0.176
+  evidence: [S1, S4]
+  confidence: medium
+- id: KOR
+  label: 韩国（HBM 封装、化合物器件与显示材料）
+  role: 摇摆枢纽
+  power: 30
+  control: 22
+  gdp_usd_tn: 1.87
+  reserves_usd_bn: 415.0
+  monthly_import_usd_bn: 53.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.8
+  stock_days: 50
+  transit_import_share: 0.72
+  volatility: 0.38
+  strategic_intent_group: 3
+  self_sufficiency: 0.08
+  export_markets: 8
+  export_to_shock_share: 0.20
+  evidence: [S1, S2]
+  confidence: medium
+- id: TWN
+  label: 台湾地区（先进晶圆、射频化合物与 CoWoS 封测）
+  role: 受害方
+  power: 28
+  control: 35
+  gdp_usd_tn: 0.79
+  reserves_usd_bn: 575.0
+  monthly_import_usd_bn: 33.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.7
+  stock_days: 42
+  transit_import_share: 0.65
+  volatility: 0.38
+  strategic_intent_group: 1
+  self_sufficiency: 0.08
+  export_markets: 7
+  export_to_shock_share: 0.23
+  evidence: [S1, S2]
+  confidence: low
+- id: DEU
+  label: 德国（精密光刻镜头 Zeiss、工业电机与车规磁材）
+  role: 摇摆枢纽
+  power: 44
+  control: 24
+  gdp_usd_tn: 4.53
+  reserves_usd_bn: 310.0
+  monthly_import_usd_bn: 120.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.9
+  stock_days: 40
+  transit_import_share: 0.70
+  volatility: 0.36
+  strategic_intent_group: 1
+  self_sufficiency: 0.06
+  export_markets: 10
+  export_to_shock_share: 0.057
+  evidence: [S1, S2]
+  confidence: low
+- id: SGP
+  label: 新加坡（区域金属现货贸易与半导体耗材中转）
+  role: 摇摆枢纽
+  power: 14
+  control: 8
+  gdp_usd_tn: 0.53
+  reserves_usd_bn: 375.0
+  monthly_import_usd_bn: 38.0
+  monthly_re_export_usd_bn: 18.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.9
+  stock_days: 35
+  transit_import_share: 0.55
+  volatility: 0.35
+  strategic_intent_group: 3
+  self_sufficiency: 0.04
+  export_markets: 6
+  export_to_shock_share: 0.11
+  evidence: [S2]
+  confidence: low
+- id: AUS
+  label: 澳大利亚（Lynas 等替代稀土矿与非华分离承接方）
+  role: 受益方
+  power: 24
+  control: 22
+  gdp_usd_tn: 1.75
+  reserves_usd_bn: 60.0
+  monthly_import_usd_bn: 25.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.5
+  stock_days: 110
+  transit_import_share: 0.15
+  volatility: 0.30
+  strategic_intent_group: 1
+  self_sufficiency: 0.85
+  net_exporter: 1
+  export_markets: 7
+  export_to_shock_share: 0.25
+  evidence: [S1, S2, S4]
+  confidence: medium
+
+relations:
+- source: CHN
+  target: USA
+  type: sanction
+  weight: 9
+  buffer: physical
+  evidence: [S1, S3]
+  note: 全面禁止向美军工与受限 AI 芯片链出口精炼镓、锗、锑与中重稀土/永磁材料，并实施最终用户穿透核查
+- source: CHN
+  target: NLD
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence: [S1, S3]
+  note: 若荷兰配合 MATCH 150 天对齐，光刻机用稀土磁体与高纯光学锗/镓材料审批大幅收紧
+- source: CHN
+  target: DEU
+  type: sanction
+  weight: 7
+  buffer: physical
+  evidence: [S1, S2]
+  note: 精密光学玻璃、高端磁材与车规电机稀土供应配额收紧
+- source: CHN
+  target: KOR
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence: [S1, S3]
+  note: 化合物半导体、封装基板与稀土抛光材料对韩出口逐案核验
+- source: CHN
+  target: JPN
+  type: sanction
+  weight: 6
+  buffer: physical
+  evidence: [S1, S4]
+  note: 重稀土（镝/铽）与镓锗材料审批趋严（日本因 2010 后战略储备与澳矿长协缓冲较厚）
+- source: CHN
+  target: TWN
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence: [S1, S2]
+  note: 化合物晶圆、特种气体与高纯镓/锗前驱体跨境配套受最终用户审查外溢
+- source: CHN
+  target: SGP
+  type: trade
+  weight: 5
+  buffer: physical
+  evidence: [S2, S3]
+  note: 打击经新加坡保税仓向美欧转运受控小金属与磁材
+- source: DEU
+  target: NLD
+  type: trade
+  weight: 7
+  buffer: physical
+  evidence: [S2]
+  note: 德国蔡司精密光学镜头/磁体向荷兰 ASML 光刻机组装的二跳物理耦合
+- source: NLD
+  target: TWN
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence: [S2]
+  note: 光刻机交付维护与台湾先进制程产能联动
+- source: JPN
+  target: TWN
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence: [S2]
+  note: 日本高纯电子化学品与抛光粉向台湾晶圆厂供应
+- source: TWN
+  target: USA
+  type: trade
+  weight: 7
+  buffer: physical
+  evidence: [S2]
+  note: 先进晶圆与射频化合物器件向美系 AI 算力与军工终端交付（二跳/三跳上游反传）
+- source: AUS
+  target: USA
+  type: substitute
+  semantics: relief
+  weight: 4
+  evidence: [S1, S2]
+  note: 澳大利亚莱纳斯（Lynas）与美本土矿山承接部分稀土替代订单（但中重稀土分离产能爬坡需 3–5 年）
+- source: AUS
+  target: JPN
+  type: substitute
+  semantics: relief
+  weight: 5
+  evidence: [S4]
+  note: 日本双日与莱纳斯既有长期稀土承购协议优先分流补位
+- source: USA
+  target: CHN
+  type: demand_loss
+  weight: 5
+  share: 0.24
+  export_revenue_usd_bn: 3.8
+  evidence: [S1, S2]
+  note: 中国小金属、稀土永磁与上游加工材料对美直接出口渠道收入损失（金额体量远小于芯片，但战略杠杆极高）
+- source: DEU
+  target: CHN
+  type: demand_loss
+  weight: 4
+  share: 0.18
+  export_revenue_usd_bn: 2.9
+  evidence: [S1, S2]
+  note: 中国稀土永磁对欧洲工业与汽车出口渠道回流损失
+
+export_loss:
+- source: USA
+  target: CHN
+  share: 0.24
+  export_revenue_usd_bn: 3.8
+  note: 中国对美关键矿产、永磁体与稀土制品直接出口收入基准约 38 亿美元（USGS/海关估算，卫星账不入主级联）
+- source: DEU
+  target: CHN
+  share: 0.18
+  export_revenue_usd_bn: 2.9
+  note: 中国对德/欧永磁与小金属直接出口渠道基准约 29 亿美元（卫星账不入主级联）
