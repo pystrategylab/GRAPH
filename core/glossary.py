@@ -109,8 +109,7 @@ TERMS: dict[str, str] = {
     "② 实体账单/财务口径（anchored_bill，tot/cost/regulatory/finance，有物理锚）；③ 复合排序键（composite_mixed，实锚与无量纲并存，不可直接相加，须拆账读取）。",
     "冲击缓冲饱和比": "准入/断供折损的核心驱动项：E = hit_days ÷ (buffer_days + hit_days)，再乘以无锚工程斜率 severity_scale（0.5）。"
     "界面与璇玑会同步汇报 hit_to_buffer（冲击流量是缓冲天数的多少倍）与 saturation 饱和度，用于解释脆弱度成因。",
-    "震中触发标记": "simulation.damage 中 is_epicenter=True（震中节点）的 -30% 仅是仿真第 0 步为引爆传播施加的人工冲击触发标记，"
-    "绝不是发起方因制裁承受的自我反噬。看受损方读 affected_damage；看发起方真实反噬只读 export_loss 或 initiator_blowback。",
+    "震中触发标记": "GRAPH 采用「发起方/震中与受害方严格分账」设计原则：界面表格、地理地图与受损排行中，震中节点（is_epicenter=True）显式标为「⚡ 冲击源（不计受害）」，不混入受害者名次；发起方真实代价统一由平行反向回流边（demand_loss）与独立美元/GDP 卫星账（export_loss）核算。",
     "flat": "案例中全部受影响节点折损挤在 5pp 以内（极差 < FLAT_GAP），系统认为尺子量不出高低，直接不公布名次、只给等价类。",
     "极差": "案例里最大受损与最小受损之差。极差 < 5pp 判 flat（不排名），它衡量「有没有被拉开」，不直接等价于准确度。",
     "门槛": "判断「差别算不算数」的工程分辨率界线：案例层 5pp（FLAT_GAP）、显示层 0.5pp（TIE_GAP）、覆盖层 5 例（池厚度门槛）。",

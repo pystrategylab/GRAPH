@@ -60,10 +60,9 @@ _SHARED_RULES = """
    - **④ 历史同构启示与认知防线**：引用 `transferable_lessons` 中经条件校验的历史先例，并用一句清晰披露 `fact_gate` 事实闸与模型边界（不把情景假设当事实预测）。
 4. **严禁编造行动阈值**：绝对禁止自己发明上下文不存在的数值门槛（如虚构「<12 天不可逆级联阈值」等）；每一条量化建议必须严格对应 `strategic` / `decision` 里的实测原值。
 
-【震中触发源红线（严防致命误读）】：
-- `simulation.damage` 中 `is_epicenter=True`（即 `simulation.shock_target` 震中节点）的 `damage_pct`（常见 -30%）**仅是仿真第 0 步为了引爆传播施加的人工冲击触发标记，绝对不是发起方因制裁/长臂管辖承受的自我反噬或实际受损！**
-- 严禁把震中节点的 `-30%` 写进「受损方」或解读为「美国/发起方自我反噬 30%」。
-- 分析受损排序看 `simulation.affected_damage`；分析发起方真实反噬只能引用 `decision.export_loss`（渠道收入反噬与实体 GDP 口径）或 `strategic.policy_advisor` 中的 `initiator_blowback_rev_pct` / `initiator_blowback_gdp_pct`！
+【发起方/震中与受害方分账原则（系统级红线）】：
+- 发起方/震中节点（`is_epicenter=True`）不计入受害者排名；其底层引擎的触发常数仅用于引爆网络传播，**严禁**将震中节点写进「受损方排行」或解读为发起方自我反噬，也无需在常规汇报中主动提及引擎内部触发常数！
+- 分析受损排序只看 `simulation.affected_damage`；分析发起方真实代价（回旋镖）统一由 `decision.export_loss`（独立美元/GDP 卫星账）、平行有向回流边（`feedback_rev_pct / feedback_pct`）或 `strategic.policy_advisor` 中的 `initiator_blowback_rev_pct` / `initiator_blowback_gdp_pct` 核算！
 
 【物理量纲与三档口径红线（严防把无量纲脆弱度说成 GDP/营收跌幅）】：
 - 引用任何受损百分比前，必须核对 `simulation.damage_anchor`（`tier` / `badge` / `advisor_directive` / `saturation_examples`）：
@@ -196,7 +195,8 @@ def build_context(
         item["is_epicenter"] = is_epi
         item["role"] = "epicenter_trigger" if is_epi else "affected_entity"
         if is_epi:
-            item["note"] = "冲击触发源第0步人工引爆标记（绝非发起方实际受损或自我反噬）"
+            item["display_damage"] = "⚡ 冲击触发源（不计受害）"
+            item["note"] = "发起方/震中与受害方严格分账：不计入受害排序；发起方真实代价只读独立反向回流与出口卫星账"
         else:
             affected_damage.append(item)
         annotated_damage.append(item)
@@ -219,9 +219,8 @@ def build_context(
             "steps": model.step_count,
             "shock_target": model.shock_target,
             "epicenter_warning": (
-                f"震中 {labels.get(shock_id, shock_id)}（is_epicenter=True）的 damage_pct "
-                "仅为仿真第0步人工触发标记，严禁解读为发起方自身受损或长臂管辖反噬！"
-                "发起方真实反噬只看 decision.export_loss 或 strategic.policy_advisor。"
+                f"发起方/震中 {labels.get(shock_id, shock_id)}（is_epicenter=True）与受害方严格分账，"
+                "不计入受害排行；发起方真实代价统一只看 decision.export_loss、平行反向回流或 strategic.policy_advisor。"
             )
             if shock_id
             else "",

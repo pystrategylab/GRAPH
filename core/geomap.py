@@ -786,10 +786,14 @@ def render_html(scene: GeoScene, height: int = 600) -> str:
         for node in frame.nodes:
             x, y = pos[node.id]
             r = node.radius
-            fill = GAIN if node.gain > 0.5 else _damage_color(node.damage)
-            stroke = EPICENTER if node.id == scene.epicenter else _mix(fill, "#FFFFFF", 0.25)
-            ring = ' stroke-width="2.4"' if node.id == scene.epicenter else ' stroke-width="1.2"'
-            title = f"{node.label}｜受损 {node.damage:.1f}%"
+            is_epi = node.id == scene.epicenter
+            fill = GAIN if node.gain > 0.5 else (EPICENTER if is_epi else _damage_color(node.damage))
+            stroke = "#FFFFFF" if is_epi else _mix(fill, "#FFFFFF", 0.25)
+            ring = ' stroke-width="2.4"' if is_epi else ' stroke-width="1.2"'
+            if is_epi:
+                title = f"{node.label}｜⚡ 冲击触发源（不计入受害；反噬见独立回流/卫星账）"
+            else:
+                title = f"{node.label}｜受损 {node.damage:.1f}%"
             if node.gain > 0.05:
                 title += f"｜承接 +{node.gain:.1f}%"
             parts.append(
@@ -797,12 +801,16 @@ def render_html(scene: GeoScene, height: int = 600) -> str:
                 f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{fill}" fill-opacity="0.92" '
                 f'stroke="{stroke}"{ring}/>'
             )
-            if node.id == scene.epicenter:
+            if is_epi:
                 parts.append(
                     f'<path d="M {x:.1f} {y - r - 7:.1f} l 2.6 5.4 6 .8 -4.4 4.2 1.1 6 -5.3 -2.9 '
                     f'-5.3 2.9 1.1 -6 -4.4 -4.2 6 -.8 Z" fill="{EPICENTER}" opacity="0.95"/>'
                 )
-            if node.damage >= 0.05:
+                parts.append(
+                    f'<text x="{x:.1f}" y="{y + 3.5:.1f}" fill="#0D1117" font-size="9.5" '
+                    f'text-anchor="middle" font-weight="700">源</text>'
+                )
+            elif node.damage >= 0.05:
                 parts.append(
                     f'<text x="{x:.1f}" y="{y + 3.5:.1f}" fill="#0D1117" font-size="9.5" '
                     f'text-anchor="middle" font-weight="600">{node.damage:.0f}</text>'
@@ -969,9 +977,10 @@ def _priority(node: GeoNode, scene: GeoScene) -> float:
 def _frame_caption(frame: GeoFrame, scene: GeoScene) -> str:
     if frame.step == 0:
         return "冲击前 · 全部节点未受损"
-    hit = sum(1 for node in frame.nodes if node.damage >= 0.05)
-    worst = max(frame.nodes, key=lambda node: node.damage, default=None)
-    head = f"第 {frame.step} 步 · 累计 {frame.days} 天 · 受损 {hit} 个"
+    affected = [node for node in frame.nodes if node.id != scene.epicenter and node.damage >= 0.05]
+    hit = len(affected)
+    worst = max(affected, key=lambda node: node.damage, default=None)
+    head = f"第 {frame.step} 步 · 累计 {frame.days} 天 · 受波及 {hit} 个（不含冲击源）"
     if worst and worst.damage >= 0.05:
         head += f" · 最重 {worst.label} {worst.damage:.0f}%"
     return head

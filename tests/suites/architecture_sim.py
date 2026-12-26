@@ -577,6 +577,14 @@ def test_xuanji_concept_kb_covers_all_modules() -> None:
     assert "璇玑概念知识库" in ui_src
     assert "xuanji_kb_group" in ui_src
     assert "catalog_overview_markdown" in ui_src
+    assert "发起方与受害方分账" in ui_src
+    assert "冲击源（不计受害）" in ui_src
+    assert "含结构性自伤" not in ui_src
+
+    from core import geomap
+    gm_src = inspect.getsource(geomap)
+    assert "冲击触发源（不计入受害" in gm_src
+    assert "不含冲击源" in gm_src
 
 
 def test_historical_library_expansion_coverage() -> None:

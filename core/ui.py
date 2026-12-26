@@ -1355,7 +1355,10 @@ def _render_enterprise_health_tab(data: dict[str, Any], model: StrategicSandboxM
             "关键风险点": r["关键风险点"],
         }
         if dmg_map:
-            item[dmg_col_name] = f"{dmg_map.get(r['id'], 0.0):.1f}%"
+            if str(r["id"]) == str(model.shock_target or ""):
+                item[dmg_col_name] = "⚡ 冲击源（不计受害）"
+            else:
+                item[dmg_col_name] = f"{dmg_map.get(r['id'], 0.0):.1f}%"
         display_rows.append(item)
     _table(display_rows)
     if dmg_map and health_anchor.tier != "none":
@@ -1377,11 +1380,11 @@ def _render_consulting_center_tab(
     transmission_key: str,
     node_labels: dict[str, str],
 ) -> None:
-    """企业版专属第 5 页签：5 大高客单价战略咨询赛道 + 董事会/投委会一键交付报告导出。"""
+    """企业版专属第 5 页签：8 大高客单价战略咨询赛道 + 董事会/投委会一键交付报告导出。"""
     from . import consulting_kit
 
     st.caption(
-        "面向企业战略咨询师、CFO、董秘与 PE/VC 投委会：内置 5 条高客单价实战咨询赛道，"
+        "面向企业战略咨询师、CFO、董秘与 PE/VC 投委会：内置 8 条高客单价实战咨询赛道，"
         "一键把当前沙盘（内置情景或上传的自有 ERP/BOM CSV）打包成可打印 PDF 的董事会交付件。"
     )
     track_keys = [t.key for t in consulting_kit.CONSULTING_TRACKS]
@@ -2591,15 +2594,33 @@ def _render_report(
 
     if model.step_count:
         st.markdown("---")
-        st.markdown("##### 💥 推演损害评估")
+        st.markdown("##### 💥 推演损害评估（发起方与受害方分账）")
         rows = model.damage_report()
-        damaged = [row for row in rows if row["damage_pct"] > 0.05][:5]
+        shock_id = str(model.shock_target or "")
+        epicenter_row = next((row for row in rows if str(row.get("id") or "") == shock_id), None) if shock_id else None
+        # 发起方/震中与受害方严格分账：震中节点不进受害排序，避免把内部点火常数误读为发起方自我反噬
+        damaged = [
+            row for row in rows
+            if str(row.get("id") or "") != shock_id and row["damage_pct"] > 0.05
+        ][:5]
         anchor = ledger.classify_damage_anchor(
             rows,
-            shock_target=str(model.shock_target or ""),
+            shock_target=shock_id,
             country_scale=bool(model.profile.country_scale),
             step_days=getattr(model, "step_days", None),
         )
+        if epicenter_row is not None:
+            epi_gain = f" · 同时受益（{_gain_sources(epicenter_row)}）" if _gained(epicenter_row) else ""
+            epi_fb = ""
+            if float(epicenter_row.get("feedback_rev_pct", 0.0) or 0.0) > 0.0:
+                epi_fb = (
+                    f" · 反向渠道回流 **-{epicenter_row['feedback_rev_pct']:.1f}%**"
+                    f"（实体口径 -{epicenter_row['feedback_pct']:.3f}%）"
+                )
+            st.caption(
+                f"⚡ **冲击发起源 / 震中**：**{epicenter_row['entity']}**"
+                f"（不计入下方受害排行；发起方真实代价单见反向需求回流 / 独立卫星账{epi_fb}{epi_gain}）"
+            )
         if damaged:
             if anchor.tier == "anchored_bill":
                 st.success(f"**📏 物理口径｜{anchor.badge}** — {anchor.human_summary}")
@@ -2628,27 +2649,18 @@ def _render_report(
                 gain_text = (
                     f"，同时受益（{_gain_sources(row)}）" if _gained(row) else ""
                 )
-                #: 震中的 −30% 是 ``shock_damage = 0.7`` 写死的结构性自伤，
-                #: 与史料无关（见 params_audit 的同一条说明）。不标注的话，
-                #: 读者会把「沙特 -40%」当成模型算出来的历史损失——
-                #: 这正是 1973 卡最容易误读的一行。
-                epicenter_text = (
-                    f"，含结构性自伤 {row['direct_pct']}%（约定常数，非史料）"
-                    if row["id"] == model.shock_target and row.get("direct_pct", 0) > 0
-                    else ""
-                )
                 dmg_disp = (
                     f"脆弱度指数 {row['damage_pct']}%"
-                    if anchor.tier == "unanchored_index" and row["id"] != model.shock_target
+                    if anchor.tier == "unanchored_index"
                     else f"-{row['damage_pct']}%"
                 )
                 st.write(
                     f"- **{row['entity']}**: {row['power_initial']} → {row['power_now']}"
                     f"（{dmg_disp}，{STATUS_LABELS.get(row['status'], row['status'])}）"
-                    f"{buffer_text}{epicenter_text}{gain_text}"
+                    f"{buffer_text}{gain_text}"
                 )
         else:
-            st.write("- 暂无节点受到实质冲击。")
+            st.write("- 暂无受波及节点受到实质冲击。")
 
         #: ★ 复合量不是「总损失」。它把物价、实物、GDI 三根**不可相加**的轴乘在一起，
         #: 于是同一个人可以在三张表上排第 1、第 3、第 8（霍尔木兹的中国就是这样）。
