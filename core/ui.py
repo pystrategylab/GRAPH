@@ -2982,9 +2982,12 @@ def _quickstart_examples(profile: Profile) -> list[tuple[Any, str]]:
     """
     preferred: tuple[tuple[str, str], ...] = (
         (
-            ("2026_bis_remote_compute_rule", "🤖 2026 中美 AI 竞争"),
+            ("2026_us_s6088_ecma_chip_act", "⚖️ 2026 美国 S.6088 芯片法案"),
+            ("2026_us_s6088_rare_earth_counterstrike", "🪨 2026 中方稀土矿产反制"),
+            ("2026_bis_remote_compute_rule", "🤖 2026 中美 AI 算力新规"),
             ("2022_us_chip_export_control", "🤖 2022 对华芯片管制"),
             ("2019_huawei_entity_list", "🤖 2019 华为实体清单"),
+            ("2026_global_tariff_origin_audit", "🌐 2026 全球关税原产地穿透"),
             ("1973_oil_crisis", "📥 1973 第一次石油危机"),
             ("2022_europe_energy", "📥 2022 欧洲能源危机"),
         )
@@ -3029,7 +3032,7 @@ def _render_quickstart(profile: Profile) -> None:
     """第一次使用时的三步引导：点一下就跑到"看得见结果"的状态。"""
     st.divider()
     st.markdown("##### 👋 第一次使用？点一个示例，30 秒看到完整结果")
-    st.caption("不需要理解机制、不需要 API Key——直接点选「中美 AI 竞争」或经典历史基准卡，一键运行完整沙盘。")
+    st.caption("不需要理解机制、不需要 API Key——直接点选「美国 S.6088 芯片法案 / 稀土反制」或经典历史基准卡，一键运行完整沙盘。")
 
     examples = _quickstart_examples(profile)
     # 每行最多 3 个按钮（最后一项始终为「自己描述一个情景」），兼顾清晰度与视觉对称
