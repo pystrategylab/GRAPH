@@ -35,7 +35,7 @@ INITIATOR_MOVES: tuple[tuple[str, str], ...] = (
 
 TARGET_MOVES: tuple[tuple[str, str], ...] = (
     ("endure", "被动承受（不作额外对冲）"),
-    ("shield", "韧性防御（多元分散 + 降成本刚性）"),
+    ("shield", "韧性防御（国产替代 / 战略储备 / 多元分散）"),
     ("retaliate", "对等反制（加码反向需求回流）"),
 )
 
@@ -258,6 +258,23 @@ def _mutate_for_profile(
     tgt_node = nodes_by_id.get(target)
     if tgt_node is not None:
         if tgt_move == "shield":
+            tgt_bufs = {
+                str(e.get("buffer") or "")
+                for e in edges
+                if target in (str(e.get("source") or ""), str(e.get("target") or ""))
+            }
+            if float(tgt_node.get("self_sufficiency") or 0.0) > 0.0 and (
+                "tech_substitution" in tgt_bufs or "physical" in tgt_bufs or not tgt_bufs
+            ):
+                tgt_node["self_sufficiency"] = min(
+                    0.95, round(float(tgt_node["self_sufficiency"]) + 0.20, 3)
+                )
+            if float(tgt_node.get("stock_days") or 0.0) > 0.0 and (
+                "physical" in tgt_bufs or "days_cover" in tgt_bufs
+            ):
+                tgt_node["stock_days"] = min(
+                    365.0, round(float(tgt_node["stock_days"]) * 1.5, 1)
+                )
             if float(tgt_node.get("export_markets") or 0) > 0:
                 tgt_node["export_markets"] = min(40, int(round(float(tgt_node["export_markets"]) * 1.4)))
             if float(tgt_node.get("export_to_shock_share") or 0) > 0:

@@ -24,6 +24,8 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "sim": ("run_analogue_sim.py", "以历史同构为基础的四段式推演简报"),
     "policy": ("run_policy_advisor.py", "攻防双向政策参谋（两轮博弈矩阵 + 回旋镖账 + 历史可迁移教训）"),
     "game": ("run_game.py", "多方策略博弈与动态选边均衡（纳什 / 斯塔克尔伯格 / 次级威慑临界点）"),
+    "campaign": ("run_campaign.py", "连环多回合状态继承兵棋（跨回合复利双杀 + 缓冲耗损延续）"),
+    "sensitivity": ("run_sensitivity.py", "±20% 参数扰动稳健性体检（P10–P90 误差带 + 头号护盾抗扰动校验）"),
     "trade": ("run_trade_builder.py", "真实双边贸易数据 → 非星型多跳草稿卡编译器（UN Comtrade / CSV）"),
     "supply": ("run_supply_chain.py", "企业版多跳供应链矩阵 / ERP CSV → 财报基线草稿卡编译器（B2B 企业版）"),
     "consult": ("run_consulting.py", "企业战略咨询一键交付引擎（5 大高客单价赛道 → 董事会 Markdown + 可打印 PDF HTML）"),

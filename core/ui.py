@@ -1987,6 +1987,172 @@ def _render_policy_warroom(
             width="stretch",
         )
 
+    st.markdown("---")
+    st.markdown("##### 📐 第四区：参数扰动稳健性体检（±20% 误差带与头号护盾抗扰动验证）")
+    st.caption(
+        "自动对节点控制力、自给率、库存天数、出口市场数与边权做 ±10%~±30% 随机扰动采样，"
+        "检验「头号承压方排序、误差带 P10–P90、头号防御护盾是否真稳健」，杜绝单点参数巧合。"
+    )
+    from . import sensitivity
+
+    s_col1, s_col2 = st.columns([1, 1])
+    with s_col1:
+        sens_pct = st.slider(
+            "参数扰动幅度",
+            0.10,
+            0.30,
+            0.20,
+            0.05,
+            format="±%.0f%%",
+            key=f"war_sens_pct_{scope_tag}",
+        )
+    with s_col2:
+        sens_draws = st.slider(
+            "扰动采样次数",
+            20,
+            60,
+            36,
+            4,
+            key=f"war_sens_draws_{scope_tag}",
+        )
+    sens_key = f"war_sens_{scope_tag}_{initiator}_{target}_{int(sens_pct * 100)}_{sens_draws}"
+    if st.button("📐 运行参数扰动误差带体检", key=f"war_sens_btn_{scope_tag}", width="stretch"):
+        with st.spinner("正在执行多组参数扰动采样并校验头号护盾稳健性…"):
+            st.session_state[sens_key] = sensitivity.audit_graph_sensitivity(
+                data,
+                profile,
+                card_key=card_key,
+                card_label=str(data.get("label") or card_key or "当前沙盘"),
+                epicenter=shock or initiator,
+                steps=steps,
+                step_days=step_days,
+                perturbation=sens_pct,
+                n_draws=sens_draws,
+                model_key=transmission_key,
+                target=target,
+                initiator=initiator,
+                check_policy=True,
+            )
+    s_res = st.session_state.get(sens_key)
+    if s_res is not None:
+        sk1, sk2, sk3, sk4 = st.columns(4)
+        sk1.metric("稳健分档", s_res.verdict_tier)
+        sk2.metric(f"头号承压保持率 ({s_res.rank1_actor})", f"{s_res.rank1_stability:.0%}")
+        sk3.metric("全网排序 Spearman", f"{s_res.spearman_mean:.2f}")
+        sk4.metric("前三集合重合度", f"{s_res.top3_jaccard_mean:.0%}")
+        for ins in s_res.insights:
+            st.success(ins)
+        _table(
+            [
+                {
+                    "节点": f"{b.entity.split('（')[0]} ({b.actor_id})",
+                    "基线%": "震中触发源" if b.is_epicenter else f"{b.baseline_pct:.1f}%",
+                    "误差带 P10–P90": "—" if b.is_epicenter else f"[{b.p10_pct:.1f}%, {b.p90_pct:.1f}%]",
+                    "中位 P50": "—" if b.is_epicenter else f"{b.p50_pct:.1f}%",
+                    "排第一概率": "—" if b.is_epicenter else f"{b.rank1_prob:.0%}",
+                    "进前三概率": "—" if b.is_epicenter else f"{b.top3_prob:.0%}",
+                }
+                for b in s_res.node_bands
+            ]
+        )
+        if s_res.lever_bands:
+            st.markdown(f"**防御杠杆抗扰动抽检（焦点受压方 `{target}`）**")
+            _table(
+                [
+                    {
+                        "防御选项": l.label,
+                        "基线减损": f"{l.baseline_delta_pp:+.1f}pp",
+                        "减损区间 P10–P90": f"[{l.p10_delta_pp:+.1f}pp, {l.p90_delta_pp:+.1f}pp]",
+                        "跨过 5pp 概率": f"{l.effective_prob:.0%}",
+                        "保持头号护盾率": f"{l.rank1_prob:.0%}",
+                    }
+                    for l in s_res.lever_bands
+                ]
+            )
+        st.download_button(
+            "⬇ 导出参数扰动误差带体检报告（Markdown）",
+            sensitivity.format_markdown(s_res),
+            file_name=f"sensitivity_{card_key or 'live'}_{target}.md",
+            mime="text/markdown",
+            key=f"war_sens_dl_{sens_key}",
+            width="stretch",
+        )
+
+    if profile.country_scale:
+        st.markdown("---")
+        st.markdown("##### ♟️ 第五区：状态继承连环多回合兵棋（Round 1 → Round 2 复利双杀推演）")
+        st.caption(
+            "把多张关联情景卡按时间串联：上一回合受损节点的残余消耗按「状态继承系数」压缩下一回合实力与缓冲余量，"
+            "实算跨回合复利双杀与非对称美元卫星总账。"
+        )
+        from . import multi_round
+
+        all_camp_cards = [c for c in card_store.load_cards(include_draft=True)[0] if c.profile != "micro"]
+        camp_map = {c.key: c.label for c in all_camp_cards}
+        default_pair = [
+            k
+            for k in ("2026_us_s6088_ecma_chip_act", "2026_us_s6088_rare_earth_counterstrike")
+            if k in camp_map
+        ]
+        if len(default_pair) < 2 and len(all_camp_cards) >= 2:
+            default_pair = [all_camp_cards[0].key, all_camp_cards[1].key]
+        mc1, mc2 = st.columns([2, 1])
+        with mc1:
+            picked_rounds = st.multiselect(
+                "按顺序选择连环推演回合（2～4 张卡，默认：S.6088 芯片锁喉 → 中方稀土反制）",
+                list(camp_map.keys()),
+                default=default_pair,
+                max_selections=4,
+                format_func=lambda k: camp_map.get(k, k),
+                key=f"war_camp_cards_{scope_tag}",
+            )
+        with mc2:
+            carry_decay = st.slider(
+                "回合间状态继承系数",
+                0.0,
+                1.0,
+                0.50,
+                0.10,
+                help="0% = 独立并排零继承；50% = 上轮一半创伤与缓冲消耗延续到下轮；100% = 满额延续",
+                key=f"war_camp_decay_{scope_tag}",
+            )
+        camp_state_key = f"war_camp_{scope_tag}_{'_'.join(picked_rounds)}_{int(carry_decay * 100)}"
+        if st.button(
+            "♟️ 运行连环多回合状态继承推演",
+            key=f"war_camp_btn_{scope_tag}",
+            disabled=len(picked_rounds) < 2,
+            width="stretch",
+        ):
+            with st.spinner("正在按回合串联仿真并继承残余缓冲状态…"):
+                st.session_state[camp_state_key] = multi_round.run_campaign(
+                    picked_rounds,
+                    carryover_decay=carry_decay,
+                    model_key=transmission_key,
+                )
+        c_res = st.session_state.get(camp_state_key)
+        if c_res is not None:
+            for ins in c_res.insights:
+                st.success(ins)
+            camp_rows = []
+            for s in c_res.actor_summaries:
+                row_d: dict[str, Any] = {"节点": f"{s.entity.split('（')[0]} ({s.actor_id})"}
+                for r_i, val in s.per_round_damage:
+                    row_d[f"R{r_i}"] = "震中/未入局" if val is None else f"{val:.1f}%"
+                row_d["复利累计脆弱度"] = f"{s.compound_damage_pct:.1f}%"
+                row_d["继承放大"] = f"{s.carryover_amplification_pp:+.1f}pp"
+                row_d["卫星出口账(亿美元)"] = f"-{s.total_satellite_usd_bn * 10:.1f}" if s.total_satellite_usd_bn > 0 else "—"
+                row_d["轨迹判读"] = s.trajectory_note
+                camp_rows.append(row_d)
+            _table(camp_rows)
+            st.download_button(
+                "⬇ 导出连环多回合兵棋报告（Markdown）",
+                multi_round.format_markdown(c_res),
+                file_name=f"campaign_{'_'.join(picked_rounds[:2])}.md",
+                mime="text/markdown",
+                key=f"war_camp_dl_{camp_state_key}",
+                width="stretch",
+            )
+
 
 def _render_backtest() -> None:
     with st.expander("🧪 历史回测台（1973 石油危机 / 2021 芯片荒 / 2022 欧洲能源）"):

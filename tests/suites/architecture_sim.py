@@ -598,6 +598,32 @@ def test_xuanji_concept_kb_covers_all_modules() -> None:
         assert abs(by_key["diversify_markets"].target_delta_pp) < 1.0, "芯片进口禁令下单纯扩出口市场应为惰性"
         assert abs(by_key["expand_stockpile"].target_delta_pp) < 1.0, "芯片永久封锁下囤短期库存应为惰性"
 
+        # 1) 多方博弈守方 shield 必须与 tech_substitution 对齐（选出国产替代减损）
+        from core import game_theory, multi_round, sensitivity
+
+        ga = game_theory.analyze_card_game(
+            s6088, initiator="USA", target="CHN", swing_actors=["NLD", "JPN", "KOR"]
+        )
+        assert ga.stackelberg.tgt_move == "shield", f"预期守方最优选 shield，实际为 {ga.stackelberg.tgt_move}"
+        assert ga.stackelberg.target_damage <= 18.0, ga.stackelberg.target_damage
+
+        # 2) 连环多回合状态继承兵棋（S.6088 -> 稀土反制）
+        re_card = next((c for c in all_cards if c.key == "2026_us_s6088_rare_earth_counterstrike"), None)
+        if re_card is not None:
+            camp = multi_round.run_campaign([s6088, re_card], carryover_decay=0.5)
+            assert len(camp.rounds) == 2
+            by_actor = {s.actor_id: s for s in camp.actor_summaries}
+            assert by_actor["NLD"].hit_rounds == 2 and by_actor["NLD"].carryover_amplification_pp > 0.0
+            assert by_actor["USA"].total_satellite_usd_bn > by_actor["CHN"].total_satellite_usd_bn * 5.0
+
+        # 3) ±20% 参数扰动误差带体检
+        sr = sensitivity.audit_sensitivity(s6088, target="CHN", initiator="USA", perturbation=0.20, n_draws=24)
+        assert sr.rank1_actor == "SGP" and sr.rank1_stability >= 0.80
+        assert sr.spearman_mean >= 0.85
+        lev_by_k = {l.key: l for l in sr.lever_bands}
+        assert lev_by_k["boost_self_sufficiency"].effective_prob >= 0.90
+        assert abs(lev_by_k["diversify_markets"].p90_delta_pp) < 1.0
+
 
 def test_historical_library_expansion_coverage() -> None:
     """历史库精准补齐守卫：63 张历史卡中金融/关税/制裁限制/出口管制全部达 ≥5 例门槛，且 12 张新卡均非星型。"""
