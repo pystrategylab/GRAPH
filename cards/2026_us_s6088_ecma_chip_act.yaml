@@ -38,9 +38,9 @@ notes: >
   草稿情景卡（status: draft，无 ground_truth，不参与历史回测）。
   非星型多跳构造：除 USA 直接法律执法与 MATCH 施压边外，显式建模 NLD→TWN、JPN→TWN、KOR→TWN、TWN→CHN、SGP→MYS 产业链耦合，
   以及 SGP→UAE 合规主权云替代分流边，和 CHN→USA/NLD/JPN/KOR 四条定向需求回流边（demand_loss）。
-  本卡走 market_access（市场准入）口径，主受损读数为无量纲结构脆弱度指数（绝非 GDP 跌幅），
-  真实美元与 GDP 口径反向反噬只看 export_loss 卫星账与 feedback_rev_pct / feedback_pct。
-  震中节点 USA 的 -30% 仅为第 0 步人工冲击触发标记，绝非发起方自我反噬。
+  本卡严格区分两类准入口径：上游 AI 算力与芯片断供边（USA→CHN/SGP/MYS、TWN→CHN、SGP→MYS）走 tech_substitution（技术替代口径，由本土自研替代率 self_sufficiency 驱动），
+  而 MATCH 150 天设备出口市场施压边（USA→NLD/JPN/KOR 等）走 market_access（市场准入口径）。
+  主受损读数为无量纲结构脆弱度指数（绝非 GDP 跌幅），真实美元与 GDP 口径反向反噬只看 export_loss 卫星账与 feedback_rev_pct / feedback_pct。
 
 actors:
 - id: USA
@@ -252,21 +252,21 @@ relations:
   target: CHN
   type: sanction
   weight: 9
-  buffer: market_access
+  buffer: tech_substitution
   evidence: [S1, S2]
   note: OVERWATCH 法定禁止 Blackwell 级并对 H200 级推定拒绝 + Remote Access 云算力封堵 + BLADE 模型防提取
 - source: USA
   target: SGP
   type: sanction
   weight: 7
-  buffer: market_access
+  buffer: tech_substitution
   evidence: [S1, S2]
   note: Chip Security 位置核验/防分流审计 + Remote Access 云端合规高压执法（民事罚款翻倍、10 年时效）
 - source: USA
   target: MYS
   type: sanction
   weight: 6
-  buffer: market_access
+  buffer: tech_substitution
   evidence: [S1, S2]
   note: 东南亚数据中心与封测节点防转运核验升级
 - source: USA
@@ -315,14 +315,14 @@ relations:
   target: CHN
   type: trade
   weight: 6
-  buffer: market_access
+  buffer: tech_substitution
   evidence: [S1, S2]
   note: 先进逻辑代工/封测合规核查外溢与高算力芯片流片收口
 - source: SGP
   target: MYS
   type: trade
   weight: 5
-  buffer: market_access
+  buffer: tech_substitution
   evidence: [S2, S3]
   note: 新柔跨境数据中心与算力集群配套网络
 - source: SGP

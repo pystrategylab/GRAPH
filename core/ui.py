@@ -53,6 +53,7 @@ _BUFFER_KIND = {
     "import_cover": "外储口径",
     "cash_runway": "现金口径",
     "market_access": "市场准入口径",
+    "tech_substitution": "技术替代口径",
     # approved_capacity 之前漏在这张表里：成本型卡明明在用，界面上却显示英文 key
     "approved_capacity": "监管已批容量口径",
     "approved_pipeline": "准入已批容量口径",
@@ -2642,7 +2643,7 @@ def _render_report(
                 buf_kind = str(buffer.get("kind") or "")
                 buf_prefix = (
                     "等效缓冲"
-                    if buf_kind in ("market_access", "approved_capacity", "approved_pipeline")
+                    if buf_kind in ("market_access", "tech_substitution", "approved_capacity", "approved_pipeline")
                     else "缓冲"
                 )
                 buffer_text = (

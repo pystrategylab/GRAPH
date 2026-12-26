@@ -322,7 +322,7 @@ class Card:
             2. 有 ``price_shock``              → price（价格冲击）
             3. 有边显式声明 approved_capacity  → regulatory_cost
             4. 有边显式声明 approved_pipeline  → access（被关掉市场，靠已批容量交付）
-            5. 有边显式声明 market_access      → access
+            5. 有边显式声明 market_access / tech_substitution → access
             6. 有边显式声明 physical           → physical（卡口断供、通道中断）
             7. 否则看档案的关系类型策略        → access / physical
 
@@ -346,7 +346,7 @@ class Card:
         # 而它的尺度是国家级出口市场，企业级会顶到 min_margin 把排序压平。
         if "approved_pipeline" in declared:
             return "access"
-        if "market_access" in declared:
+        if "market_access" in declared or "tech_substitution" in declared:
             return "access"
         if "physical" in declared:
             return "physical"

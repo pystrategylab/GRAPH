@@ -28,6 +28,7 @@ BUFFER_KINDS = (
     "import_cover",
     "cash_runway",
     "market_access",
+    "tech_substitution",
     "approved_capacity",
     "approved_pipeline",
     # 进口国双约束（库存 vs 外储覆盖，取小）。**只作为边/卡的显式声明使用**，
@@ -46,7 +47,7 @@ BUFFER_KINDS = (
 #:                      没有 ``stock_days`` 时的回落是设计，不是缺陷；
 #:   ``import_cover`` / ``cash_runway`` —— 本库暂无卡片按这两种口径声明；
 #:                      将来若用上，把 key 加进这个元组即可获得同样的告警。
-_BUFFER_INPUT_REQUIRED = ("market_access", "approved_capacity", "approved_pipeline")
+_BUFFER_INPUT_REQUIRED = ("market_access", "tech_substitution", "approved_capacity", "approved_pipeline")
 
 #: 冲击类型：只有 price 型案例报幅度，其余只判方向（路线 A）
 #:

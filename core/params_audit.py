@@ -760,7 +760,7 @@ def buffer_coverage() -> dict[str, dict[str, Any]]:
 
 def format_buffer_markdown(table: dict[str, dict[str, Any]], case_count: int) -> str:
     known = (
-        "import_cover", "cash_runway", "physical", "market_access",
+        "import_cover", "cash_runway", "physical", "market_access", "tech_substitution",
         "approved_capacity", "approved_pipeline",
     )
     lines = [

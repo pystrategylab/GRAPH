@@ -586,6 +586,18 @@ def test_xuanji_concept_kb_covers_all_modules() -> None:
     assert "冲击触发源（不计入受害" in gm_src
     assert "不含冲击源" in gm_src
 
+    from core import derive, policy_advisor, cards as card_mod
+    d_tech = derive.compute("tech_substitution", {"self_sufficiency": 0.4})
+    assert d_tech is not None and abs(d_tech.value - 36.0) < 1e-6
+    all_cards, _ = card_mod.load_cards(include_draft=True)
+    s6088 = next((c for c in all_cards if c.key == "2026_us_s6088_ecma_chip_act"), None)
+    if s6088 is not None:
+        pb = policy_advisor.advise_policy(s6088, target="CHN", initiator="USA")
+        by_key = {o.key: o for o in pb.defensive_options}
+        assert by_key["boost_self_sufficiency"].target_delta_pp <= -5.0, "芯片禁令下国产替代必须是高杠杆真护盾"
+        assert abs(by_key["diversify_markets"].target_delta_pp) < 1.0, "芯片进口禁令下单纯扩出口市场应为惰性"
+        assert abs(by_key["expand_stockpile"].target_delta_pp) < 1.0, "芯片永久封锁下囤短期库存应为惰性"
+
 
 def test_historical_library_expansion_coverage() -> None:
     """历史库精准补齐守卫：63 张历史卡中金融/关税/制裁限制/出口管制全部达 ≥5 例门槛，且 12 张新卡均非星型。"""

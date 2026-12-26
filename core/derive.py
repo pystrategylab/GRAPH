@@ -242,6 +242,34 @@ def approved_capacity(attrs: dict[str, Any]) -> Derived | None:
     )
 
 
+#: 技术替代与本土自给口径的时间标度（90 天 = 一季度等效基准）。
+#: 专门区分「上游高端技术被封锁（买不到芯片/EDA）」与「下游出口市场被关（关税卖不出去）」：
+#: 前者靠本土自研替代率（self_sufficiency），而非开拓海外出口市场（export_markets）。
+TECH_SUBSTITUTION_HORIZON_DAYS = 90.0
+
+
+def tech_substitution(attrs: dict[str, Any]) -> Derived | None:
+    """技术替代口径：上游芯片/设备/EDA 被出口管制切断后，本土自研与算法替代的等效缓冲。
+
+    与 ``market_access`` 的根本分工：
+      · ``market_access``：下游出口市场被关（关税/抵制，卖不出去）⇒ 靠开拓海外新市场（export_markets）；
+      · ``tech_substitution``：上游技术被封锁（芯片/算力出口管制，买不到）⇒ 靠本土自研替代（self_sufficiency）。
+    """
+    ss = _number(attrs, "self_sufficiency")
+    if ss is None or ss < 0:
+        return None
+    return Derived(
+        value=_clamp(TECH_SUBSTITUTION_HORIZON_DAYS * min(ss, 1.0)),
+        unit="天",
+        formula="90 × 本土自研/技术替代率（上游技术封锁口径）",
+        basis="computed",
+        inputs={
+            "self_sufficiency": ss,
+            "horizon_days": TECH_SUBSTITUTION_HORIZON_DAYS,
+        },
+    )
+
+
 def approved_pipeline(attrs: dict[str, Any]) -> Derived | None:
     """准入口径：**市场被关掉之后**，已批容量还能交付多久。
 
@@ -419,6 +447,7 @@ FORMULAS: dict[str, Callable[[dict[str, Any]], Derived | None]] = {
     "cash_runway": cash_runway,
     "physical": physical,
     "market_access": market_access,
+    "tech_substitution": tech_substitution,
     "approved_capacity": approved_capacity,
     "approved_pipeline": approved_pipeline,
     "binding_import": binding_import,
@@ -471,6 +500,7 @@ def describe(kind: str) -> str:
         "cash_runway": "缓冲天数 = 现金 ÷ 日均运营支出（金融口径）",
         "physical": "缓冲天数 = 库存/储备天数（直接观测；无数据时退回金融缓冲）",
         "market_access": "缓冲天数 = 30 × (1 - 对冲击源出口占比) × (市场数 - 1) × 转移效率",
+        "tech_substitution": "等效缓冲天数 = 90 × 本土自研/技术替代率（上游技术封锁口径）",
         "approved_capacity": "缓冲天数 = 365 × 已批容量占管线比例（监管口径）",
         "approved_pipeline": "缓冲天数 = 365 × 已批容量占管线比例（准入口径）",
         "binding_import": "缓冲天数 = min(库存天数, 30 × 外储 ÷ 月度进口额)（进口国双约束）",
