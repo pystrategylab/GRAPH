@@ -523,9 +523,21 @@ def test_xuanji_concept_kb_covers_all_modules() -> None:
         "斯塔克尔伯格均衡",
         "次级制裁翻转临界点",
         "真实贸易矩阵建图",
+        "结构脆弱度指数",
+        "三档物理口径",
+        "冲击缓冲饱和比",
+        "震中触发标记",
+        "璇玑模型档位",
+        "全库卡容与工具族",
+        "开源双协议",
     )
     for term in required:
         assert term in cat and term in glossary.TERMS, f"缺失核心概念：{term}"
+
+    grouped = {n for _, names in glossary.GROUPS for n in names}
+    assert set(cat) == set(glossary.TERMS) == grouped, (
+        f"概念库与下拉分组未 100% 对齐：ungrouped={set(glossary.TERMS)-grouped}, extra_only={set(cat)-set(glossary.TERMS)}"
+    )
 
     # 口语与英文缩写直答命中，且不误伤因果题或无关英文词
     assert glossary_qa.match("0pp是什么意思") == "pp（百分点）"
@@ -534,8 +546,15 @@ def test_xuanji_concept_kb_covers_all_modules() -> None:
     assert glossary_qa.match("什么是斯塔克尔伯格均衡") == "斯塔克尔伯格均衡"
     assert glossary_qa.match("SWIFT 清算冻结啥意思") == "次级清算冻结"
     assert glossary_qa.match("什么是次级制裁临界点") == "次级制裁翻转临界点"
+    assert glossary_qa.match("三档物理口径怎么区分") == "三档物理口径"
+    assert glossary_qa.match("震中 -30% 是发起方自我反噬吗") == "震中触发标记"
+    assert glossary_qa.match("利润率下限封顶 saturated 95%") == "饱和度"
+    assert glossary_qa.match("璇玑怎么切换 qwen-max 模型") == "璇玑模型档位"
+    assert glossary_qa.match("开源用的是什么协议") == "开源双协议"
+    assert glossary_qa.match("全库有多少张历史卡") == "全库卡容与工具族"
     assert glossary_qa.match("what is apple") is None, "短英文别名 pp 不应误匹配 apple"
     assert glossary_qa.match("案例里德国为什么排第三") is None
+    assert glossary_qa.match("分析当前结构社区的脆弱性") is None
 
     overview = glossary_qa.answer("这个系统有哪些概念？")
     assert overview and "全系统概念知识库" in overview and "多方策略博弈" in overview
