@@ -1,21 +1,21 @@
 {
-  "generated_at": "2026-12-26T12:42:31",
+  "generated_at": "2026-12-26T13:28:05",
   "cards": {
-    "total": 95,
+    "total": 96,
     "verified": 73,
-    "draft": 22,
+    "draft": 23,
     "historical": 73,
     "load_problems": []
   },
   "warnings": {
-    "cards_with_warnings": 41,
-    "total_warnings": 125
+    "cards_with_warnings": 42,
+    "total_warnings": 126
   },
   "fact_gate": {
     "counts": {
       "counterfactual": 4,
-      "scenario": 18,
-      "draft": 22,
+      "scenario": 19,
+      "draft": 23,
       "evidence_gap": 4,
       "stale": 0
     },
@@ -672,6 +672,13 @@
         "stale": false
       },
       "2026_us_pharma_api_dependence": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2026_us_s6088_ecma_chip_act": {
         "counterfactual": false,
         "scenario": true,
         "draft": true,

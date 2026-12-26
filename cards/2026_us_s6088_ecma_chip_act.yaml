@@ -1,0 +1,388 @@
+key: 2026_us_s6088_ecma_chip_act
+label: 美国国会 S.6088《2026 出口管制现代化法案》芯片与盟友对齐博弈（2026-12）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: USA
+instrument: export_control
+instruments:
+- export_control
+- trade_restriction
+as_of: '2026-12-26'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 情景假设：S.6088 签署生效后首年窗口（含 MATCH 150 天盟友对齐倒计时与防转运位置核验落地）
+narrative: >
+  2026 年 12 月 20–21 日美国国会参众两院全票通过《2026 年出口管制现代化法案》（Export Controls Modernization Act of 2026，S.6088），
+  将原本分散的行政管制升级为联邦成文法，打包六项抓手：① AI OVERWATCH 法定分级（Blackwell 级禁止发证、H200 级严格推定拒绝并纳国会监督）；
+  ② Remote Access 云端远程算力访问法典化封堵；③ Chip Security 芯片防走私、位置核验与现场审计；
+  ④ MATCH 150 天盟友对齐窗口（荷/日/韩若不跟进半导体设备与 HBM 键合工具管制则触发美方单边限制）；
+  ⑤ BLADE 防境外未授权模型提取；⑥ 民事罚款上限翻倍、追诉时效延至 10 年。
+  图谱构建非星型多跳全球半导体设备-代工-云算力网络，叠加对美/荷/日/韩四路平行反向需求回流（demand_loss）与出口收入卫星账（export_loss），
+  用于定量测算 S.6088 落地后的结构脆弱度格局、第三方误伤、荷日韩 150 天盟友对齐翻转临界点以及多方商业/外交反噬。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-12-26'
+power_anchor:
+  reference_usd_tn: 28.8
+  note: 基于 IMF 2024 GDP 基准缩放
+sources:
+- U.S. Congress — Export Controls Modernization Act of 2026 (S. 6088, passed Senate Dec 20 & House 331–0 Dec 21, 2026)
+- Sidley Austin / Baker McKenzie / Eversheds Sutherland 2026-12 对 S.6088（OVERWATCH / Chip Security / MATCH / BLADE）法律解读
+- IMF World Economic Outlook (2024) 与 UN Comtrade / SIA 半导体设备与算力贸易基准口径
+notes: >
+  草稿情景卡（status: draft，无 ground_truth，不参与历史回测）。
+  非星型多跳构造：除 USA 直接法律执法与 MATCH 施压边外，显式建模 NLD→TWN、JPN→TWN、KOR→TWN、TWN→CHN、SGP→MYS 产业链耦合，
+  以及 SGP→UAE 合规主权云替代分流边，和 CHN→USA/NLD/JPN/KOR 四条定向需求回流边（demand_loss）。
+  本卡走 market_access（市场准入）口径，主受损读数为无量纲结构脆弱度指数（绝非 GDP 跌幅），
+  真实美元与 GDP 口径反向反噬只看 export_loss 卫星账与 feedback_rev_pct / feedback_pct。
+  震中节点 USA 的 -30% 仅为第 0 步人工冲击触发标记，绝非发起方自我反噬。
+
+actors:
+- id: USA
+  label: 美国（S.6088 规则制定与执法方）
+  role: 震中
+  power: 100
+  control: 82
+  gdp_usd_tn: 28.8
+  reserves_usd_bn: 245.0
+  monthly_import_usd_bn: 265.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.5
+  stock_days: 100
+  volatility: 0.28
+  strategic_intent_group: 1
+  self_sufficiency: 0.85
+  export_markets: 14
+  export_to_shock_share: 0.08
+  external_debt_gdp: 0.96
+  fx_debt_share: 0.05
+  financial_openness: 0.95
+  swift_dependency: 0.15
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: CHN
+  label: 中国（核心受限与国产替代主体）
+  role: 受害方
+  power: 72
+  control: 34
+  gdp_usd_tn: 18.5
+  reserves_usd_bn: 3250.0
+  monthly_import_usd_bn: 215.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 2.0
+  stock_days: 65
+  buffer_days: 65
+  volatility: 0.44
+  strategic_intent_group: 2
+  self_sufficiency: 0.38
+  export_markets: 6
+  export_to_shock_share: 0.147
+  external_debt_gdp: 0.14
+  fx_debt_share: 0.45
+  financial_openness: 0.35
+  swift_dependency: 0.42
+  evidence: [S1, S2, S3]
+  confidence: low
+- id: SGP
+  label: 新加坡（东南亚云算力与转口审计枢纽）
+  role: 摇摆枢纽
+  power: 14
+  control: 8
+  gdp_usd_tn: 0.53
+  reserves_usd_bn: 375.0
+  monthly_import_usd_bn: 38.0
+  monthly_re_export_usd_bn: 18.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.9
+  stock_days: 40
+  buffer_days: 40
+  volatility: 0.38
+  strategic_intent_group: 3
+  self_sufficiency: 0.05
+  export_markets: 5
+  export_to_shock_share: 0.11
+  external_debt_gdp: 0.60
+  fx_debt_share: 0.70
+  financial_openness: 0.95
+  swift_dependency: 0.85
+  evidence: [S1, S2, S3]
+  confidence: low
+- id: MYS
+  label: 马来西亚（封测与数据中心集群枢纽）
+  role: 摇摆枢纽
+  power: 14
+  control: 6
+  gdp_usd_tn: 0.44
+  reserves_usd_bn: 115.0
+  monthly_import_usd_bn: 24.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 2.0
+  stock_days: 38
+  buffer_days: 38
+  volatility: 0.40
+  strategic_intent_group: 3
+  self_sufficiency: 0.10
+  export_markets: 5
+  export_to_shock_share: 0.13
+  external_debt_gdp: 0.65
+  fx_debt_share: 0.62
+  financial_openness: 0.72
+  swift_dependency: 0.74
+  evidence: [S1, S2, S3]
+  confidence: low
+- id: NLD
+  label: 荷兰（ASML 光刻设备与欧盟盟友 · MATCH 对象）
+  role: 摇摆枢纽
+  power: 24
+  control: 30
+  gdp_usd_tn: 1.18
+  reserves_usd_bn: 55.0
+  monthly_import_usd_bn: 62.0
+  monthly_re_export_usd_bn: 26.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.7
+  stock_days: 75
+  volatility: 0.34
+  strategic_intent_group: 1
+  self_sufficiency: 0.25
+  export_markets: 8
+  export_to_shock_share: 0.10
+  external_debt_gdp: 0.85
+  fx_debt_share: 0.12
+  financial_openness: 0.92
+  swift_dependency: 0.72
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: JPN
+  label: 日本（半导体设备与材料盟友 · MATCH 对象）
+  role: 摇摆枢纽
+  power: 46
+  control: 26
+  gdp_usd_tn: 4.11
+  reserves_usd_bn: 1230.0
+  monthly_import_usd_bn: 62.0
+  reserve_currency_issuer: 1
+  asset_multiplier: 1.6
+  stock_days: 80
+  volatility: 0.30
+  strategic_intent_group: 1
+  self_sufficiency: 0.32
+  export_markets: 9
+  export_to_shock_share: 0.20
+  external_debt_gdp: 0.95
+  fx_debt_share: 0.10
+  financial_openness: 0.88
+  swift_dependency: 0.65
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: KOR
+  label: 韩国（HBM 存储与键合设备盟友 · MATCH 对象）
+  role: 摇摆枢纽
+  power: 30
+  control: 22
+  gdp_usd_tn: 1.87
+  reserves_usd_bn: 415.0
+  monthly_import_usd_bn: 53.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.8
+  stock_days: 65
+  volatility: 0.36
+  strategic_intent_group: 3
+  self_sufficiency: 0.22
+  export_markets: 8
+  export_to_shock_share: 0.19
+  external_debt_gdp: 0.38
+  fx_debt_share: 0.68
+  financial_openness: 0.85
+  swift_dependency: 0.78
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: TWN
+  label: 台湾地区（先进逻辑代工与 CoWoS 封测核心）
+  role: 受害方
+  power: 28
+  control: 35
+  gdp_usd_tn: 0.79
+  reserves_usd_bn: 575.0
+  monthly_import_usd_bn: 33.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.7
+  stock_days: 70
+  volatility: 0.36
+  strategic_intent_group: 1
+  self_sufficiency: 0.28
+  export_markets: 7
+  export_to_shock_share: 0.23
+  external_debt_gdp: 0.28
+  fx_debt_share: 0.55
+  financial_openness: 0.82
+  swift_dependency: 0.75
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: UAE
+  label: 阿联酋（中东合规主权 AI 算力分流承接方）
+  role: 受益方
+  power: 18
+  control: 10
+  gdp_usd_tn: 0.54
+  reserves_usd_bn: 215.0
+  monthly_import_usd_bn: 34.0
+  reserve_currency_issuer: 0
+  asset_multiplier: 1.6
+  stock_days: 55
+  volatility: 0.32
+  strategic_intent_group: 3
+  self_sufficiency: 0.12
+  export_markets: 7
+  export_to_shock_share: 0.08
+  external_debt_gdp: 0.45
+  fx_debt_share: 0.70
+  financial_openness: 0.90
+  swift_dependency: 0.68
+  evidence: [S2, S3]
+  confidence: low
+
+relations:
+- source: USA
+  target: CHN
+  type: sanction
+  weight: 9
+  buffer: market_access
+  evidence: [S1, S2]
+  note: OVERWATCH 法定禁止 Blackwell 级并对 H200 级推定拒绝 + Remote Access 云算力封堵 + BLADE 模型防提取
+- source: USA
+  target: SGP
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence: [S1, S2]
+  note: Chip Security 位置核验/防分流审计 + Remote Access 云端合规高压执法（民事罚款翻倍、10 年时效）
+- source: USA
+  target: MYS
+  type: sanction
+  weight: 6
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 东南亚数据中心与封测节点防转运核验升级
+- source: USA
+  target: NLD
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence: [S1, S2]
+  note: MATCH 150 天对齐施压：若未对齐半导体制造设备管制则强制触发美方单边限制
+- source: USA
+  target: JPN
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S1, S2]
+  note: MATCH 150 天对齐施压：芯片制造设备与关键材料对华管控升级
+- source: USA
+  target: KOR
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence: [S1, S2]
+  note: MATCH 150 天对齐施压 + HBM 先进键合设备与高带宽存储对华收紧
+- source: NLD
+  target: TWN
+  type: trade
+  weight: 7
+  buffer: market_access
+  evidence: [S2, S3]
+  note: 光刻机设备与先进制程扩产深度耦合（非星型跨链边）
+- source: JPN
+  target: TWN
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence: [S2, S3]
+  note: 日本光刻胶、硅片与刻蚀设备向台湾晶圆厂配套
+- source: KOR
+  target: TWN
+  type: trade
+  weight: 7
+  buffer: market_access
+  evidence: [S2, S3]
+  note: 韩国 HBM 存储与台湾 CoWoS 先进封装深度绑定
+- source: TWN
+  target: CHN
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 先进逻辑代工/封测合规核查外溢与高算力芯片流片收口
+- source: SGP
+  target: MYS
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S2, S3]
+  note: 新柔跨境数据中心与算力集群配套网络
+- source: SGP
+  target: UAE
+  type: substitute
+  semantics: reroute
+  weight: 4
+  evidence: [S2, S3]
+  note: 部分合规跨国主权 AI 算力投资与云数据中心订单向中东（阿联酋）分流承接
+- source: CHN
+  target: USA
+  type: demand_loss
+  weight: 8
+  share: 0.28
+  export_revenue_usd_bn: 65.0
+  evidence: [S1, S2]
+  note: 法定断供导致英伟达等美系算力芯片、设备与 EDA 对华渠道收入反噬与长期市场替代
+- source: CHN
+  target: NLD
+  type: demand_loss
+  weight: 7
+  share: 0.32
+  export_revenue_usd_bn: 11.5
+  evidence: [S2, S3]
+  note: 荷兰光刻设备（ASML）对华存量维保与设备订单反向回流收缩
+- source: CHN
+  target: JPN
+  type: demand_loss
+  weight: 6
+  share: 0.25
+  export_revenue_usd_bn: 18.0
+  evidence: [S2, S3]
+  note: 日本半导体设备与核心材料对华渠道收入反向回流收缩
+- source: CHN
+  target: KOR
+  type: demand_loss
+  weight: 6
+  share: 0.26
+  export_revenue_usd_bn: 28.0
+  evidence: [S2, S3]
+  note: 韩国 HBM 与先进存储/键合设备对华出口订单回流收缩
+
+export_loss:
+- source: CHN
+  target: USA
+  share: 0.28
+  export_revenue_usd_bn: 65.0
+  note: 美国对华先进算力芯片、半导体设备与 EDA 出口渠道敞口估算（约 650 亿美元基准，卫星账不入主级联）
+- source: CHN
+  target: NLD
+  share: 0.32
+  export_revenue_usd_bn: 11.5
+  note: 荷兰（ASML 等）半导体光刻设备对华年度出口与服务敞口估算（约 115 亿美元）
+- source: CHN
+  target: JPN
+  share: 0.25
+  export_revenue_usd_bn: 18.0
+  note: 日本半导体制造设备与关键材料对华年度出口敞口估算（约 180 亿美元）
+- source: CHN
+  target: KOR
+  share: 0.26
+  export_revenue_usd_bn: 28.0
+  note: 韩国 HBM 与先进存储芯片/键合设备对华出口敞口估算（约 280 亿美元）
