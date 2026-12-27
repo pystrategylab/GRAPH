@@ -526,9 +526,42 @@ def _render_card_panel(profile: Profile, api_key: str) -> None:
         if not mine:
             st.info("当前档案还没有卡片，可从下方沙盘起草一张。")
         else:
+            visible = mine
+            if profile.country_scale:
+                topic_icons = {
+                    "地缘博弈": "🌍 地缘博弈",
+                    "宏观金融": "💹 宏观金融",
+                    "社会议题": "👥 社会议题",
+                }
+                counts = {t: 0 for t in card_store.CARD_TOPICS}
+                for c in mine:
+                    t = card_store.card_topic(c)
+                    counts[t] = counts.get(t, 0) + 1
+                topic_choices = [f"全部 ({len(mine)})"] + [
+                    f"{topic_icons.get(t, t)} ({counts.get(t, 0)})"
+                    for t in card_store.CARD_TOPICS
+                    if counts.get(t, 0) > 0
+                ]
+                picked_topic_lbl = st.selectbox(
+                    "主题分类筛选",
+                    topic_choices,
+                    key=f"card_topic_filter_{profile.key}",
+                    help="按「地缘博弈 / 宏观金融 / 社会议题」快速筛选卡片，无需切换应用。",
+                )
+                if not picked_topic_lbl.startswith("全部"):
+                    sel_topic = next(
+                        (t for t in card_store.CARD_TOPICS if t in picked_topic_lbl),
+                        "",
+                    )
+                    if sel_topic:
+                        visible = [c for c in mine if card_store.card_topic(c) == sel_topic]
             options = {
-                f"{card.label} · {_STATUS_TEXT.get(card.status, card.status)} v{card.version}": card
-                for card in mine
+                (
+                    f"[{card_store.card_topic(card)}] {card.label} · {_STATUS_TEXT.get(card.status, card.status)} v{card.version}"
+                    if profile.country_scale
+                    else f"{card.label} · {_STATUS_TEXT.get(card.status, card.status)} v{card.version}"
+                ): card
+                for card in visible
             }
             chosen = st.selectbox("选择卡片", list(options), key=f"card_pick_{profile.key}")
             card = options[chosen]

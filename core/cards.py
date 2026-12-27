@@ -295,6 +295,8 @@ class Card:
     phenomenon: str = ""
     #: 政策工具（见 ``INSTRUMENTS``）。留空表示未标注，同构沿用 ``shock_type`` 旧逻辑。
     instrument: str = ""
+    #: 轻量主题分类标签（地缘博弈 / 宏观金融 / 社会议题），留空由 ``card_topic()`` 自动归类。
+    topic: str = ""
     #: 一张卡可以同时属于多个工具（2026-12-06）：``instrument`` 是主工具，
     #: 用于它自己的检索；本元组是「也属于」。例：小麦禁令 = price_shock + export_control。
     instruments: tuple[str, ...] = ()
@@ -540,6 +542,8 @@ class Card:
             payload["instruments"] = list(self.instruments)
         if self.as_of:
             payload["as_of"] = self.as_of
+        if self.topic:
+            payload["topic"] = self.topic
         if self.assumption_status != "fact":
             payload["assumption_status"] = self.assumption_status
         if self.stale_after_days != 90:
@@ -570,6 +574,79 @@ class Card:
             if self.ground_truth.magnitude_gap:
                 payload["ground_truth"]["magnitude_gap"] = self.ground_truth.magnitude_gap
         return payload
+
+
+CARD_TOPICS: tuple[str, ...] = ("地缘博弈", "宏观金融", "社会议题")
+
+_SOCIAL_KEYWORDS_EN = (
+    "labor",
+    "employment",
+    "pension",
+    "demographic",
+    "social",
+)
+_SOCIAL_KEYWORDS_ZH = (
+    "就业",
+    "失业",
+    "养老",
+    "社保",
+    "生育",
+    "民生",
+    "消费结构",
+    "灵活就业",
+)
+_GEO_KEYWORDS = (
+    "suez",
+    "hormuz",
+    "red_sea",
+    "ukraine",
+    "russia",
+    "taiwan",
+    "huawei",
+    "chip",
+    "rare_earth",
+    "s6088",
+    "bis_",
+    "iran",
+    "gulf_war",
+    "embargo",
+    "war",
+    "sanction",
+    "conflict",
+    "semiconductor",
+    "cocom",
+    "opec",
+    "oil_crisis",
+    "nord_stream",
+    "海峡",
+    "制裁",
+    "禁运",
+    "出口管制",
+    "实体清单",
+    "稀土",
+    "芯片",
+    "冷战",
+    "冲突",
+)
+
+
+def card_topic(card: Card) -> str:
+    """将国家/宏观尺度卡片归入「地缘博弈 / 宏观金融 / 社会议题」三大主题之一。"""
+    if card.topic in CARD_TOPICS:
+        return card.topic
+    haystack = f"{card.key} {card.label}".lower()
+    en_tokens = set(re.findall(r"[a-z]+", haystack))
+    if any(k in en_tokens for k in _SOCIAL_KEYWORDS_EN) or any(
+        k in haystack for k in _SOCIAL_KEYWORDS_ZH
+    ):
+        return "社会议题"
+    if (
+        card.instrument in ("export_control", "sanction", "blockade", "trade_restriction")
+        or card.phenomenon == "航运通道"
+        or any(k in haystack for k in _GEO_KEYWORDS)
+    ):
+        return "地缘博弈"
+    return "宏观金融"
 
 
 # ==========================================
@@ -693,6 +770,7 @@ def _card_from_payload(
         shock_type=str(payload.get("shock_type") or ""),
         phenomenon=str(payload.get("phenomenon") or ""),
         instrument=str(payload.get("instrument") or ""),
+        topic=str(payload.get("topic") or ""),
         instruments=tuple(
             str(item) for item in (payload.get("instruments") or []) if str(item).strip()
         ),
