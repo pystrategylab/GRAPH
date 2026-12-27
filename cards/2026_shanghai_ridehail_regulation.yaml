@@ -1,0 +1,264 @@
+key: 2026_shanghai_ridehail_regulation
+label: 2026 上海网约车新规（《上海市出租汽车条例》巡网融合与运力清退推演）
+profile: macro
+profiles:
+- macro
+- geo
+phenomenon: 贸易准入
+topic: 社会议题
+epicenter: SH_REG
+instrument: trade_restriction
+instruments:
+- trade_restriction
+- compliance_cost
+as_of: '2026-12-27'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 90
+time_window: 情景假设：2026年12月20日新修订《上海市出租汽车条例》施行后 18 个月全周期出清窗口（6 季度 · 含春节补投 1 万辆运力与租赁资产重组）
+narrative: >
+  2026 年 12 月 20 日新修订《上海市出租汽车条例》正式施行，首次将巡游出租车、网约车平台、聚合平台（高德/百度等）与租赁运力公司纳入统一法治框架（巡网融合）：
+  严守“沪人沪车双证合规”、禁止向无证/“大牌车”/“马甲车”派单（顶格罚款 500 万元）、公示抽成上限并整治恶性“特惠一口价”、实行 8 年期经营权与闲置 180 天收回的运力总量动态调控。
+  新规落地初期已显现剧烈结构分化：合规双证司机日流水普遍回暖 20%–100%，但市民反映高峰平均接驾时长拉长约 28%、特惠单减少，交通委随即宣布 2027 春节前动态补投约 1 万辆合规运力。
+  本卡构建 9 节点非星型多跳城市出行与就业生态网，穿透测算灰色租车公司、无证司机、聚合平台、B 端电车金融残值、同城外卖零工溢出池、乘客通勤体验与合规司机的全链路受创、受益与最优政策缓释杠杆。
+status: draft
+version: 1
+reviewer: 情景推演（基于 2026-12-20 施行条例与公开报道）
+updated_at: '2026-12-27'
+power_anchor:
+  reference_usd_tn: 1.0
+  note: 城市出行与就业子生态相对体量标定（非国别 GDP）
+sources:
+- 上海市人民政府 / 新修订《上海市出租汽车条例》（2026 年 12 月 20 日正式施行，巡网融合、500 万元顶格处罚、8 年经营权与 180 天闲置收回）
+- 上海市交通委与解放日报/上观新闻（2026-12）：全市合规网约车 10 万余辆、巡游车约 2 万辆、日均 200 万+ 单；澄清“一夜清退 8 万辆”不实，计划 2027 春节前补投约 1 万辆合规运力
+- 行业报道（2026-12）：新规落地初期合规司机日流水上涨 20%–100%，部分时段平均接驾时长延长约 28%，《网络预约出租汽车行业自律公约（2026版）》明示抽成上限与反低价内卷
+notes: >
+  草稿情景卡（status: draft，无 ground_truth，不参与历史回测）。
+  非星型多跳构造：SH_REG 直接监管 GREY_LEASE、UNLIC_DRIVER 与 AGG_PLAT（走 approved_capacity 合规运力占比口径）；
+  二跳传导至 COMMUTER（运力缺口/等车变长）、EV_FINANCE（退车潮砸向 B 端车贷坏账与二手电车残值）以及 DELIVERY_GIG（无证司机跨界涌入外卖/同城货运引发二次内卷）；
+  同时以 substitute 负极性边显式建模 COMPL_DRIVER（双证合规司机）与 TAXI_METRO（巡游出租车与轨交）的订单回流净受益。
+  口径纪律：主表读数为无量纲结构脆弱度指数（绝非流水% 或 GDP%）；震中 SH_REG 不计入受害排序，其民生拥堵与投诉反噬仅看 demand_loss 反向回流账。
+
+actors:
+- id: SH_REG
+  label: 上海市交通监管与《出租汽车条例》执法源
+  role: 震中
+  power: 96
+  control: 86
+  approved_capacity_share: 0.95
+  self_sufficiency: 0.90
+  export_markets: 15
+  export_to_shock_share: 0.10
+  evidence: [S1, S2]
+  confidence: high
+- id: GREY_LEASE
+  label: 「大牌车」灰色租赁公司与违规挂靠运力中介
+  role: 受害方
+  power: 30
+  control: 10
+  approved_capacity_share: 0.10
+  self_sufficiency: 0.12
+  export_markets: 3
+  export_to_shock_share: 0.55
+  fixed_cost_share: 0.62
+  stock_days: 25
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: UNLIC_DRIVER
+  label: 无证/单证「马甲车」与外牌网约车司机群体
+  role: 受害方
+  power: 34
+  control: 8
+  approved_capacity_share: 0.08
+  self_sufficiency: 0.15
+  export_markets: 4
+  export_to_shock_share: 0.50
+  fixed_cost_share: 0.46
+  stock_days: 20
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: AGG_PLAT
+  label: 聚合平台与长尾特惠网约车平台（高德/百度及中小平台）
+  role: 受害方
+  power: 68
+  control: 35
+  approved_capacity_share: 0.36
+  self_sufficiency: 0.42
+  export_markets: 8
+  export_to_shock_share: 0.30
+  fixed_cost_share: 0.34
+  stock_days: 90
+  evidence: [S1, S3]
+  confidence: medium
+- id: EV_FINANCE
+  label: B 端营运电车金融租赁与二手新能源车残值池（二跳资产端）
+  role: 受害方
+  power: 52
+  control: 20
+  approved_capacity_share: 0.32
+  self_sufficiency: 0.35
+  export_markets: 5
+  export_to_shock_share: 0.38
+  fixed_cost_share: 0.55
+  stock_days: 45
+  evidence: [S2, S3]
+  confidence: low
+- id: COMMUTER
+  label: 上海市民乘客与早晚高峰通勤群体（二跳等车与票价阵痛）
+  role: 受害方
+  power: 76
+  control: 25
+  approved_capacity_share: 0.58
+  self_sufficiency: 0.52
+  export_markets: 9
+  export_to_shock_share: 0.24
+  fixed_cost_share: 0.22
+  stock_days: 60
+  evidence: [S2, S3]
+  confidence: medium
+- id: DELIVERY_GIG
+  label: 外卖、闪送与同城货运灵活用工池（二三跳溢出内卷）
+  role: 受害方
+  power: 44
+  control: 14
+  approved_capacity_share: 0.40
+  self_sufficiency: 0.24
+  export_markets: 4
+  export_to_shock_share: 0.36
+  fixed_cost_share: 0.30
+  stock_days: 25
+  evidence: [S2, S3]
+  confidence: low
+- id: COMPL_DRIVER
+  label: 上海「双证合规」网约车司机群体（秩序回暖净受益方）
+  role: 受益方
+  power: 56
+  control: 28
+  approved_capacity_share: 0.92
+  self_sufficiency: 0.78
+  export_markets: 10
+  export_to_shock_share: 0.08
+  evidence: [S2, S3]
+  confidence: high
+- id: TAXI_METRO
+  label: 合规巡游出租车与轨交/公交体系（客流回流净受益方）
+  role: 受益方
+  power: 72
+  control: 42
+  approved_capacity_share: 0.95
+  self_sufficiency: 0.85
+  export_markets: 12
+  export_to_shock_share: 0.05
+  evidence: [S1, S2]
+  confidence: high
+
+relations:
+# 一跳：新条例直接合规执法（approved_capacity 合规运力占比口径）
+- source: SH_REG
+  target: GREY_LEASE
+  type: sanction
+  buffer: approved_capacity
+  weight: 9.5
+  note: 严查非营运「大牌车」挂靠与层层转租，灰色租车公司面临集中解约与资产闲置
+- source: SH_REG
+  target: UNLIC_DRIVER
+  type: sanction
+  buffer: approved_capacity
+  weight: 9.2
+  note: 严格落实「沪人沪车双证」与线上线下人车一致，无证与马甲车被平台直接断单清退
+- source: SH_REG
+  target: AGG_PLAT
+  type: sanction
+  buffer: approved_capacity
+  weight: 7.8
+  note: 聚合平台与网约车平台纳入统一法治监管，违规派单顶格罚 500 万元并限制特惠低价倾销
+
+# 二跳：合规清退引发的资产端、平台端与通勤端级联（非星型多跳）
+- source: GREY_LEASE
+  target: EV_FINANCE
+  type: trade
+  buffer: market_access
+  weight: 8.2
+  note: 灰色租车公司集中退租违约，直接冲击 B 端营运电车金融租赁坏账与二手电车残值
+- source: UNLIC_DRIVER
+  target: GREY_LEASE
+  type: trade
+  buffer: market_access
+  weight: 7.5
+  note: 无证司机停跑集中退车、要求退押金，双向加速灰色运力中介现金流断裂
+- source: UNLIC_DRIVER
+  target: AGG_PLAT
+  type: trade
+  buffer: market_access
+  weight: 6.8
+  note: 长尾低价运力骤减导致中小平台与聚合渠道短期运力供给缺口与 GMV 收缩
+- source: AGG_PLAT
+  target: COMMUTER
+  type: trade
+  buffer: market_access
+  weight: 7.2
+  note: 过渡期特惠一口价减少、高峰期平均接驾时长拉长约 28%，乘客通勤时间与货币成本抬升
+- source: UNLIC_DRIVER
+  target: COMMUTER
+  type: trade
+  buffer: market_access
+  weight: 5.5
+  note: 远郊与夜间低价运力短期退场，部分非核心区域打车响应变慢
+
+# 二三跳：失血无证司机跨界分流，挤压同城外卖与货运蓄水池
+- source: UNLIC_DRIVER
+  target: DELIVERY_GIG
+  type: trade
+  buffer: market_access
+  weight: 7.8
+  note: 被清退的无证网约车司机转向外卖、闪送与同城货运，推高同城零工供给内卷
+- source: GREY_LEASE
+  target: DELIVERY_GIG
+  type: trade
+  buffer: market_access
+  weight: 5.0
+  note: 部分滞留纯电车辆被改装或转投同城货拉拉/城配短途拉货，加剧运价竞争
+
+# 结构性净受益边（substitute 负极性：合规双证司机与巡游出租/轨交承接退出运力的优质订单）
+- source: SH_REG
+  target: COMPL_DRIVER
+  type: substitute
+  weight: 8.2
+  rent: 0.18
+  semantics: reroute
+  polarity: -1
+  beneficiary: COMPL_DRIVER
+  note: 清退无证低价车与限制恶性一口价后，合规双证司机接单率提升、日流水普遍上涨 20%–100%
+- source: UNLIC_DRIVER
+  target: COMPL_DRIVER
+  type: substitute
+  weight: 6.5
+  rent: 0.14
+  semantics: reroute
+  polarity: -1
+  beneficiary: COMPL_DRIVER
+  note: 无证运力腾出的日均高价值通勤与机场高铁订单直接回流合规双证司机
+- source: AGG_PLAT
+  target: TAXI_METRO
+  type: substitute
+  weight: 6.8
+  rent: 0.12
+  semantics: reroute
+  polarity: -1
+  beneficiary: TAXI_METRO
+  note: 高峰打车溢价与等车变长促使部分乘客回流巡游出租车与上海轨交/公交体系
+
+feedback_edges:
+- source: COMMUTER
+  target: SH_REG
+  type: demand_loss
+  weight: 7.0
+  share: 0.22
+  note: 过渡期打车难与接驾时长延长形成民生投诉压力，倒逼交通委春节前动态补投 1 万辆合规运力
+- source: COMMUTER
+  target: AGG_PLAT
+  type: demand_loss
+  weight: 6.5
+  share: 0.24
+  note: 特惠单减少叠加等待时间拉长，导致价格敏感乘客转向轨交并反噬平台订单量

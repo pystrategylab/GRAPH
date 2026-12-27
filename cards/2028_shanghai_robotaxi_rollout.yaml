@@ -1,0 +1,248 @@
+key: 2028_shanghai_robotaxi_rollout
+label: 2028–2030 上海 Robotaxi 规模化获牌入场（巡网融合动态配额第二回合）
+profile: macro
+profiles:
+- macro
+- geo
+phenomenon: 技术替代就业
+topic: 社会议题
+epicenter: ROBOTAXI
+instrument: tech_displacement
+instruments:
+- tech_displacement
+as_of: '2026-12-27'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 90
+time_window: 情景假设：2028–2030 年上海依托《出租汽车条例》8 年经营权动态水闸分批放行 Robotaxi 商业牌照后 18 个月冲击窗口
+narrative: >
+  承接 2026 年 12 月上海《出租汽车条例》完成灰色运力清退与“总量动态调控”制度建闸之后（第一回合），
+  2028–2030 年随着 L4 级前装量产 Robotaxi 单车成本下探至临界点，上海在浦东、嘉定、临港及中心城区边缘逐步通过
+  动态经营权配额释放数万辆级无人驾驶商业运力（第二回合）。
+  本情景卡专门与第一回合形成「状态继承连环兵棋」：检验第一回合的大赢家（合规双证网约车司机与巡游出租车）在第二回合遭遇
+  AI 物理替代时的反转压力、B 端传统营运电车金融与外卖/同城货运蓄水池的「连环双杀」放大效应，以及市民乘客从第一回合阵痛方
+  翻转为第二回合净受益方的结构逆转。
+status: draft
+version: 1
+reviewer: 情景推演（上海出行连环兵棋 Round 2）
+updated_at: '2026-12-27'
+power_anchor:
+  reference_usd_tn: 1.0
+  note: 城市智能网联出行子生态相对体量标定（与 Round 1 共用节点代码以支持状态继承连环推演）
+sources:
+- 上海市智能网联汽车示范运营与无驾驶人商业化政策路线（浦东/临港/嘉定）
+- 新修订《上海市出租汽车条例》（2026-12-20 施行：总量动态调控与 8 年经营权退出机制）
+- 萝卜快跑 / Pony.ai / WeRide 2025–2026 公开单车硬件成本与城市 UE 经济性披露
+notes: >
+  草稿情景卡（status: draft，无 ground_truth，不参与历史回测）。
+  与 Round 1（2026_shanghai_ridehail_regulation）严格共享核心节点 ID（COMPL_DRIVER / TAXI_METRO / AGG_PLAT /
+  EV_FINANCE / DELIVERY_GIG / COMMUTER / SH_REG），以支持 core.multi_round 状态继承连环兵棋。
+  本卡属于「技术替代就业」现象组，自动对接 1811 动力织布机 / 1970 ATM / 1980 Excel / 1998 电商四张真实历史验证卡。
+  震中 ROBOTAXI 严格分账不计受害，主表读数为无量纲结构脆弱度指数（绝非真实失业率% 或 GDP%）。
+
+actors:
+- id: ROBOTAXI
+  label: L4 无人驾驶商业车队与智驾主机厂（Round 2 技术冲击源）
+  role: 震中
+  power: 94
+  control: 76
+  self_sufficiency: 0.90
+  export_markets: 16
+  export_to_shock_share: 0.10
+  evidence: [S1, S3]
+  confidence: medium
+- id: COMPL_DRIVER
+  label: 上海「双证合规」网约车司机群体（从 R1 大赢家翻转为 R2 頭号受压方）
+  role: 受害方
+  power: 56
+  control: 24
+  self_sufficiency: 0.22
+  export_markets: 5
+  export_to_shock_share: 0.44
+  fixed_cost_share: 0.48
+  stock_days: 55
+  evidence: [S2, S3]
+  confidence: medium
+- id: TAXI_METRO
+  label: 传统巡游出租车车队（高份子钱/固定折旧受无人车正面分流）
+  role: 受害方
+  power: 62
+  control: 34
+  self_sufficiency: 0.34
+  export_markets: 6
+  export_to_shock_share: 0.36
+  fixed_cost_share: 0.56
+  stock_days: 75
+  evidence: [S2, S3]
+  confidence: medium
+- id: EV_FINANCE
+  label: B 端传统营运电车金融租赁与二手残值池（R1+R2 资产端连环双杀）
+  role: 受害方
+  power: 48
+  control: 18
+  self_sufficiency: 0.28
+  export_markets: 5
+  export_to_shock_share: 0.40
+  fixed_cost_share: 0.55
+  stock_days: 40
+  evidence: [S2, S3]
+  confidence: low
+- id: DELIVERY_GIG
+  label: 外卖、闪送与同城货运灵活用工池（R1+R2 劳动力溢出连环双杀）
+  role: 受害方
+  power: 44
+  control: 12
+  self_sufficiency: 0.20
+  export_markets: 4
+  export_to_shock_share: 0.40
+  fixed_cost_share: 0.30
+  stock_days: 25
+  evidence: [S1, S3]
+  confidence: low
+- id: AGG_PLAT
+  label: 传统聚合平台与无自研智驾的中小出行平台（抽成管道边缘化风险）
+  role: 受害方
+  power: 66
+  control: 32
+  self_sufficiency: 0.44
+  export_markets: 8
+  export_to_shock_share: 0.28
+  fixed_cost_share: 0.34
+  stock_days: 90
+  evidence: [S1, S3]
+  confidence: medium
+- id: SH_REG
+  label: 上海市交通监管与就业维稳协调部门（动态配额水闸平衡压力）
+  role: 受害方
+  power: 88
+  control: 80
+  self_sufficiency: 0.68
+  export_markets: 12
+  export_to_shock_share: 0.16
+  fixed_cost_share: 0.58
+  stock_days: 150
+  evidence: [S1, S2]
+  confidence: medium
+- id: COMMUTER
+  label: 上海市民乘客与早晚高峰通勤群体（从 R1 阵痛方翻转为 R2 净受益方）
+  role: 受益方
+  power: 78
+  control: 26
+  self_sufficiency: 0.72
+  export_markets: 12
+  export_to_shock_share: 0.08
+  evidence: [S1, S3]
+  confidence: medium
+- id: AV_INFRA
+  label: 智驾远程安全员、车队运维场站、车路云与高阶机电技工（新基建受益池）
+  role: 受益方
+  power: 60
+  control: 35
+  self_sufficiency: 0.80
+  export_markets: 14
+  export_to_shock_share: 0.06
+  evidence: [S1, S3]
+  confidence: medium
+
+relations:
+# 一跳：Robotaxi 对标准化有人驾驶运力的直接技术替代（tech_substitution 口径）
+- source: ROBOTAXI
+  target: COMPL_DRIVER
+  type: trade
+  buffer: tech_substitution
+  weight: 8.8
+  note: 24 小时低成本无人驾驶直接替代平峰、夜间与标准化点对点合规网约车订单
+- source: ROBOTAXI
+  target: TAXI_METRO
+  type: trade
+  buffer: tech_substitution
+  weight: 7.8
+  note: 无人驾驶抢占机场、枢纽与中心城区外围高价值巡游出租车客流，挤压传统份子钱模式
+- source: ROBOTAXI
+  target: AGG_PLAT
+  type: trade
+  buffer: tech_substitution
+  weight: 6.2
+  note: 具备自研智驾与主机厂直营入口的 Robotaxi 运营方削弱纯第三方聚合平台议价权
+
+# 二跳：合规司机退场触发的传统电车残值折价、零工蓄水池二次涌入与就业协调压力
+- source: COMPL_DRIVER
+  target: EV_FINANCE
+  type: trade
+  buffer: market_access
+  weight: 7.5
+  note: 有人驾驶合规司机提前退租或换车意愿骤降，叠加前装 L4 专用车迭代压低传统 B 端营运电车残值
+- source: TAXI_METRO
+  target: EV_FINANCE
+  type: trade
+  buffer: market_access
+  weight: 6.0
+  note: 传统巡游出租车队缩减传统营运车辆采购与更新周期
+- source: COMPL_DRIVER
+  target: DELIVERY_GIG
+  type: trade
+  buffer: market_access
+  weight: 7.8
+  note: 从网约车退出的专职司机二次涌入外卖、闪送与同城货运池，叠加无人配送车挤压单价
+- source: TAXI_METRO
+  target: DELIVERY_GIG
+  type: trade
+  buffer: market_access
+  weight: 5.5
+  note: 巡游车富余劳动力向短途同城配送与代驾市场分流
+- source: COMPL_DRIVER
+  target: SH_REG
+  type: trade
+  buffer: market_access
+  weight: 6.0
+  note: 本地双证合规司机收入再度承压，倒逼交通监管收紧 Robotaxi 放牌节奏与运营时段
+- source: TAXI_METRO
+  target: SH_REG
+  type: trade
+  buffer: market_access
+  weight: 5.5
+  note: 本地巡游车企与就业底盘承压对市政交通统筹形成政策约束
+
+# 结构性净受益边（substitute 负极性：市民享受低价全天候运力 + 新基建运维吸纳技术与转型就业）
+- source: ROBOTAXI
+  target: COMMUTER
+  type: substitute
+  weight: 8.0
+  rent: 0.16
+  semantics: reroute
+  polarity: -1
+  beneficiary: COMMUTER
+  note: 24 小时全天候标准化无人车补齐高峰与夜间运力，打车成本与等待时长显著回落
+- source: ROBOTAXI
+  target: AV_INFRA
+  type: substitute
+  weight: 7.8
+  rent: 0.16
+  semantics: reroute
+  polarity: -1
+  beneficiary: AV_INFRA
+  note: 无人车规模化拉动远程脱困安全员、超充维保场站、高精地图与车路云基建岗位爆发
+- source: COMPL_DRIVER
+  target: AV_INFRA
+  type: substitute
+  weight: 5.2
+  rent: 0.12
+  semantics: reroute
+  polarity: -1
+  beneficiary: AV_INFRA
+  note: 熟悉路况与安全规范的上海双证合规司机可优先转岗远程安全员、车队调度与高端专车礼宾服务
+
+feedback_edges:
+- source: SH_REG
+  target: ROBOTAXI
+  type: demand_loss
+  weight: 7.5
+  share: 0.28
+  note: 若人类司机失业过快或出现重大安全事故，监管可瞬间通过「总量动态调控水闸」冻结 Robotaxi 新增配额
+- source: COMPL_DRIVER
+  target: AGG_PLAT
+  type: demand_loss
+  weight: 5.8
+  share: 0.18
+  note: 专职有人车队流失削弱平台在复杂极端天气与定制专车场景的履约弹性

@@ -1,22 +1,22 @@
 {
-  "generated_at": "2026-12-27T17:51:36",
+  "generated_at": "2026-12-27T18:12:26",
   "cards": {
-    "total": 102,
+    "total": 104,
     "verified": 77,
-    "draft": 25,
+    "draft": 27,
     "historical": 77,
     "load_problems": []
   },
   "warnings": {
-    "cards_with_warnings": 48,
-    "total_warnings": 150
+    "cards_with_warnings": 50,
+    "total_warnings": 177
   },
   "fact_gate": {
     "counts": {
       "counterfactual": 5,
-      "scenario": 20,
-      "draft": 25,
-      "evidence_gap": 5,
+      "scenario": 22,
+      "draft": 27,
+      "evidence_gap": 7,
       "stale": 0
     },
     "cards": {
@@ -692,6 +692,13 @@
         "evidence_gap": false,
         "stale": false
       },
+      "2026_shanghai_ridehail_regulation": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": true,
+        "stale": false
+      },
       "2026_shipping_carbon_levy": {
         "counterfactual": false,
         "scenario": true,
@@ -732,6 +739,13 @@
         "scenario": true,
         "draft": true,
         "evidence_gap": false,
+        "stale": false
+      },
+      "2028_shanghai_robotaxi_rollout": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": true,
         "stale": false
       }
     }
