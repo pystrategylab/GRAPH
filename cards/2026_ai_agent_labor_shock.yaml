@@ -1,0 +1,344 @@
+key: 2026_ai_agent_labor_shock
+label: 2026–2028 生成式 AI 与 Agent 规模化落地对就业与消费结构的级联冲击
+profile: macro
+profiles:
+- macro
+- geo
+epicenter: AI_LAB
+instrument: trade_restriction
+instruments:
+- trade_restriction
+- compliance_cost
+phenomenon: 贸易准入
+as_of: '2026-12-26'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 90
+time_window: 情景假设：前沿编程/办公/多模态 Agent 规模化渗透后 18 个月（6 季度）就业、消费与财税级联窗口
+narrative: >
+  2026–2028 年前沿大模型从「对话助手」跨越至可自主执行工作流的「AI Agent」，在编程开发、客服外包、文案设计、
+  初级金融审计与企业中层流程审批环节触发规模化岗位重构。本情景卡构建 9 节点非星型多跳就业-消费-财税网络，
+  核心区分三层传导：① 一跳直接替代（客服/文案/外包 BPO、初级程序员 IT、初级金融法务，走 tech_substitution 技能不可替代壁垒口径）；
+  ② 二跳组织扁平化与城市消费收缩（中层管理协调岗、城市写字楼/餐饮/中高端服务业，走 market_access 需求池口径）；
+  ③ 三跳「蓄水池内卷挤出」与财政承压（网约车/外卖等灵活就业蓄水池被白领转行拥挤摊薄单价，地方个税与社保基数承压）；
+  同时显式建模结构性承接受益节点（AI 架构/电力基建/物理照护与蓝领技工，substitute 负极性承接）与双向需求回流（裁员过快反噬
+  SaaS 席位与 AI 付费需求），用于定量识别谁最先扛不住、哪些政策护盾真管用、哪些只是 0pp 白花钱。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-12-26'
+power_anchor:
+  reference_usd_tn: 10.0
+  note: 行业/就业池相对体量锚定（非国别 GDP 排名）
+sources:
+- IMF Staff Discussion Note (2024) — Gen-AI: Artificial Intelligence and the Future of Work（发达经济体约 60%、新兴市场约 40% 岗位暴露，其中约半数面临替代压力）
+- Goldman Sachs Global Investment Research (2023/2025) — The Potentially Large Effects of Artificial Intelligence on Economic Growth（行政/文书与法律/编程高频任务自动化敞口）
+- ILO (2025) — Generative AI and Jobs: Refined Global Index of Occupational Exposure（文书、客服、初级数字内容岗暴露度居首，体力/照护/高阶架构抗替代最强）
+notes: >
+  草稿情景卡（status: draft，无 ground_truth，不参与历史回测）。
+  非星型多跳结构：AI_LAB 不直接连接 URBAN_SVC、GIG_LABOR 与 FISCAL_SS，这三者完全经由一跳/二跳白领裁员与消费收缩传导，
+  用来检验“不被 AI 直接替代的行业（如灵活就业蓄水池与城市服务业）会不会反而遭遇二三跳重锤”。
+  口径纪律：① 震中 AI_LAB 的触发标记绝不计入受害排序，其自身代价仅看 demand_loss 回流与 export_loss 卫星账；
+  ② 直接受 AI 替代的一跳岗位走 tech_substitution（由不可替代人类技能壁垒 self_sufficiency 决定等效缓冲）；
+  ③ 受消费/订单萎缩或劳动力拥挤冲击的二三跳池走 market_access（由需求与就业市场多元化 export_markets 与集中度决定）；
+  ④ 主表读数为无量纲结构脆弱度指数（绝非失业率% 或 GDP%）。
+
+actors:
+- id: AI_LAB
+  label: 前沿大模型与 Agent 供给侧（技术冲击源）
+  role: 震中
+  power: 95
+  control: 78
+  gdp_usd_tn: 3.5
+  asset_multiplier: 1.6
+  stock_days: 120
+  volatility: 0.35
+  strategic_intent_group: 1
+  self_sufficiency: 0.88
+  export_markets: 18
+  export_to_shock_share: 0.12
+  evidence: [S1, S2]
+  confidence: medium
+- id: CONTENT_BPO
+  label: 客服、翻译、基础文案与设计外包（BPO 高暴露白领）
+  role: 受害方
+  power: 32
+  control: 10
+  gdp_usd_tn: 1.4
+  asset_multiplier: 2.3
+  stock_days: 45
+  volatility: 0.55
+  strategic_intent_group: 2
+  self_sufficiency: 0.14
+  export_markets: 4
+  export_to_shock_share: 0.42
+  fixed_cost_share: 0.35
+  evidence: [S1, S2, S3]
+  confidence: low
+- id: JUNIOR_IT
+  label: 初级程序员、测试、数据分析与外包 IT 岗
+  role: 受害方
+  power: 46
+  control: 16
+  gdp_usd_tn: 2.2
+  asset_multiplier: 2.0
+  stock_days: 90
+  volatility: 0.48
+  strategic_intent_group: 2
+  self_sufficiency: 0.28
+  export_markets: 7
+  export_to_shock_share: 0.34
+  fixed_cost_share: 0.30
+  evidence: [S1, S2, S3]
+  confidence: low
+- id: FIN_LEGAL
+  label: 初级金融分析、审计、基础法务与合规审核岗
+  role: 受害方
+  power: 52
+  control: 24
+  gdp_usd_tn: 2.6
+  asset_multiplier: 1.9
+  stock_days: 120
+  volatility: 0.38
+  strategic_intent_group: 2
+  self_sufficiency: 0.44
+  export_markets: 6
+  export_to_shock_share: 0.26
+  fixed_cost_share: 0.38
+  evidence: [S1, S2, S3]
+  confidence: low
+- id: MID_MGMT
+  label: 企业中层流程协调、行政文秘与审批岗（组织扁平化）
+  role: 受害方
+  power: 40
+  control: 18
+  gdp_usd_tn: 1.9
+  asset_multiplier: 2.1
+  stock_days: 75
+  volatility: 0.42
+  strategic_intent_group: 2
+  self_sufficiency: 0.32
+  export_markets: 5
+  export_to_shock_share: 0.30
+  fixed_cost_share: 0.40
+  evidence: [S1, S2]
+  confidence: low
+- id: URBAN_SVC
+  label: 城市中高端消费、写字楼与现代服务业（二跳消费传导）
+  role: 受害方
+  power: 68
+  control: 28
+  gdp_usd_tn: 5.5
+  asset_multiplier: 2.4
+  stock_days: 40
+  volatility: 0.36
+  strategic_intent_group: 3
+  self_sufficiency: 0.50
+  export_markets: 9
+  export_to_shock_share: 0.28
+  fixed_cost_share: 0.55
+  evidence: [S1, S2]
+  confidence: low
+- id: GIG_LABOR
+  label: 网约车、外卖与灵活就业「蓄水池」（三跳内卷挤出）
+  role: 受害方
+  power: 42
+  control: 12
+  gdp_usd_tn: 1.8
+  asset_multiplier: 2.5
+  stock_days: 30
+  volatility: 0.52
+  strategic_intent_group: 3
+  self_sufficiency: 0.20
+  export_markets: 4
+  export_to_shock_share: 0.40
+  fixed_cost_share: 0.32
+  evidence: [S1, S3]
+  confidence: low
+- id: FISCAL_SS
+  label: 地方财税、个税基数与社保/失业金池（二三跳财政承压）
+  role: 受害方
+  power: 65
+  control: 40
+  gdp_usd_tn: 4.8
+  asset_multiplier: 1.8
+  stock_days: 150
+  volatility: 0.28
+  strategic_intent_group: 3
+  self_sufficiency: 0.56
+  export_markets: 12
+  export_to_shock_share: 0.20
+  fixed_cost_share: 0.60
+  evidence: [S1, S2]
+  confidence: low
+- id: AI_INFRA
+  label: AI 架构/电力运维、具身照护与高阶蓝领技工（承接与受益池）
+  role: 受益方
+  power: 58
+  control: 36
+  gdp_usd_tn: 3.1
+  asset_multiplier: 1.5
+  stock_days: 110
+  volatility: 0.30
+  strategic_intent_group: 3
+  self_sufficiency: 0.78
+  export_markets: 14
+  export_to_shock_share: 0.08
+  evidence: [S1, S3]
+  confidence: low
+
+relations:
+# 一跳：AI Agent 直接任务替代（技术替代口径 tech_substitution：由不可替代技能壁垒 self_sufficiency 决定缓冲）
+- source: AI_LAB
+  target: CONTENT_BPO
+  type: trade
+  buffer: tech_substitution
+  weight: 9.0
+  note: 多模态与客服 Agent 直接自动化标准化文案、翻译、基础设计与一线客服任务
+- source: AI_LAB
+  target: JUNIOR_IT
+  type: trade
+  buffer: tech_substitution
+  weight: 8.5
+  note: Coding Agent 接管样板代码、单元测试与初级外包开发，压缩初级研发 HC
+- source: AI_LAB
+  target: FIN_LEGAL
+  type: trade
+  buffer: tech_substitution
+  weight: 7.5
+  note: 文档审核、财报初稿与尽调检索自动化，压缩初级分析师与律师助理需求
+- source: AI_LAB
+  target: MID_MGMT
+  type: trade
+  buffer: tech_substitution
+  weight: 6.5
+  note: AI 协同汇报与流程自动化削减纯上传下达型中层与行政文秘岗位
+
+# 二跳：组织扁平化与白领消费收缩（非星型关键路径）
+- source: CONTENT_BPO
+  target: MID_MGMT
+  type: trade
+  buffer: tech_substitution
+  weight: 5.5
+  note: 基层内容与客服团队缩编后，对应管理层级与项目经理岗位同步压缩
+- source: JUNIOR_IT
+  target: MID_MGMT
+  type: trade
+  buffer: tech_substitution
+  weight: 5.5
+  note: 研发小团队人效倍增后，中层研发管理与外包协调岗需求萎缩
+- source: JUNIOR_IT
+  target: URBAN_SVC
+  type: trade
+  buffer: market_access
+  weight: 7.0
+  note: 高薪科技白领就业预期转弱与降薪，直接传导至城市中高端餐饮、租房与可选消费
+- source: CONTENT_BPO
+  target: URBAN_SVC
+  type: trade
+  buffer: market_access
+  weight: 6.5
+  note: 大规模白领办公群体收缩，拉低写字楼通勤消费、咖啡轻食与商业地产出租率
+- source: FIN_LEGAL
+  target: URBAN_SVC
+  type: trade
+  buffer: market_access
+  weight: 6.0
+  note: 金融与专业服务业初级编制收缩，影响核心商圈高端服务与商务消费
+- source: MID_MGMT
+  target: URBAN_SVC
+  type: trade
+  buffer: market_access
+  weight: 5.5
+  note: 家庭房贷与教育支出主力群体收入预期承压，引发预防性储蓄上升与消费降级
+
+# 三跳：灵活就业「蓄水池」内卷挤出 + 地方财税社保承压
+- source: CONTENT_BPO
+  target: GIG_LABOR
+  type: trade
+  buffer: market_access
+  weight: 7.8
+  note: 溢出白领涌入网约车、外卖、自媒体与零工平台，供给激增摊薄人均单价与接单率
+- source: MID_MGMT
+  target: GIG_LABOR
+  type: trade
+  buffer: market_access
+  weight: 6.2
+  note: 中年转岗群体被迫下沉至灵活就业池，进一步加剧零工市场内卷
+- source: URBAN_SVC
+  target: GIG_LABOR
+  type: trade
+  buffer: market_access
+  weight: 6.5
+  note: 城市消费与外卖/打车总需求同步走弱，对灵活就业形成「供给增 + 需求降」双向挤压
+- source: JUNIOR_IT
+  target: FISCAL_SS
+  type: trade
+  buffer: market_access
+  weight: 6.0
+  note: 高边际税率科技个税与社保缴费基数收缩
+- source: URBAN_SVC
+  target: FISCAL_SS
+  type: trade
+  buffer: market_access
+  weight: 7.0
+  note: 城市服务业增值税、商办税收下降与失业救济/再培训支出同步上升
+- source: FIN_LEGAL
+  target: FISCAL_SS
+  type: trade
+  buffer: market_access
+  weight: 5.5
+  note: 金融与专业服务业高税基岗位增速放缓
+
+# 结构性承接与受益边（负极性 substitute：稀缺物理技能、算力电力基建与高阶人机协同岗吸纳资本与溢价）
+- source: AI_LAB
+  target: AI_INFRA
+  type: substitute
+  weight: 7.5
+  rent: 0.16
+  semantics: reroute
+  polarity: -1
+  beneficiary: AI_INFRA
+  note: AI 资本开支爆发拉动电力电网、数据中心运维、高级架构师与具身服务需求溢价
+- source: JUNIOR_IT
+  target: AI_INFRA
+  type: substitute
+  weight: 5.0
+  rent: 0.12
+  semantics: reroute
+  polarity: -1
+  beneficiary: AI_INFRA
+  note: 头部工程师与跨界技术人才向 AI 系统工程、安全审计与软硬件集成迁移并获溢价
+
+feedback_edges:
+- source: URBAN_SVC
+  target: AI_LAB
+  type: demand_loss
+  weight: 7.0
+  share: 0.22
+  note: 若就业与消费收缩过快，C 端订阅、广告与中小企业数字预算萎缩反噬 AI 商业化变现
+- source: JUNIOR_IT
+  target: AI_LAB
+  type: demand_loss
+  weight: 6.5
+  share: 0.18
+  note: 企业按「员工席位」付费的 SaaS 与开发工具因裁员出现席位缩水反噬（Seat Cannibalization）
+- source: CONTENT_BPO
+  target: URBAN_SVC
+  type: demand_loss
+  weight: 6.0
+  share: 0.14
+  note: 办公外包萎缩带来的写字楼空置与周边配套商户回流减收
+
+export_loss:
+- source: URBAN_SVC
+  target: AI_LAB
+  share: 0.22
+  export_revenue_usd_bn: 180.0
+  note: 消费与中小企业预算收缩对全球/区域 AI 云与应用层年化商业化收入的反噬敞口（情景假设基准 1800 亿美元池）
+- source: JUNIOR_IT
+  target: AI_LAB
+  share: 0.18
+  export_revenue_usd_bn: 120.0
+  note: 按人头席位计费的软件/SaaS 与开发工具因初级白领裁员产生的席位回流敞口（情景假设基准 1200 亿美元池）
