@@ -1,0 +1,163 @@
+key: 1970_atm_bank_tellers
+label: 1970–2000 美国 ATM 自动取款机普及与银行柜员结构分化
+profile: macro
+profiles:
+- macro
+- geo
+phenomenon: 技术替代就业
+topic: 社会议题
+epicenter: ATM_NET
+instrument: tech_displacement
+steps: 6
+step_days: 180
+time_window: 1970年—2000年（美国 ATM 从零普及至超 40 万台）
+narrative: >
+  ATM 自动取款机普及后，单家银行网点所需现金柜员人数下降约三分之一，后台纯现金清点、纸质支票录入与纯现金窗口外包岗大幅收缩；
+  但借助单网点运营成本下降，银行得以在城市增设更多零售网点，成功完成技能升维的综合关系柜员转向理财、信贷与高信任客户咨询（杰文斯悖论边界案例），
+  ATM 设备运维工程师与零售财富顾问则逆势增长。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于 Bessen 2015 与 BLS 实证文献 2026-12-27）
+updated_at: '2026-12-27'
+sources:
+- James Bessen (2015), "Toil and Technology", IMF Finance & Development / Learning by Doing (Yale University Press)
+- U.S. Bureau of Labor Statistics (BLS) — Bank Tellers & Financial Clerks Employment Series (1970–2010)
+- Federal Reserve Payments Study — Decline of Paper Check Clearing Volume
+actors:
+- id: ATM_NET
+  label: ATM 自动取款机与电子支付网络（技术冲击源）
+  role: 震中
+  power: 88
+  control: 70
+  self_sufficiency: 0.90
+  evidence: [S1, S2]
+  confidence: medium
+- id: CASH_CLERK
+  label: 纯存取款现金核对与后台票据录入员（高替代暴露）
+  role: 受害方
+  power: 36
+  self_sufficiency: 0.14
+  export_markets: 4
+  export_to_shock_share: 0.45
+  fixed_cost_share: 0.34
+  stock_days: 45
+  evidence: [S1, S2]
+  confidence: medium
+- id: CHECK_CLR
+  label: 纸质支票手工清算与押运外包链（二跳萎缩）
+  role: 受害方
+  power: 42
+  self_sufficiency: 0.28
+  export_markets: 5
+  export_to_shock_share: 0.36
+  fixed_cost_share: 0.38
+  stock_days: 60
+  evidence: [S2, S3]
+  confidence: medium
+- id: SMALL_BRANCH
+  label: 单一现金业务型传统储蓄网点（二跳成本挤压）
+  role: 受害方
+  power: 50
+  self_sufficiency: 0.42
+  export_markets: 7
+  export_to_shock_share: 0.26
+  fixed_cost_share: 0.48
+  stock_days: 90
+  evidence: [S1, S2]
+  confidence: low
+- id: REL_TELLER
+  label: 升维转型的综合关系/理财咨询柜员（高技能壁垒缓冲）
+  role: 受害方
+  power: 58
+  self_sufficiency: 0.66
+  export_markets: 10
+  export_to_shock_share: 0.14
+  fixed_cost_share: 0.28
+  stock_days: 110
+  evidence: [S1, S2]
+  confidence: medium
+- id: FIN_TECH
+  label: ATM 硬件运维工程师与零售财富顾问（结构受益方）
+  role: 受益方
+  power: 62
+  self_sufficiency: 0.82
+  export_markets: 13
+  export_to_shock_share: 0.05
+  evidence: [S1, S2]
+  confidence: medium
+relations:
+- source: ATM_NET
+  target: CASH_CLERK
+  type: trade
+  buffer: tech_substitution
+  weight: 9.0
+  evidence: [S1, S2]
+  note: ATM 与自动记账直接替代纯存取款与后台纸质票据录入
+- source: ATM_NET
+  target: CHECK_CLR
+  type: trade
+  buffer: tech_substitution
+  weight: 6.5
+  evidence: [S2, S3]
+  note: 电子交易替代纸质支票手工清分与押运需求
+- source: CASH_CLERK
+  target: CHECK_CLR
+  type: trade
+  buffer: market_access
+  weight: 6.5
+  evidence: [S2, S3]
+  note: 现金柜面业务量缩减二跳压缩配套票据清分外包订单
+- source: CASH_CLERK
+  target: SMALL_BRANCH
+  type: trade
+  buffer: market_access
+  weight: 6.0
+  evidence: [S1, S2]
+  note: 仅靠基础存取款引流的传统网点客流下滑
+- source: ATM_NET
+  target: REL_TELLER
+  type: trade
+  buffer: tech_substitution
+  weight: 5.0
+  evidence: [S1, S2]
+  note: 综合柜员虽丧失机械现金业务，但依托高信任理财/信贷技能壁垒成功缓冲
+- source: ATM_NET
+  target: FIN_TECH
+  type: substitute
+  weight: 7.0
+  rent: 0.15
+  semantics: reroute
+  evidence: [S1, S2]
+  note: 网点扩容与设备运维催生 ATM 工程与财富咨询新岗位需求
+- source: REL_TELLER
+  target: FIN_TECH
+  type: substitute
+  weight: 5.5
+  rent: 0.12
+  semantics: reroute
+  evidence: [S1, S2]
+  note: 资深柜员向关系型财富管理与信贷顾问岗位迁移
+ground_truth:
+  ranked:
+  - CASH_CLERK
+  - CHECK_CLR
+  - SMALL_BRANCH
+  - REL_TELLER
+  beneficiaries:
+  - FIN_TECH
+  basis: Bessen (2015) 与 BLS 数据表明，ATM 显著替代了纯机械现金核对与纸质支票清分岗，单一现金网点承压；但成功向理财/信贷关系咨询升维的综合柜员受损最轻、行业总规模借助新开网点得以稳住，设备运维与财富顾问显著受益。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：重点检验「高技能升维（REL_TELLER）能否显著拉开与纯机械任务岗（CASH_CLERK）的受损差距」。
+calibration:
+  sourced: []
+  judgment:
+  - control
+  - self_sufficiency
+  - export_markets
+  - export_to_shock_share
+  - fixed_cost_share
+  - stock_days
+  card_level_sourced: []
+  note: 历史结构基准卡：依据 Bessen (2015) 与 BLS 分岗位演变次序标定，专门检验技能壁垒护盾成立的边界条件。
+  signoff: experimental
+  signoff_note: 历史非星型技术替代就业基准卡，排序方向由 Bessen (2015) 与 BLS 长期序列锁定。

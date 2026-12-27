@@ -5,11 +5,10 @@ profiles:
 - macro
 - geo
 epicenter: AI_LAB
-instrument: trade_restriction
+instrument: tech_displacement
 instruments:
-- trade_restriction
-- compliance_cost
-phenomenon: 贸易准入
+- tech_displacement
+phenomenon: 技术替代就业
 topic: 社会议题
 as_of: '2026-12-26'
 assumption_status: scenario

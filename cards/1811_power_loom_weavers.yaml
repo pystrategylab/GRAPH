@@ -1,0 +1,161 @@
+key: 1811_power_loom_weavers
+label: 1811–1840 英国动力织布机普及与手工织工冲击（恩格斯停顿）
+profile: macro
+profiles:
+- macro
+- geo
+phenomenon: 技术替代就业
+topic: 社会议题
+epicenter: MILL_TECH
+instrument: tech_displacement
+steps: 6
+step_days: 180
+time_window: 1811年—1840年（英国棉纺动力织布机从数千台扩张至十万余台）
+narrative: >
+  第一次工业革命中蒸汽动力织布机规模化替代手工织布机，导致英国约 25 万手工织工实际工资在二十余年间腰斩并触发卢德运动与乡村家庭纺织副业瓦解；
+  大量失血织工涌入城镇低端散工与码头苦力池压低普通劳动者薪资（经济史称「恩格斯停顿」），教区济贫财政承压，而机械维护技师与棉纺工厂资本逆势受益。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于经济史实证文献 2026-12-27）
+updated_at: '2026-12-27'
+sources:
+- Robert C. Allen (2009), "Engels' Pause: Technical Change, Capital Accumulation, and Inequality in the British Industrial Revolution", Explorations in Economic History
+- U.K. Parliamentary Select Committee on Hand-Loom Weavers' Petitions (1834–1835)
+- Gregory Clark (2005), "The Condition of the Working Class in England, 1209–2004", Journal of Political Economy
+actors:
+- id: MILL_TECH
+  label: 蒸汽动力织布机与棉纺工厂体系（技术冲击源）
+  role: 震中
+  power: 92
+  control: 76
+  self_sufficiency: 0.90
+  evidence: [S1, S2]
+  confidence: medium
+- id: HAND_WEAVER
+  label: 手工织布工群体（直接高替代暴露）
+  role: 受害方
+  power: 35
+  self_sufficiency: 0.10
+  export_markets: 3
+  export_to_shock_share: 0.55
+  fixed_cost_share: 0.35
+  stock_days: 20
+  evidence: [S1, S2]
+  confidence: medium
+- id: RURAL_COTTAGE
+  label: 乡村家庭纺织作坊与副业农户（一二跳瓦解）
+  role: 受害方
+  power: 45
+  self_sufficiency: 0.24
+  export_markets: 5
+  export_to_shock_share: 0.40
+  fixed_cost_share: 0.32
+  stock_days: 35
+  evidence: [S1, S2]
+  confidence: low
+- id: CASUAL_LABOR
+  label: 城镇低端散工与码头苦力池（二三跳溢出内卷）
+  role: 受害方
+  power: 48
+  self_sufficiency: 0.36
+  export_markets: 6
+  export_to_shock_share: 0.30
+  fixed_cost_share: 0.30
+  stock_days: 25
+  evidence: [S1, S3]
+  confidence: low
+- id: PARISH_RELIEF
+  label: 教区济贫税与地方赈济财政池（末端承压）
+  role: 受害方
+  power: 62
+  self_sufficiency: 0.58
+  export_markets: 10
+  export_to_shock_share: 0.18
+  fixed_cost_share: 0.58
+  stock_days: 120
+  evidence: [S2, S3]
+  confidence: low
+- id: MILL_ENG
+  label: 蒸汽机械维护技师、工厂技工与棉纺资本（结构受益方）
+  role: 受益方
+  power: 60
+  self_sufficiency: 0.80
+  export_markets: 12
+  export_to_shock_share: 0.05
+  evidence: [S1, S3]
+  confidence: medium
+relations:
+- source: MILL_TECH
+  target: HAND_WEAVER
+  type: trade
+  buffer: tech_substitution
+  weight: 9.5
+  evidence: [S1, S2]
+  note: 动力织布机单位工时效率数倍碾压手工织布，直接替代核心任务
+- source: MILL_TECH
+  target: RURAL_COTTAGE
+  type: trade
+  buffer: tech_substitution
+  weight: 6.5
+  evidence: [S1, S2]
+  note: 集中化棉纺工厂冲击分散家庭手工纺织副业
+- source: HAND_WEAVER
+  target: RURAL_COTTAGE
+  type: trade
+  buffer: market_access
+  weight: 7.0
+  evidence: [S1, S2]
+  note: 手工织布工收入腰斩同步拖垮乡村承包商与家庭作坊网络
+- source: HAND_WEAVER
+  target: CASUAL_LABOR
+  type: trade
+  buffer: market_access
+  weight: 7.5
+  evidence: [S1, S3]
+  note: 失血织工大量涌入城镇低技能散工市场压低实际工资（恩格斯停顿）
+- source: RURAL_COTTAGE
+  target: CASUAL_LABOR
+  type: trade
+  buffer: market_access
+  weight: 5.5
+  evidence: [S1, S3]
+  note: 乡村失地与副业萎缩劳动力持续迁入城镇零工池
+- source: CASUAL_LABOR
+  target: PARISH_RELIEF
+  type: trade
+  buffer: market_access
+  weight: 5.5
+  evidence: [S2, S3]
+  note: 城镇低端劳动者贫困率上升推高教区济贫支出（促发 1834 新济贫法）
+- source: MILL_TECH
+  target: MILL_ENG
+  type: substitute
+  weight: 7.5
+  rent: 0.16
+  semantics: reroute
+  evidence: [S1, S3]
+  note: 机器制造、蒸汽运维技师与工厂资本获取高额技术溢价
+ground_truth:
+  ranked:
+  - HAND_WEAVER
+  - RURAL_COTTAGE
+  - CASUAL_LABOR
+  - PARISH_RELIEF
+  beneficiaries:
+  - MILL_ENG
+  basis: 英国议会 1834 调查与 Allen (2009) 显示，手工织布工实际周薪暴跌超 50% 最惨，乡村家庭纺织副业随之解体，溢出劳动力压低城镇散工实际工资长达十余年，教区济贫财政滞后承压；机械运维技师与工厂资本显著受益。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：19 世纪初无统一分职业失业率年鉴，史料为周薪序列与议会听证记录。
+calibration:
+  sourced: []
+  judgment:
+  - control
+  - self_sufficiency
+  - export_markets
+  - export_to_shock_share
+  - fixed_cost_share
+  - stock_days
+  card_level_sourced: []
+  note: 历史结构基准卡：所有参数按 Allen (2009) 与 1834 议会调查相对暴露次序设定，用于技术替代就业同构校准。
+  signoff: experimental
+  signoff_note: 历史非星型技术替代就业基准卡，排序方向由 1811–1840 经济史实证文献锁定。

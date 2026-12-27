@@ -342,3 +342,32 @@ cases:
         holds_when: control >= 50 and buffer < 0.15
       - claim: 头部终端被动退出的高端与海外中端份额会被具备完整供应权限的竞争对手在四个季度内全面收割
         holds_when: substitute >= 0.25
+
+  # ---- 技术替代就业型（社会公共政策历史同构库） ----
+  - key: 1811_power_loom_weavers
+    lessons:
+      - claim: 颠覆性机器替代会在红利释放前引发长达十余年的「恩格斯停顿」：失血从业者涌入低端散工池压低工资，仅靠短期救济无法止血
+        holds_when: control >= 40 and buffer < 0.15
+      - claim: 技术替代期间，机器制造、动力运维技师与资本端逆势吃尽溢价，而末端公共济贫财政在滞后窗口承压
+        holds_when: substitute >= 0.1
+
+  - key: 1970_atm_bank_tellers
+    lessons:
+      - claim: 自动化未必团灭整个职业——当服务需求有弹性且从业者成功从机械操作升维为高信任关系/咨询岗时，高技能壁垒能大幅缓冲替代冲击
+        holds_when: substitute >= 0.1 and buffer < 0.15
+      - claim: 纯机械重复的后台录入与现金清分岗在自动化普及下不可逆收缩，单靠维持原岗位无法扛过替代周期
+        holds_when: control >= 40 and buffer < 0.15
+
+  - key: 1980_spreadsheet_bookkeepers
+    lessons:
+      - claim: 软件自动化对白领的典型冲击不是总量归零，而是「初级执行岗腰斩 + 高阶分析决策岗扩容」的剧烈两极分化
+        holds_when: control >= 45 and buffer < 0.15
+      - claim: 基层白领队伍缩编会二跳触发组织扁平化，纯汇总协调型中层主管与传统配套耗材同步承压
+        holds_when: substitute >= 0.1
+
+  - key: 1998_ecommerce_retail_media
+    lessons:
+      - claim: 平台级技术冲击会沿「一跳标准岗直替 → 二跳商圈商办空置 → 三跳低门槛零工蓄水池内卷」多跳放大，零工池极易最先饱和
+        holds_when: control >= 45 and buffer < 0.15
+      - claim: 算力云架构与自动化物流/物理运维等底座技术岗在平台重构期逆势爆发，是唯一结构性净受益池
+        holds_when: substitute >= 0.1

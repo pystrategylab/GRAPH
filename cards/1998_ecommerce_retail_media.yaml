@@ -1,0 +1,162 @@
+key: 1998_ecommerce_retail_media
+label: 1998–2015 互联网与电商兴起冲击实体零售、纸媒与零工池
+profile: macro
+profiles:
+- macro
+- geo
+phenomenon: 技术替代就业
+topic: 社会议题
+epicenter: ECOM_WEB
+instrument: tech_displacement
+steps: 6
+step_days: 180
+time_window: 1998年—2015年（搜索分类信息与综合电商规模化渗透期）
+narrative: >
+  互联网搜索、分类广告与综合电商平台规模化落地后，传统报纸分类广告/排版与旅行社柜台遭遇毁灭性一跳替代，
+  传统百货与实体书店导购大规模萎缩；二跳直接传导至非核心商圈实体商铺与商业地产空置率攀升，
+  大量溢出零售与服务业劳动力涌入城市快递/配送等低门槛灵活用工池并引发单价竞争，而云计算架构与自动化仓储物流技术岗逆势爆发。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于 U.S. Census / BLS / Autor & Dorn 2013 实证文献 2026-12-27）
+updated_at: '2026-12-27'
+sources:
+- David H. Autor & David Dorn (2013), "The Growth of Low-Skill Service Jobs and the Polarization of the US Labor Market", American Economic Review
+- U.S. Bureau of Labor Statistics (BLS) — Newspaper Publishers, Travel Agents & Department Store Employment (1998–2016)
+- Pew Research Center / U.S. Census County Business Patterns — Print Ad Revenue Collapse & E-Commerce Retail Share
+actors:
+- id: ECOM_WEB
+  label: 互联网搜索与综合电商平台（技术冲击源）
+  role: 震中
+  power: 95
+  control: 82
+  self_sufficiency: 0.90
+  evidence: [S1, S2]
+  confidence: medium
+- id: PRINT_TRAVEL
+  label: 纸媒分类广告、排版编辑与旅行社柜台（1 跳剧烈替代）
+  role: 受害方
+  power: 34
+  self_sufficiency: 0.12
+  export_markets: 3
+  export_to_shock_share: 0.50
+  fixed_cost_share: 0.36
+  stock_days: 40
+  evidence: [S2, S3]
+  confidence: medium
+- id: MALL_CLERK
+  label: 传统百货、书店与实体零售导购（1 跳高替代）
+  role: 受害方
+  power: 46
+  self_sufficiency: 0.24
+  export_markets: 5
+  export_to_shock_share: 0.40
+  fixed_cost_share: 0.35
+  stock_days: 50
+  evidence: [S1, S2]
+  confidence: medium
+- id: LOCAL_GIG
+  label: 城市基层配送、短途拉货与低门槛零工池（2–3 跳拥挤内卷）
+  role: 受害方
+  power: 44
+  self_sufficiency: 0.22
+  export_markets: 4
+  export_to_shock_share: 0.38
+  fixed_cost_share: 0.30
+  stock_days: 30
+  evidence: [S1, S2]
+  confidence: low
+- id: COMM_REIT
+  label: 非核心商圈百货商铺与传统商业地产（2 跳空置承压）
+  role: 受害方
+  power: 62
+  self_sufficiency: 0.48
+  export_markets: 8
+  export_to_shock_share: 0.24
+  fixed_cost_share: 0.56
+  stock_days: 100
+  evidence: [S2, S3]
+  confidence: low
+- id: CLOUD_LOGIS
+  label: 云计算架构、自动化仓储与数据中心运维（结构受益方）
+  role: 受益方
+  power: 66
+  self_sufficiency: 0.82
+  export_markets: 14
+  export_to_shock_share: 0.06
+  evidence: [S1, S2]
+  confidence: medium
+relations:
+- source: ECOM_WEB
+  target: PRINT_TRAVEL
+  type: trade
+  buffer: tech_substitution
+  weight: 9.2
+  evidence: [S2, S3]
+  note: 线上机酒预订与分类信息直接瓦解旅行社柜台与报纸广告收入
+- source: ECOM_WEB
+  target: MALL_CLERK
+  type: trade
+  buffer: tech_substitution
+  weight: 8.4
+  evidence: [S1, S2]
+  note: 电商货架与比价系统大规模替代传统百货与实体书店销售岗
+- source: PRINT_TRAVEL
+  target: LOCAL_GIG
+  type: trade
+  buffer: market_access
+  weight: 6.5
+  evidence: [S1, S2]
+  note: 媒体与传统服务业溢出人员向低门槛城市零工分流
+- source: MALL_CLERK
+  target: LOCAL_GIG
+  type: trade
+  buffer: market_access
+  weight: 7.6
+  evidence: [S1, S2]
+  note: 大规模零售导购转行涌入基层配送与灵活用工池，摊薄单位劳务单价
+- source: MALL_CLERK
+  target: COMM_REIT
+  type: trade
+  buffer: market_access
+  weight: 7.2
+  evidence: [S2, S3]
+  note: 实体百货与连锁书店关店潮直接推高非核心商业地产空置率
+- source: COMM_REIT
+  target: LOCAL_GIG
+  type: trade
+  buffer: market_access
+  weight: 5.5
+  evidence: [S1, S3]
+  note: 线下商圈客流萎缩压低周边同城服务需求
+- source: ECOM_WEB
+  target: CLOUD_LOGIS
+  type: substitute
+  weight: 7.8
+  rent: 0.16
+  semantics: reroute
+  evidence: [S1, S2]
+  note: 电商与互联网爆发拉动云计算、数据中心与自动化仓储物流高薪技术岗
+ground_truth:
+  ranked:
+  - PRINT_TRAVEL
+  - MALL_CLERK
+  - LOCAL_GIG
+  - COMM_REIT
+  beneficiaries:
+  - CLOUD_LOGIS
+  basis: BLS 与 Pew/AER (2013) 实证表明，传统纸媒与旅行社岗萎缩超 50% 居首，百货书店导购次之，溢出中低技能劳动力涌入城市零工服务池压低相对薪资，非核心商业地产二跳承压；云计算与现代物流基建技术岗显著受益。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：完整刻画「一跳直替 → 二跳商办空置 → 三跳零工池拥挤」的多跳就业极化链条。
+calibration:
+  sourced: []
+  judgment:
+  - control
+  - self_sufficiency
+  - export_markets
+  - export_to_shock_share
+  - fixed_cost_share
+  - stock_days
+  card_level_sourced: []
+  note: 历史结构基准卡：依据 AER (2013) 与 BLS 长期就业序列标定，与 2026 AI 冲击白领→写字楼→零工池链条高度同构。
+  signoff: experimental
+  signoff_note: 历史非星型技术替代就业基准卡，排序方向由 Autor & Dorn (2013) 与 BLS 序列锁定。

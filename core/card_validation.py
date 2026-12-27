@@ -172,6 +172,7 @@ PHENOMENON_TYPES = (
     "监管定价",
     "合规成本",
     "金融汇率",
+    "技术替代就业",
 )
 
 #: 政策工具（2026-12-05）。与 ``impact_kind`` 不同：impact_kind 是**传导通道**
@@ -189,6 +190,7 @@ INSTRUMENTS = (
     "compliance_cost",
     "sanction",
     "financial_sanction",
+    "tech_displacement",
 )
 
 #: 卡片假设与当前事实的关系。``fact``=史料/已发生事实；``scenario``=情景假设；

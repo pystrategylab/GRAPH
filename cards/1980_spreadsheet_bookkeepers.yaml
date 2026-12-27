@@ -1,0 +1,170 @@
+key: 1980_spreadsheet_bookkeepers
+label: 1980–1995 电子表格（VisiCalc / Excel）与 PC 办公冲击会计文员
+profile: macro
+profiles:
+- macro
+- geo
+phenomenon: 技术替代就业
+topic: 社会议题
+epicenter: PC_EXCEL
+instrument: tech_displacement
+steps: 6
+step_days: 180
+time_window: 1980年—1995年（VisiCalc / Lotus 1-2-3 / Excel 普及窗口）
+narrative: >
+  个人电脑与电子表格软件普及彻底颠覆了企业财务手工算账与文书打字流程：美国纯手工记账员（Bookkeeping & Accounting Clerks）
+  在十余年间净减少约 40 万个岗位，企业打字室与初级表格汇总主管同步大幅萎缩，传统纸质账簿印刷商遭受二跳需求收缩；
+  与此同时，高级财务分析师、管理会计与企业战略咨询岗位爆发增长，成为「白领初级执行岗腰斩、高阶决策岗扩容」的经典历史范本。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于 BLS 与 Autor/Levy/Murnane 2003 实证文献 2026-12-27）
+updated_at: '2026-12-27'
+sources:
+- David H. Autor, Frank Levy & Richard J. Murnane (2003), "The Skill Content of Recent Technological Change: An Empirical Exploration", Quarterly Journal of Economics
+- U.S. Bureau of Labor Statistics (BLS) — Bookkeeping Clerks vs. Financial Analysts & Management Accountants (1980–2000)
+- NPR Planet Money / MIT Economics — "How the Spreadsheet Replaced 400,000 Bookkeepers and Created 600,000 Analysts"
+actors:
+- id: PC_EXCEL
+  label: 电子表格（VisiCalc / Excel）与 PC 办公套件（技术冲击源）
+  role: 震中
+  power: 94
+  control: 80
+  self_sufficiency: 0.90
+  evidence: [S1, S2]
+  confidence: medium
+- id: BOOKKEEPER
+  label: 手工总账记账员与基础核算文员（1 跳最高替代）
+  role: 受害方
+  power: 38
+  self_sufficiency: 0.12
+  export_markets: 4
+  export_to_shock_share: 0.48
+  fixed_cost_share: 0.34
+  stock_days: 50
+  evidence: [S1, S2, S3]
+  confidence: medium
+- id: TYPIST_POOL
+  label: 企业打字室、油印与基础文秘池（1 跳高替代）
+  role: 受害方
+  power: 40
+  self_sufficiency: 0.20
+  export_markets: 5
+  export_to_shock_share: 0.40
+  fixed_cost_share: 0.32
+  stock_days: 45
+  evidence: [S1, S2]
+  confidence: medium
+- id: MID_AUDIT
+  label: 初级核数汇总与部门表格协调主管（1+2 跳扁平化）
+  role: 受害方
+  power: 46
+  self_sufficiency: 0.34
+  export_markets: 6
+  export_to_shock_share: 0.30
+  fixed_cost_share: 0.38
+  stock_days: 75
+  evidence: [S1, S2]
+  confidence: low
+- id: OFFICE_SUP
+  label: 传统纸质账簿、台式计算器与印刷耗材商（2 跳萎缩）
+  role: 受害方
+  power: 52
+  self_sufficiency: 0.48
+  export_markets: 8
+  export_to_shock_share: 0.22
+  fixed_cost_share: 0.42
+  stock_days: 90
+  evidence: [S2, S3]
+  confidence: low
+- id: FIN_ANALYST
+  label: 高级财务分析师、管理会计与商业建模顾问（结构受益方）
+  role: 受益方
+  power: 64
+  self_sufficiency: 0.80
+  export_markets: 14
+  export_to_shock_share: 0.06
+  evidence: [S1, S2, S3]
+  confidence: medium
+relations:
+- source: PC_EXCEL
+  target: BOOKKEEPER
+  type: trade
+  buffer: tech_substitution
+  weight: 9.2
+  evidence: [S1, S2, S3]
+  note: 电子表格自动重算直接取代人工抄写总账与手工加总
+- source: PC_EXCEL
+  target: TYPIST_POOL
+  type: trade
+  buffer: tech_substitution
+  weight: 8.4
+  evidence: [S1, S2]
+  note: PC 文字处理与模板打印取代集中打字室与基础文书誊抄
+- source: PC_EXCEL
+  target: MID_AUDIT
+  type: trade
+  buffer: tech_substitution
+  weight: 6.0
+  evidence: [S1, S2]
+  note: 自动报表压缩纯汇总核对型中层主管工作量
+- source: BOOKKEEPER
+  target: MID_AUDIT
+  type: trade
+  buffer: market_access
+  weight: 6.2
+  evidence: [S1, S2]
+  note: 基层记账队伍缩编二跳减少对应核算主管编制
+- source: BOOKKEEPER
+  target: OFFICE_SUP
+  type: trade
+  buffer: market_access
+  weight: 5.5
+  evidence: [S2, S3]
+  note: 电子化账本减少多栏纸质总账本与专用印刷表单采购
+- source: TYPIST_POOL
+  target: OFFICE_SUP
+  type: trade
+  buffer: market_access
+  weight: 5.0
+  evidence: [S2, S3]
+  note: 传统打字机耗材与油印办公用品需求收缩
+- source: PC_EXCEL
+  target: FIN_ANALYST
+  type: substitute
+  weight: 7.8
+  rent: 0.16
+  semantics: reroute
+  evidence: [S1, S2, S3]
+  note: 情景模拟成本暴跌催生海量财务建模、并购分析与管理会计高薪岗位
+- source: MID_AUDIT
+  target: FIN_ANALYST
+  type: substitute
+  weight: 4.5
+  rent: 0.10
+  semantics: reroute
+  evidence: [S1, S2]
+  note: 具备业务判断力的中层财务向商业分析与决策支持迁移
+ground_truth:
+  ranked:
+  - BOOKKEEPER
+  - TYPIST_POOL
+  - MID_AUDIT
+  - OFFICE_SUP
+  beneficiaries:
+  - FIN_ANALYST
+  basis: Autor/Levy/Murnane (2003) 与 BLS 长期职业统计显示，纯手工记账员与打字室文员遭遇最剧烈替代（净减少数十万岗位），初级汇总主管因组织扁平化次之，纸质账簿商二跳承压；而高级财务分析师与管理会计岗位大幅扩容。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：用于验证「标准化白领一跳腰斩 + 高阶分析决策岗逆势扩容」的经典两极分化结构。
+calibration:
+  sourced: []
+  judgment:
+  - control
+  - self_sufficiency
+  - export_markets
+  - export_to_shock_share
+  - fixed_cost_share
+  - stock_days
+  card_level_sourced: []
+  note: 历史结构基准卡：基于 QJE (2003) 与 BLS 分职业暴露次序标定，与 2026 AI 白领替代结构高度同构。
+  signoff: experimental
+  signoff_note: 历史非星型技术替代就业基准卡，排序方向由 Autor/Levy/Murnane (2003) 与 BLS 序列锁定。

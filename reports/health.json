@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-27T10:11:22",
+  "generated_at": "2026-12-27T17:51:36",
   "cards": {
-    "total": 98,
-    "verified": 73,
+    "total": 102,
+    "verified": 77,
     "draft": 25,
-    "historical": 73,
+    "historical": 77,
     "load_problems": []
   },
   "warnings": {
-    "cards_with_warnings": 44,
-    "total_warnings": 146
+    "cards_with_warnings": 48,
+    "total_warnings": 150
   },
   "fact_gate": {
     "counts": {
@@ -20,6 +20,13 @@
       "stale": 0
     },
     "cards": {
+      "1811_power_loom_weavers": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
       "1930_smoot_hawley_tariff": {
         "counterfactual": false,
         "scenario": false,
@@ -28,6 +35,13 @@
         "stale": false
       },
       "1967_suez_closure": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1970_atm_bank_tellers": {
         "counterfactual": false,
         "scenario": false,
         "draft": false,
@@ -49,6 +63,13 @@
         "stale": false
       },
       "1979_second_oil_crisis": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1980_spreadsheet_bookkeepers": {
         "counterfactual": false,
         "scenario": false,
         "draft": false,
@@ -98,6 +119,13 @@
         "stale": false
       },
       "1997_asian_financial_crisis": {
+        "counterfactual": false,
+        "scenario": false,
+        "draft": false,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "1998_ecommerce_retail_media": {
         "counterfactual": false,
         "scenario": false,
         "draft": false,
@@ -862,12 +890,12 @@
   ],
   "audit": {
     "available": true,
-    "loo_hit": 61,
-    "loo_total": 73,
+    "loo_hit": 65,
+    "loo_total": 77,
     "loo_pct": 84,
     "below_threshold": {
       "n": 7,
-      "total": 73
+      "total": 77
     }
   },
   "report_freshness": {
@@ -876,20 +904,20 @@
     "details": {
       "backtest": {
         "exists": true,
-        "cases": 73,
-        "expected": 73,
+        "cases": 77,
+        "expected": 77,
         "fresh": true
       },
       "parameters": {
         "exists": true,
-        "cases": 73,
-        "expected": 73,
+        "cases": 77,
+        "expected": 77,
         "fresh": true
       },
       "analogue": {
         "exists": true,
-        "cases": 73,
-        "expected": 73,
+        "cases": 77,
+        "expected": 77,
         "fresh": true
       }
     }
