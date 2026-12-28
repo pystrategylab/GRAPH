@@ -53,7 +53,7 @@ actors:
   volatility: 0.28
   strategic_intent_group: 1
   self_sufficiency: 1.0
-  fixed_cost_share: 0.28
+  fixed_cost_share: 0.26
   commodity_import_share: 0.0
   indexation: 0.0
   net_exporter: 1
@@ -76,7 +76,7 @@ actors:
   volatility: 0.42
   strategic_intent_group: 2
   self_sufficiency: 0.08
-  fixed_cost_share: 0.50
+  fixed_cost_share: 0.32
   commodity_import_share: 0.016
   indexation: 0.30
   net_exporter: 0
@@ -98,7 +98,7 @@ actors:
   volatility: 0.46
   strategic_intent_group: 2
   self_sufficiency: 0.06
-  fixed_cost_share: 0.60
+  fixed_cost_share: 0.38
   commodity_import_share: 0.024
   indexation: 0.28
   net_exporter: 0
@@ -120,7 +120,7 @@ actors:
   volatility: 0.42
   strategic_intent_group: 2
   self_sufficiency: 0.10
-  fixed_cost_share: 0.44
+  fixed_cost_share: 0.28
   commodity_import_share: 0.020
   indexation: 0.28
   net_exporter: 0
@@ -142,7 +142,7 @@ actors:
   volatility: 0.36
   strategic_intent_group: 3
   self_sufficiency: 0.04
-  fixed_cost_share: 0.36
+  fixed_cost_share: 0.26
   commodity_import_share: 0.014
   indexation: 0.26
   net_exporter: 0
@@ -164,7 +164,7 @@ actors:
   volatility: 0.48
   strategic_intent_group: 3
   self_sufficiency: 0.15
-  fixed_cost_share: 0.42
+  fixed_cost_share: 0.30
   commodity_import_share: 0.022
   indexation: 0.20
   net_exporter: 0
@@ -185,7 +185,7 @@ actors:
   volatility: 0.24
   strategic_intent_group: 3
   self_sufficiency: 1.0
-  fixed_cost_share: 0.24
+  fixed_cost_share: 0.22
   commodity_import_share: 0.0
   indexation: 0.0
   net_exporter: 1
@@ -206,7 +206,7 @@ actors:
   volatility: 0.26
   strategic_intent_group: 2
   self_sufficiency: 0.88
-  fixed_cost_share: 0.32
+  fixed_cost_share: 0.30
   commodity_import_share: 0.0
   indexation: 0.0
   net_exporter: 1
@@ -228,7 +228,7 @@ actors:
   volatility: 0.28
   strategic_intent_group: 3
   self_sufficiency: 0.65
-  fixed_cost_share: 0.28
+  fixed_cost_share: 0.24
   commodity_import_share: 0.004
   indexation: 0.42
   net_exporter: 0
@@ -335,3 +335,20 @@ export_loss:
   share: 0.16
   export_revenue_usd_bn: 18.0
   note: 欧盟对等反制与工业缩水带来的对美能源/制造渠道逆风（约 180 亿美元基准，卫星账）
+
+calibration:
+  sourced:
+  - gdp_usd_tn
+  - reserves_usd_bn
+  - monthly_import_usd_bn
+  - export_revenue_usd_bn
+  judgment:
+  - control
+  - self_sufficiency
+  - fixed_cost_share
+  - stock_days
+  - transit_import_share
+  - volatility
+  note: >
+    fixed_cost_share 已按严格企业全成本会计口径校准（德国重化工/冶金固定开支占比取 0.38、西欧 LNG 枢纽取 0.32），
+    属领域判断参数（非单一官方财报数），并接受 ±20% 参数扰动体检。

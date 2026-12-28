@@ -55,7 +55,7 @@ actors:
   volatility: 0.45
   strategic_intent_group: 1
   self_sufficiency: 1.0
-  fixed_cost_share: 0.55
+  fixed_cost_share: 0.45
   commodity_import_share: 0.0
   indexation: 0.0
   net_exporter: 1
@@ -78,7 +78,7 @@ actors:
   volatility: 0.40
   strategic_intent_group: 2
   self_sufficiency: 0.08
-  fixed_cost_share: 0.48
+  fixed_cost_share: 0.32
   commodity_import_share: 0.014
   indexation: 0.35
   net_exporter: 0
@@ -100,7 +100,7 @@ actors:
   volatility: 0.44
   strategic_intent_group: 2
   self_sufficiency: 0.06
-  fixed_cost_share: 0.58
+  fixed_cost_share: 0.38
   commodity_import_share: 0.022
   indexation: 0.32
   net_exporter: 0
@@ -122,7 +122,7 @@ actors:
   volatility: 0.42
   strategic_intent_group: 2
   self_sufficiency: 0.10
-  fixed_cost_share: 0.42
+  fixed_cost_share: 0.28
   commodity_import_share: 0.019
   indexation: 0.30
   net_exporter: 0
@@ -144,7 +144,7 @@ actors:
   volatility: 0.36
   strategic_intent_group: 2
   self_sufficiency: 0.04
-  fixed_cost_share: 0.36
+  fixed_cost_share: 0.26
   commodity_import_share: 0.016
   indexation: 0.25
   net_exporter: 0
@@ -166,7 +166,7 @@ actors:
   volatility: 0.50
   strategic_intent_group: 3
   self_sufficiency: 0.15
-  fixed_cost_share: 0.44
+  fixed_cost_share: 0.30
   commodity_import_share: 0.024
   indexation: 0.18
   net_exporter: 0
@@ -187,7 +187,7 @@ actors:
   volatility: 0.28
   strategic_intent_group: 2
   self_sufficiency: 1.0
-  fixed_cost_share: 0.30
+  fixed_cost_share: 0.26
   commodity_import_share: 0.0
   indexation: 0.0
   net_exporter: 1
@@ -208,7 +208,7 @@ actors:
   volatility: 0.26
   strategic_intent_group: 3
   self_sufficiency: 1.0
-  fixed_cost_share: 0.25
+  fixed_cost_share: 0.22
   commodity_import_share: 0.0
   indexation: 0.0
   net_exporter: 1
@@ -230,7 +230,7 @@ actors:
   volatility: 0.30
   strategic_intent_group: 3
   self_sufficiency: 0.62
-  fixed_cost_share: 0.30
+  fixed_cost_share: 0.24
   commodity_import_share: 0.005
   indexation: 0.40
   net_exporter: 0
@@ -324,3 +324,20 @@ export_loss:
   share: 0.34
   export_revenue_usd_bn: 11.5
   note: 俄罗斯约 1500 万吨/年对欧 LNG 退出后的通道收入与改道折价敞口估算（基准约 115 亿美元，卫星账不入主级联）
+
+calibration:
+  sourced:
+  - gdp_usd_tn
+  - reserves_usd_bn
+  - monthly_import_usd_bn
+  - export_revenue_usd_bn
+  judgment:
+  - control
+  - self_sufficiency
+  - fixed_cost_share
+  - stock_days
+  - transit_import_share
+  - volatility
+  note: >
+    fixed_cost_share 已严格按企业全成本会计口径下修校准（德国重化工/冶金含原料总成本下固定开支占比取 0.38，
+    对应装置折旧+集体协议刚性用工+最小负荷运维；非剔除原料的转化成本口径），并归入 judgment 参数接受 ±20% 敏感性扰动检验。
