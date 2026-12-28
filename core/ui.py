@@ -299,6 +299,58 @@ def _render_trade_builder_panel(profile: Profile) -> None:
             state.set_original(card_store.as_sandbox_data(card_obj, profile), profile)
             st.rerun()
 
+        st.markdown("---")
+        st.markdown("**📂 上传 UN Comtrade / 海关双边贸易 CSV（零手工填参）**")
+        trade_tpl = (
+            "exporter,importer,value_usd_bn,note\n"
+            "USA,NLD,12.5,LNG 液化气出口\n"
+            "USA,DEU,9.8,液化气与化工原料\n"
+            "NLD,DEU,14.2,西欧枢纽管网转运\n"
+            "QAT,JPN,11.6,卡塔尔长期合约\n"
+            "AUS,CHN,18.4,澳大利亚海运供应\n"
+        )
+        st.download_button(
+            "⬇ 下载双边贸易 CSV 模板",
+            trade_tpl,
+            file_name="un_comtrade_bilateral_template.csv",
+            mime="text/csv",
+            key="trade_csv_tpl_dl",
+            width="stretch",
+        )
+        trade_up = st.file_uploader(
+            "上传贸易 CSV（支持 UN Comtrade primaryValue 或 value_usd_bn）",
+            type=["csv"],
+            key="trade_csv_uploader",
+        )
+        if trade_up is not None:
+            if st.button("📥 编译海关 CSV 并载入沙盘", width="stretch", key="trade_csv_load_btn"):
+                try:
+                    raw_b = trade_up.getvalue()
+                    try:
+                        t_txt = raw_b.decode("utf-8-sig")
+                    except UnicodeDecodeError:
+                        t_txt = raw_b.decode("gbk", errors="replace")
+                    matrix = trade_data.parse_trade_csv_text(t_txt, name=Path(trade_up.name).stem)
+                    payload, audit = trade_data.build_card_from_trade(
+                        matrix, epicenter=matrix.default_epicenter, shock_mode=mode
+                    )
+                    card_obj = card_store._card_from_payload(
+                        payload, None, tuple(audit["validation_errors"]), tuple(audit["validation_warnings"])
+                    )
+                    st.session_state["_sim_epoch"] = int(st.session_state.get("_sim_epoch", 0)) + 1
+                    st.session_state["_card_time"] = {
+                        "steps": card_obj.steps,
+                        "step_days": card_obj.step_days,
+                        "label": card_obj.label,
+                    }
+                    st.session_state["_autorun"] = True
+                    st.session_state["_card_shock"] = card_obj.epicenter
+                    st.session_state["_enable_feedback_next"] = True
+                    state.set_original(card_store.as_sandbox_data(card_obj, profile), profile)
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"贸易 CSV 解析失败：{exc}")
+
 
 def _render_supply_chain_builder_panel(profile: Profile) -> None:
     """企业版专属：内置多跳行业供应链矩阵一键建图 + 自有 ERP/BOM 供应链 CSV 导入。"""
@@ -378,6 +430,25 @@ def _render_supply_chain_builder_panel(profile: Profile) -> None:
             type=["csv"],
             key="ent_csv_uploader",
         )
+        fin_tpl = (
+            "id,label,annual_revenue_usd_bn,cogs_usd_bn,depreciation_usd_bn,fixed_opex_usd_bn,cash_usd_bn,total_assets_usd_bn,total_equity_usd_bn,inventory_usd_bn\n"
+            "TSMC,台积电,90.1,41.4,19.8,10.2,68.0,198.0,132.0,9.3\n"
+            "NVDA,英伟达,130.5,32.6,1.9,16.4,43.2,111.6,79.3,7.1\n"
+            "FOXCONN,工业富联/鸿海,210.0,196.0,4.2,6.8,31.0,125.0,46.0,21.5\n"
+        )
+        st.download_button(
+            "⬇ 下载上市公司财报明细 CSV 模板（自动反推固定成本率/库存/杠杆）",
+            fin_tpl,
+            file_name="firm_financials_template.csv",
+            mime="text/csv",
+            key="ent_fin_tpl_dl",
+            width="stretch",
+        )
+        fin_uploaded = st.file_uploader(
+            "可选：上传财报明细 CSV（自动用会计公式反推 fixed_cost_share，零手工估算）",
+            type=["csv"],
+            key="ent_fin_csv_uploader",
+        )
         if uploaded is not None:
             csv_mode = st.selectbox(
                 "CSV 导入冲击模式",
@@ -392,13 +463,25 @@ def _render_supply_chain_builder_panel(profile: Profile) -> None:
             )
             if st.button("📥 编译 CSV 并载入企业沙盘", width="stretch", key="ent_csv_load_btn"):
                 try:
+                    from . import financial_impact
+
                     raw_bytes = uploaded.getvalue()
                     try:
                         csv_text = raw_bytes.decode("utf-8-sig")
                     except UnicodeDecodeError:
                         csv_text = raw_bytes.decode("gbk", errors="replace")
+                    firm_overrides = None
+                    if fin_uploaded is not None:
+                        f_bytes = fin_uploaded.getvalue()
+                        try:
+                            f_text = f_bytes.decode("utf-8-sig")
+                        except UnicodeDecodeError:
+                            f_text = f_bytes.decode("gbk", errors="replace")
+                        firm_overrides = financial_impact.parse_firm_financials_csv(f_text)
                     matrix = supply_chain.parse_supply_chain_csv(csv_text, name=Path(uploaded.name).stem)
-                    payload, audit = supply_chain.build_card_from_supply_chain(matrix, shock_mode=csv_mode)
+                    payload, audit = supply_chain.build_card_from_supply_chain(
+                        matrix, shock_mode=csv_mode, firm_overrides=firm_overrides
+                    )
                     card_obj = card_store._card_from_payload(
                         payload, None, tuple(audit["validation_errors"]), tuple(audit["validation_warnings"])
                     )
@@ -1211,7 +1294,9 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
     col_graph, col_report = st.columns([13, 7])
     with col_graph:
         if profile.country_scale:
-            tab_net, tab_map, tab_war = st.tabs(["🕸 关系图谱", "🗺 沙盘地图", "♟️ 攻防政策推演室"])
+            tab_net, tab_map, tab_war, tab_prov = st.tabs(
+                ["🕸 关系图谱", "🗺 沙盘地图", "♟️ 攻防政策推演室", "🔎 参数血统与财务账本"]
+            )
             with tab_net:
                 _embed_html(render_network_html(graph, report, profile), height=620)
             with tab_map:
@@ -1239,11 +1324,13 @@ def _render_sandbox(profile: Profile, api_key: str, data: dict[str, Any]) -> Non
                     feedback_default=feedback_on,
                     node_labels=node_labels,
                 )
+            with tab_prov:
+                _render_provenance_and_finance_tab(data, model, is_micro=False)
         else:
             tab_net, tab_fin, tab_map, tab_war, tab_consult = st.tabs(
                 [
                     "🕸 产业链关系图谱",
-                    "🏦 企业财务健康体检",
+                    "💰 财务可核算账本与体检",
                     "🗺 全球产业链地图",
                     "♟️ 商业攻防推演室",
                     "💼 咨询交付中心",
@@ -1351,10 +1438,99 @@ def _render_sandbox_map(
         st.warning(f"未定位 {len(scene.unmapped)} 个节点（无经纬度，未上图）：{'、'.join(scene.unmapped)}")
 
 
+def _render_provenance_and_finance_tab(
+    data: dict[str, Any],
+    model: StrategicSandboxModel,
+    *,
+    is_micro: bool,
+) -> None:
+    """机构级参数血统客观率审计（Sourced vs Judgment）+ 财务可核算影响账本。"""
+    from . import financial_impact
+
+    prov = financial_impact.audit_provenance(data, calibration=data.get("calibration"))
+    dmg_rows = model.damage_report() if model.step_count > 0 else []
+    fin = financial_impact.compute_financial_impact(
+        data,
+        dmg_rows,
+        epicenter=str(model.shock_target or ""),
+        card_label=str((data.get("provenance") or {}).get("card") or ""),
+        is_micro=is_micro,
+        export_loss_entries=data.get("export_loss"),
+    )
+
+    st.markdown("#### 🔎 一、参数来源客观锚定率体检（拒绝拍脑袋调参）")
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("参数客观锚定率", f"{prov.grounding_pct:.1f}%", prov.tier)
+    k2.metric("公开/财报字段", f"{prov.sourced_count} 项")
+    k3.metric("财报公式反推", f"{prov.derived_count} 项")
+    k4.metric("人工判断校准", f"{prov.judgment_count} 项")
+
+    if prov.warnings:
+        for w in prov.warnings:
+            st.warning(f"⚠ 高杠杆主观参数提醒：{w}")
+    else:
+        st.success("✅ 未检测到未锚定的高杠杆固定成本主观设定。")
+
+    with st.expander("展开查看逐节点参数血统明细（公开基线 vs 财报反推 vs 判断值）"):
+        _table(list(prov.per_node))
+
+    st.markdown("---")
+    st.markdown("#### 💰 二、财务可核算影响账本（营收区间 / EBIT 敏感度 / 现金跑道 / 触发时间窗）")
+    if not dmg_rows:
+        st.info("请先点击上方「▶ 运行平行宇宙沙盘」，系统将自动把无量纲压力分翻译为营收、毛利/EBIT 与现金跑道影响区间。")
+        return
+
+    f1, f2, f3, f4 = st.columns(4)
+    f1.metric("财报锚定节点", f"{fin.anchored_nodes} / {fin.total_nodes}")
+    f2.metric("受害方基准营收风险", f"${fin.total_rev_at_risk_usd_bn:.2f}B")
+    f3.metric("EBIT 利润挤压合计", f"${fin.total_ebit_at_risk_usd_bn:.2f}B")
+    f4.metric("震中反向丢单(独立账)", f"-${fin.epicenter_boomerang_usd_bn:.2f}B")
+
+    fin_table = []
+    for r in fin.rows:
+        if r.rev_hit_base_usd_bn is not None:
+            band = f"-${r.rev_hit_p10_usd_bn:.2f}B ~ -${r.rev_hit_base_usd_bn:.2f}B ~ -${r.rev_hit_p90_usd_bn:.2f}B"
+        else:
+            band = "未锚定营收"
+        if r.base_runway_months is not None and r.stress_runway_months is not None:
+            rw = f"{r.base_runway_months:.1f} → {r.stress_runway_months:.1f}月 (-{r.runway_shortened_months:.1f})"
+        elif r.base_runway_months is not None:
+            rw = f"{r.base_runway_months:.1f}月"
+        else:
+            rw = "—"
+        fin_table.append(
+            {
+                "节点": r.entity,
+                "角色": "⚡ 冲击源" if r.is_epicenter else r.role,
+                "年营收($B)": f"{r.annual_rev_usd_bn:.1f}" if r.annual_rev_usd_bn is not None else "—",
+                "营收影响区间 (P10-Base-P90)": band,
+                "占总营收%": f"-{r.rev_hit_pct:.1f}%" if r.rev_hit_pct is not None else "—",
+                "EBIT挤压($B)": f"-${r.ebit_hit_base_usd_bn:.2f}B" if r.ebit_hit_base_usd_bn is not None else "—",
+                "利润率变化": f"{r.margin_drag_pp:+.1f}pp" if r.margin_drag_pp is not None else "—",
+                "盈亏平衡红线": f"-{r.breakeven_rev_drop_pct:.1f}%" if r.breakeven_rev_drop_pct is not None else "—",
+                "现金跑道压缩": rw,
+                "触发时间窗": r.trigger_window,
+                "固定成本血统": f"{r.fixed_cost_share:.0%} ({r.fixed_cost_provenance})",
+            }
+        )
+    _table(fin_table)
+    st.download_button(
+        "⬇ 导出参数血统与财务可核算影响简报 (.md)",
+        financial_impact.format_finance_and_provenance_markdown(prov, fin),
+        file_name=f"finance_provenance_{fin.card_label or 'sandbox'}.md",
+        mime="text/markdown",
+        key=f"dl_fin_prov_{'micro' if is_micro else 'macro'}",
+    )
+    st.caption(" · ".join(fin.assumptions))
+
+
 def _render_enterprise_health_tab(data: dict[str, Any], model: StrategicSandboxModel) -> None:
-    """企业版专属：财务缓冲与供应链单源风险四维亮灯体检面板。"""
+    """企业版专属：财务可核算影响账本 + 参数血统体检 + 四维亮灯诊断面板。"""
     from . import supply_chain
 
+    _render_provenance_and_finance_tab(data, model, is_micro=True)
+    st.markdown("---")
+    st.markdown("#### 🏦 三、企业四维健康静态排雷表")
     st.caption(
         "按企业尺度四项硬指标（现金跑道 < 90 天、权益乘数 ≥ 3.2×、固定成本率 ≥ 65%、"
         "低库存叠加单源集中 / 大客户依赖 ≥ 45%）对当前产业链全部企业逐一排雷。"

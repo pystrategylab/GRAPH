@@ -800,8 +800,20 @@ def validate(
         if not isinstance(calibration, dict):
             errors.append("calibration 必须是对象")
         else:
+            _FIN_ACTOR_FIELDS = {
+                "annual_revenue_usd_bn",
+                "revenue_usd_bn",
+                "cogs_usd_bn",
+                "gross_margin",
+                "depreciation_usd_bn",
+                "fixed_opex_usd_bn",
+                "total_assets_usd_bn",
+                "total_equity_usd_bn",
+                "inventory_usd_bn",
+                "cash_runway_days",
+            }
             known = {item.name for item in profiles.get(str(payload.get("profile"))).node_fields}
-            known |= {"power", "weight", "buffer_days"}
+            known |= {"power", "weight", "buffer_days"} | _FIN_ACTOR_FIELDS
             #: 卡片级参数的**已核**声明（2026-12-04 加）。
             #:
             #: 为什么需要单独一个键：``sourced``/``judgment`` 只能写节点字段名，
@@ -831,7 +843,7 @@ def validate(
                     continue
                 known_node = {
                     item.name for item in profiles.get(str(payload.get("profile"))).node_fields
-                } | {"power", "buffer_days"}
+                } | {"power", "buffer_days"} | _FIN_ACTOR_FIELDS
                 for name in names:
                     if str(name) not in known_node:
                         errors.append(

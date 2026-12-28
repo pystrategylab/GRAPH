@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import json
 import math
 import urllib.request
@@ -140,73 +141,72 @@ def load_trade_matrix(name_or_path: str | Path) -> TradeMatrix:
     )
 
 
-def _load_csv_matrix(path: Path) -> TradeMatrix:
-    """解析 UN Comtrade / WITS / 自定义双边贸易 CSV。
+def parse_trade_csv_text(csv_text: str, name: str = "uploaded_trade") -> TradeMatrix:
+    """直接从 CSV 文本（如网页上传 UN Comtrade / 海关双边贸易表）解析双边贸易矩阵。"""
+    clean = csv_text.lstrip("\ufeff")
+    reader = csv.DictReader(io.StringIO(clean))
+    if not reader.fieldnames:
+        raise ValueError(f"CSV 缺少表头：{name}")
+    cols = {c.strip().lower(): c for c in reader.fieldnames}
 
-    兼容列名：
-      exporter / reporter / partner_from / from / source
-      importer / partner / partner_to / to / target
-      value_usd_bn / trade_value_usd_bn / primaryValue（若为美元原值自动换算十亿美元）
-    """
-    flows: list[TradeFlow] = []
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
-        if not reader.fieldnames:
-            raise ValueError(f"CSV 缺少表头：{path}")
-        cols = {c.strip().lower(): c for c in reader.fieldnames}
+    def _pick(*names: str) -> str | None:
+        for nm in names:
+            if nm in cols:
+                return cols[nm]
+        return None
 
-        def _pick(*names: str) -> str | None:
-            for name in names:
-                if name in cols:
-                    return cols[name]
-            return None
+    exp_col = _pick("exporter", "reporteriso", "reporter", "source", "from", "出口方")
+    imp_col = _pick("importer", "partneriso", "partner", "target", "to", "进口方")
+    val_bn_col = _pick("value_usd_bn", "trade_value_usd_bn", "usd_bn", "value", "贸易额十亿美元")
+    val_usd_col = _pick("primaryvalue", "tradevalue", "value_usd")
+    note_col = _pick("note", "commodity", "cmdcode", "description", "备注")
 
-        exp_col = _pick("exporter", "reporteriso", "reporter", "source", "from")
-        imp_col = _pick("importer", "partneriso", "partner", "target", "to")
-        val_bn_col = _pick("value_usd_bn", "trade_value_usd_bn", "usd_bn", "value")
-        val_usd_col = _pick("primaryvalue", "tradevalue", "value_usd")
-        note_col = _pick("note", "commodity", "cmdcode", "description")
+    if not exp_col or not imp_col or (not val_bn_col and not val_usd_col):
+        raise ValueError(
+            f"CSV 列名无法识别（需包含 exporter, importer, value_usd_bn 或 primaryValue）：{reader.fieldnames}"
+        )
 
-        if not exp_col or not imp_col or (not val_bn_col and not val_usd_col):
-            raise ValueError(
-                f"CSV 列名无法识别（需包含 exporter, importer, value_usd_bn）：{reader.fieldnames}"
-            )
+    agg: dict[tuple[str, str], tuple[float, str]] = {}
+    for row in reader:
+        exp = str(row.get(exp_col) or "").strip().upper()
+        imp = str(row.get(imp_col) or "").strip().upper()
+        if not exp or not imp or exp == imp:
+            continue
+        raw_val = row.get(val_bn_col) if val_bn_col else row.get(val_usd_col)
+        try:
+            val = float(str(raw_val or "0").replace(",", "").strip())
+        except ValueError:
+            continue
+        if not val_bn_col:
+            val = val / 1e9
+        if val <= 0:
+            continue
+        note = str(row.get(note_col) or "").strip() if note_col else ""
+        prev_val, prev_note = agg.get((exp, imp), (0.0, ""))
+        agg[(exp, imp)] = (prev_val + val, prev_note or note)
 
-        agg: dict[tuple[str, str], tuple[float, str]] = {}
-        for row in reader:
-            exp = str(row.get(exp_col) or "").strip().upper()
-            imp = str(row.get(imp_col) or "").strip().upper()
-            if not exp or not imp or exp == imp:
-                continue
-            raw_val = row.get(val_bn_col) if val_bn_col else row.get(val_usd_col)
-            try:
-                val = float(str(raw_val or "0").replace(",", "").strip())
-            except ValueError:
-                continue
-            if not val_bn_col:
-                val = val / 1e9  # 美元原值 → 十亿美元
-            if val <= 0:
-                continue
-            note = str(row.get(note_col) or "").strip() if note_col else ""
-            prev_val, prev_note = agg.get((exp, imp), (0.0, ""))
-            agg[(exp, imp)] = (prev_val + val, prev_note or note)
-
-        for (exp, imp), (val, note) in sorted(agg.items(), key=lambda kv: -kv[1][0]):
-            flows.append(TradeFlow(exporter=exp, importer=imp, value_usd_bn=round(val, 3), note=note))
-
+    flows = [
+        TradeFlow(exporter=exp, importer=imp, value_usd_bn=round(val, 3), note=note)
+        for (exp, imp), (val, note) in sorted(agg.items(), key=lambda kv: -kv[1][0])
+    ]
     if not flows:
-        raise ValueError(f"CSV 未解析到有效双边贸易流：{path}")
-
+        raise ValueError(f"CSV 未解析到有效双边贸易流：{name}")
+    slug = "".join(ch if ch.isalnum() else "_" for ch in name.lower()).strip("_") or "uploaded_trade"
     return TradeMatrix(
-        key=f"csv_{path.stem.lower()}",
-        label=f"双边贸易矩阵导入（{path.stem}）",
+        key=f"csv_{slug}",
+        label=f"双边贸易矩阵导入（{name}）",
         sector="custom_trade",
         year=date.today().year,
         flows=tuple(flows),
         default_epicenter=flows[0].exporter,
-        sources=(f"本地双边贸易 CSV：{path.name}",),
-        notes=f"由外部 CSV 文件 {path.name} 自动聚合构建（共 {len(flows)} 条定向贸易流）。",
+        sources=(f"上传双边贸易 CSV：{name}",),
+        notes=f"由外部 CSV 文件 {name} 自动聚合构建（共 {len(flows)} 条定向贸易流）。",
     )
+
+
+def _load_csv_matrix(path: Path) -> TradeMatrix:
+    """解析 UN Comtrade / WITS / 自定义双边贸易 CSV。"""
+    return parse_trade_csv_text(path.read_text(encoding="utf-8-sig"), name=path.stem)
 
 
 def fetch_worldbank_macro(
@@ -532,6 +532,21 @@ def build_card_from_trade(
         ),
         "actors": actors_payload,
         "relations": relations,
+        "calibration": {
+            "sourced": [
+                "gdp_usd_tn",
+                "reserves_usd_bn",
+                "monthly_import_usd_bn",
+                "external_debt_gdp",
+                "fx_debt_share",
+                "export_markets",
+                "export_to_shock_share",
+                "commodity_import_usd_bn",
+            ],
+            "derived": ["power", "control"],
+            "judgment": ["self_sufficiency", "volatility", "fixed_cost_share"],
+            "note": "由真实双边贸易流矩阵与 IMF/WB 宏观基线公式自动编译，客观字段与判断字段严格分账。",
+        },
     }
     if export_loss_items:
         payload["export_loss"] = export_loss_items

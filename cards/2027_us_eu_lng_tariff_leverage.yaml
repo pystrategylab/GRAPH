@@ -341,7 +341,6 @@ calibration:
   - gdp_usd_tn
   - reserves_usd_bn
   - monthly_import_usd_bn
-  - export_revenue_usd_bn
   judgment:
   - control
   - self_sufficiency

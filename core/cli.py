@@ -28,6 +28,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "sensitivity": ("run_sensitivity.py", "±20% 参数扰动稳健性体检（P10–P90 误差带 + 头号护盾抗扰动校验）"),
     "trade": ("run_trade_builder.py", "真实双边贸易数据 → 非星型多跳草稿卡编译器（UN Comtrade / CSV）"),
     "supply": ("run_supply_chain.py", "企业版多跳供应链矩阵 / ERP CSV → 财报基线草稿卡编译器（B2B 企业版）"),
+    "finance": ("run_finance.py", "参数客观率血统审计 + 财务可核算影响账本（营收/EBIT/现金跑道/触发时间窗）"),
     "consult": ("run_consulting.py", "企业战略咨询一键交付引擎（5 大高客单价赛道 → 董事会 Markdown + 可打印 PDF HTML）"),
     "exposure": ("run_exposure.py", "对象脆弱性与防御性暴露分析（跨全库雷达 / 单卡边消融与悬崖扫描）"),
     "verdict": ("run_verdict.py", "四道名次判据与等价类输出"),

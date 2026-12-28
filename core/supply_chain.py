@@ -337,13 +337,14 @@ def build_card_from_supply_chain(
             "power": power,
             "control": ctrl,
             "gdp_usd_tn": round(rev_bn / 1000.0, 4),
+            "annual_revenue_usd_bn": round(rev_bn, 3),
             "asset_multiplier": round(am, 2),
             "cash_usd_bn": round(cash, 3),
             "daily_opex_usd_bn": round(opex, 4),
             "stock_days": stock_days,
             "transit_import_share": single_share,
             "self_sufficiency": round(ss, 2),
-            "fixed_cost_share": round(fc, 2),
+            "fixed_cost_share": round(fc, 3),
             "volatility": round(vol, 2),
             "export_markets": mkt_cnt,
             "export_to_shock_share": round(shock_share, 2),
@@ -351,6 +352,12 @@ def build_card_from_supply_chain(
             "evidence": ["S1"],
             "confidence": "medium" if aid in firms_db else "low",
         }
+        # 透传由财报 CSV 自动反推的会计明细，确保财务可核算影响表与血统审计零手工感
+        for opt_fin in ("gross_margin", "cogs_usd_bn", "depreciation_usd_bn", "fixed_opex_usd_bn", "total_assets_usd_bn", "total_equity_usd_bn", "inventory_usd_bn"):
+            if b.get(opt_fin) not in (None, ""):
+                actor_entry[opt_fin] = b[opt_fin]
+        if b.get("_derived_fields"):
+            actor_entry["_derived_fields"] = list(b["_derived_fields"])
         if mode == "regulatory_squeeze":
             actor_entry["approved_capacity_share"] = round(min(0.85, max(0.15, ss + 0.15)), 2)
             if aid != epi and aid not in sub_targets:
@@ -486,6 +493,22 @@ def build_card_from_supply_chain(
         "notes": matrix.notes or "自动编译生成，未作人工签核。",
         "actors": actors,
         "relations": relations,
+        "calibration": {
+            "sourced": [
+                "annual_revenue_usd_bn",
+                "gdp_usd_tn",
+                "cash_usd_bn",
+                "daily_opex_usd_bn",
+                "asset_multiplier",
+                "stock_days",
+                "transit_import_share",
+                "export_to_shock_share",
+                "gross_margin",
+            ],
+            "derived": sorted({f for a in actors for f in (a.get("_derived_fields") or [])}),
+            "judgment": ["control", "self_sufficiency", "volatility", "fixed_cost_share"],
+            "note": "基于公开年报财务基线与企业供应链真实流量矩阵自动编译；若导入财报明细 CSV，fixed_cost_share/stock_days/asset_multiplier 均由会计公式反推。",
+        },
     }
     if mode == "regulatory_squeeze":
         payload["regulatory_cost"] = {

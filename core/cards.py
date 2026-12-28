@@ -1025,6 +1025,38 @@ def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
             node[item.name] = int(round(float(value))) if item.type == "int" else round(float(value), digits)
             if computed is not None:
                 derivations.append(computed.record(actor.id, item.name))
+        # 透传财报基线与血统派生元数据，供财务可核算影响账本与参数客观率审计直接调用
+        for fin_k in (
+            "annual_revenue_usd_bn",
+            "revenue_usd_bn",
+            "cogs_usd_bn",
+            "gross_margin",
+            "depreciation_usd_bn",
+            "fixed_opex_usd_bn",
+            "total_assets_usd_bn",
+            "total_equity_usd_bn",
+            "inventory_usd_bn",
+            "cash_usd_bn",
+            "daily_opex_usd_bn",
+            "gdp_usd_tn",
+            "reserves_usd_bn",
+            "monthly_import_usd_bn",
+            "stock_days",
+            "export_markets",
+            "export_to_shock_share",
+            "transit_import_share",
+        ):
+            if fin_k in attrs and attrs[fin_k] not in (None, "") and fin_k not in node:
+                try:
+                    node[fin_k] = float(attrs[fin_k])
+                except (TypeError, ValueError):
+                    pass
+        if actor.role:
+            node["role"] = actor.role
+        if actor.confidence:
+            node["confidence"] = actor.confidence
+        if isinstance(attrs.get("_derived_fields"), (list, tuple)):
+            node["_derived_fields"] = list(attrs["_derived_fields"])
         nodes.append(node)
     edges: list[dict[str, Any]] = []
     feedback_edges: list[dict[str, Any]] = []
@@ -1091,6 +1123,10 @@ def as_sandbox_data(card: Card, profile: Profile | None = None) -> dict[str, Any
     # 「数据从哪来」这件事拆成两条路径。
     if card.geo:
         data["geo"] = dict(card.geo)
+    if card.calibration:
+        data["calibration"] = dict(card.calibration)
+    if card.export_loss:
+        data["export_loss"] = [dict(x) for x in card.export_loss]
     data["analytical_summary"] = (
         f"【事件卡片】{card.label}（{card.time_window}）。{card.narrative} "
         f"卡片版本 v{card.version}，状态 {card.status}，审校 {card.reviewer or '未签核'}。"
