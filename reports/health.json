@@ -1,21 +1,21 @@
 {
-  "generated_at": "2026-12-27T18:12:26",
+  "generated_at": "2026-12-28T20:59:14",
   "cards": {
-    "total": 104,
+    "total": 106,
     "verified": 77,
-    "draft": 27,
+    "draft": 29,
     "historical": 77,
     "load_problems": []
   },
   "warnings": {
-    "cards_with_warnings": 50,
-    "total_warnings": 177
+    "cards_with_warnings": 52,
+    "total_warnings": 181
   },
   "fact_gate": {
     "counts": {
-      "counterfactual": 5,
-      "scenario": 22,
-      "draft": 27,
+      "counterfactual": 6,
+      "scenario": 23,
+      "draft": 29,
       "evidence_gap": 7,
       "stale": 0
     },
@@ -737,6 +737,20 @@
       "2026_vantai_000629_dual_squeeze": {
         "counterfactual": false,
         "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2027_eu_russian_lng_ban": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2027_us_eu_lng_tariff_leverage": {
+        "counterfactual": true,
+        "scenario": false,
         "draft": true,
         "evidence_gap": false,
         "stale": false

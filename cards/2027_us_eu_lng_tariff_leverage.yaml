@@ -1,0 +1,337 @@
+key: 2027_us_eu_lng_tariff_leverage
+label: 美欧能源暗战：美国 LNG 份额破 70% 后捆绑关税与出口许可施压（2027 H2）
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: US_LNG
+instrument: trade_restriction
+instruments:
+- trade_restriction
+- export_control
+phenomenon: 能源价格
+as_of: '2026-12-28'
+assumption_status: counterfactual
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 反事实第二回合：2027 年下半年，在俄 LNG 永久退场、美国占欧 LNG 份额破 70% 后，华盛顿将 LNG 出口许可与长协溢价捆绑美欧关税及对华站队谈判
+narrative: >
+  作为「欧盟 2027 全面禁俄 LNG」的连环第二回合反事实推演：当欧盟在 2027 年 1 月 1 日彻底切断俄气退路、
+  美国 LNG 占欧洲液化气进口份额突破 70% 形成新的「单一气源垄断」后，若 2027 年下半年美方借《7500 亿美元能源采购框架》、
+  液化终端出口审批节奏与冬季现货定价权，捆绑对欧汽车/钢铝关税及要求欧洲配合对华关税站队，
+  欧洲将面临「刚出俄气狼窝、又入美气虎口」的双重挤压。
+  本卡复用第一回合核心节点，用于运行状态继承连环兵棋（Round 1 禁俄气 → Round 2 美气筹码武器化）与 243 种美欧多方博弈，
+  精准测算德国工业与西欧枢纽的复利双杀，以及卡塔尔/挪威、欧洲本土核电绿电与中国低成本制造链的结构性红利。
+status: draft
+version: 1
+reviewer: 情景推演（非史料案例）
+updated_at: '2026-12-28'
+power_anchor:
+  reference_usd_tn: 28.8
+  note: 基于 IMF 2024–2025 经济基准缩放
+sources:
+- U.S.-EU $750B Energy Trade Framework (through 2028) & US $45B additional EU LNG push
+- EU Regulation (EU) 2026/261 structural dependency analysis (US share 63% in 2026 -> 70%+ post-ban)
+- WEF / WTO 2026-12 Global Trade Intervention Report (US 14-partner tariff escalation risk)
+notes: >
+  反事实第二回合情景卡（status: draft，assumption_status: counterfactual，不参与历史回测）。
+  非星型多跳构造：US_LNG 对 EU_HUB / DEU_IND 直接施加能源许可+关税捆绑（1 跳），传导至 ITA_CEE 与跨洋 JPN_KOR / EM_ASIA（2–3 跳）；
+  同时显式建模 QAT_NOR（非美气源议价暴涨）、EU_GREEN（欧洲被迫加速核电/风电/储能自主）与 CHN_GAS（欧洲化工产能外溢 + 低价管气成本优势）三条受益分流边，
+  以及 DEU_IND / EU_HUB → US_LNG 的反向欧洲采购分散与贸易报复回流边（demand_loss / export_loss）。
+
+actors:
+- id: US_LNG
+  label: 美国能源与贸易施压方（占欧 LNG 70%+ 筹码）
+  role: 震中
+  power: 100
+  control: 76
+  gdp_usd_tn: 28.8
+  reserves_usd_bn: 245.0
+  monthly_import_usd_bn: 265.0
+  stock_days: 150
+  volatility: 0.28
+  strategic_intent_group: 1
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.28
+  commodity_import_share: 0.0
+  indexation: 0.0
+  net_exporter: 1
+  export_markets: 14
+  export_to_shock_share: 0.12
+  evidence: [S1, S2]
+  confidence: medium
+
+- id: EU_HUB
+  label: 西欧 LNG 接收港与能源贸易商（单一气源锁死）
+  role: 受害方
+  power: 62
+  control: 26
+  gdp_usd_tn: 5.4
+  reserves_usd_bn: 320.0
+  monthly_import_usd_bn: 115.0
+  monthly_re_export_usd_bn: 42.0
+  stock_days: 38
+  transit_import_share: 0.72
+  volatility: 0.42
+  strategic_intent_group: 2
+  self_sufficiency: 0.08
+  fixed_cost_share: 0.50
+  commodity_import_share: 0.016
+  indexation: 0.30
+  net_exporter: 0
+  export_markets: 7
+  export_to_shock_share: 0.16
+  evidence: [S1, S2]
+  confidence: medium
+
+- id: DEU_IND
+  label: 德国及北欧高耗能工业（高气价 + 汽车关税双杀）
+  role: 受害方
+  power: 78
+  control: 30
+  gdp_usd_tn: 4.53
+  reserves_usd_bn: 310.0
+  monthly_import_usd_bn: 122.0
+  stock_days: 42
+  transit_import_share: 0.68
+  volatility: 0.46
+  strategic_intent_group: 2
+  self_sufficiency: 0.06
+  fixed_cost_share: 0.60
+  commodity_import_share: 0.024
+  indexation: 0.28
+  net_exporter: 0
+  export_markets: 9
+  export_to_shock_share: 0.18
+  evidence: [S1, S2, S3]
+  confidence: medium
+
+- id: ITA_CEE
+  label: 意大利与中东欧电网/制造区
+  role: 受害方
+  power: 54
+  control: 18
+  gdp_usd_tn: 3.4
+  reserves_usd_bn: 290.0
+  monthly_import_usd_bn: 86.0
+  stock_days: 40
+  transit_import_share: 0.62
+  volatility: 0.42
+  strategic_intent_group: 2
+  self_sufficiency: 0.10
+  fixed_cost_share: 0.44
+  commodity_import_share: 0.020
+  indexation: 0.28
+  net_exporter: 0
+  export_markets: 7
+  export_to_shock_share: 0.11
+  evidence: [S2]
+  confidence: medium
+
+- id: JPN_KOR
+  label: 日本与韩国（美气长协与亚洲现货博弈方）
+  role: 摇摆枢纽
+  power: 72
+  control: 24
+  gdp_usd_tn: 5.98
+  reserves_usd_bn: 1645.0
+  monthly_import_usd_bn: 115.0
+  stock_days: 38
+  transit_import_share: 0.45
+  volatility: 0.36
+  strategic_intent_group: 3
+  self_sufficiency: 0.04
+  fixed_cost_share: 0.36
+  commodity_import_share: 0.014
+  indexation: 0.26
+  net_exporter: 0
+  export_markets: 9
+  export_to_shock_share: 0.13
+  evidence: [S2, S3]
+  confidence: medium
+
+- id: EM_ASIA
+  label: 南亚/东南亚现货气买家
+  role: 受害方
+  power: 42
+  control: 10
+  gdp_usd_tn: 4.8
+  reserves_usd_bn: 690.0
+  monthly_import_usd_bn: 82.0
+  stock_days: 22
+  transit_import_share: 0.64
+  volatility: 0.48
+  strategic_intent_group: 3
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.42
+  commodity_import_share: 0.022
+  indexation: 0.20
+  net_exporter: 0
+  export_markets: 5
+  export_to_shock_share: 0.08
+  evidence: [S2]
+  confidence: low
+
+- id: QAT_NOR
+  label: 卡塔尔与挪威（美欧摩擦最大替代议价赢家）
+  role: 受益方
+  power: 38
+  control: 46
+  gdp_usd_tn: 0.85
+  reserves_usd_bn: 165.0
+  monthly_import_usd_bn: 15.0
+  stock_days: 180
+  volatility: 0.24
+  strategic_intent_group: 3
+  self_sufficiency: 1.0
+  fixed_cost_share: 0.24
+  commodity_import_share: 0.0
+  indexation: 0.0
+  net_exporter: 1
+  export_markets: 10
+  export_to_shock_share: 0.05
+  evidence: [S1, S2]
+  confidence: high
+
+- id: EU_GREEN
+  label: 欧洲核电 / 绿电 / 电网储能自主赛道
+  role: 受益方
+  power: 40
+  control: 28
+  gdp_usd_tn: 1.8
+  reserves_usd_bn: 180.0
+  monthly_import_usd_bn: 25.0
+  stock_days: 120
+  volatility: 0.26
+  strategic_intent_group: 2
+  self_sufficiency: 0.88
+  fixed_cost_share: 0.32
+  commodity_import_share: 0.0
+  indexation: 0.0
+  net_exporter: 1
+  export_markets: 8
+  export_to_shock_share: 0.04
+  evidence: [S2]
+  confidence: medium
+
+- id: CHN_GAS
+  label: 中国（低成本管道气/煤化工 + 欧洲化工产能外溢受益）
+  role: 受益方
+  power: 82
+  control: 48
+  gdp_usd_tn: 18.5
+  reserves_usd_bn: 3250.0
+  monthly_import_usd_bn: 215.0
+  stock_days: 90
+  transit_import_share: 0.18
+  volatility: 0.28
+  strategic_intent_group: 3
+  self_sufficiency: 0.65
+  fixed_cost_share: 0.28
+  commodity_import_share: 0.004
+  indexation: 0.42
+  net_exporter: 0
+  export_markets: 10
+  export_to_shock_share: 0.05
+  evidence: [S2, S3]
+  confidence: medium
+
+relations:
+- source: US_LNG
+  target: EU_HUB
+  type: sanction
+  weight: 8
+  buffer: physical
+  evidence: [S1, S2]
+  note: 美国借 70%+ LNG 份额与出口审批/长协溢价向西欧接收港施压
+- source: US_LNG
+  target: DEU_IND
+  type: trade
+  weight: 8
+  buffer: market_access
+  evidence: [S1, S3]
+  note: 能源筹码叠加汽车与工业品高关税，直接夹击德国核心制造业
+- source: EU_HUB
+  target: DEU_IND
+  type: trade
+  weight: 8
+  buffer: physical
+  evidence: [S2]
+  note: 西欧溢价美气与审批收紧沿管网传导至德国化工与冶金企业产线
+- source: EU_HUB
+  target: ITA_CEE
+  type: trade
+  weight: 7
+  buffer: physical
+  evidence: [S2]
+  note: 南欧与中东欧同步承受气源收紧与冬季补库压力
+- source: US_LNG
+  target: JPN_KOR
+  type: trade
+  weight: 5
+  buffer: physical
+  evidence: [S2, S3]
+  note: 美气出口审批收紧与欧亚调船挤压日韩长协与现货船期
+- source: JPN_KOR
+  target: EM_ASIA
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence: [S2]
+  note: 现货船期紧张三跳外溢至南亚/东南亚电厂
+- source: US_LNG
+  target: QAT_NOR
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 7
+  rent: 0.28
+  evidence: [S2]
+  note: 欧洲被迫紧急加签卡塔尔/挪威长协对冲美国单一依赖，非美气源议价权暴涨
+- source: US_LNG
+  target: EU_GREEN
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 6
+  rent: 0.24
+  evidence: [S2]
+  note: 能源安全焦虑倒逼欧洲砸钱加速核电延寿、风电光伏与大储电网投资
+- source: DEU_IND
+  target: CHN_GAS
+  type: substitute
+  semantics: reroute
+  embargo: false
+  weight: 5
+  rent: 0.20
+  evidence: [S2, S3]
+  note: 欧洲高耗能化工（如巴斯夫式产能转移）加速向低能源成本区（中国/中东）外溢
+- source: EU_HUB
+  target: US_LNG
+  type: demand_loss
+  weight: 6
+  share: 0.22
+  export_revenue_usd_bn: 28.0
+  evidence: [S1, S2]
+  note: 欧洲若因美方过度政治施压而转签卡塔尔/加速去气化，美国对欧 LNG 长单面临渠道反噬
+- source: DEU_IND
+  target: US_LNG
+  type: demand_loss
+  weight: 5
+  share: 0.16
+  export_revenue_usd_bn: 18.0
+  evidence: [S3]
+  note: 欧盟对等关税反制与工业需求萎缩回流至美国能源与设备出口
+
+export_loss:
+- source: EU_HUB
+  target: US_LNG
+  share: 0.22
+  export_revenue_usd_bn: 28.0
+  note: 美国对欧 LNG 年度出口基准约 280 亿美元，过度政治化将加速欧洲转投卡塔尔与绿电去气化（卫星账）
+- source: DEU_IND
+  target: US_LNG
+  share: 0.16
+  export_revenue_usd_bn: 18.0
+  note: 欧盟对等反制与工业缩水带来的对美能源/制造渠道逆风（约 180 亿美元基准，卫星账）
