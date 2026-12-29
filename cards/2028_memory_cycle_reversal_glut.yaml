@@ -1,0 +1,314 @@
+key: 2028_memory_cycle_reversal_glut
+label: 2027H2—2028 存储周期见顶反噬：消费需求破坏与新产能集中释放（第二回合）
+profile: micro
+profiles:
+- micro
+epicenter: OVER_SUPPLY
+instrument: outage
+instruments:
+- outage
+phenomenon: 供应链中断
+as_of: '2026-12-29'
+assumption_status: counterfactual
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 反事实第二回合：2027 下半年至 2028 年，高盛/IDC 预警的长鑫/长存与海外新增产能集中落地叠加消费端高价需求破坏，存储价格回落 15%–30% 引发高价库存跌价反噬窗口
+narrative: >
+  作为「2026—2027 存储芯片 300% 涨价潮」的连环第二回合反事实推演：
+  历史上的存储超级周期从未以温和横盘收场。高盛、摩根大通与 IDC 均提示，2027 年末至 2028 年随着长鑫存储、长江存储及海外巨头新增晶圆产能集中释放，
+  叠加前期 PC 涨价 10%、手机涨价 5% 引发的消费电子换机推迟与“需求破坏”，传统 DRAM 与 NAND 现货价预计迎来 15%–30% 的周期拐点回落。
+  本卡复用第一回合全部核心上市板块节点，精准测算周期见顶反转时的“赢家大洗牌”：
+  持有百亿高位存货的模组厂（江波龙 / 德明利 / 佰维）面临最惨烈的库存跌价准备与现金流反噬；
+  海外三巨头（美光 MU / 海力士）因 SCA 长协与 HBM 刚需护城河跌势远小于现货模组；
+  低负债轻资产的接口龙头（澜起科技 / 兆易创新）靠 AI 服务器渗透率与 1.12× 低杠杆成为最稳防线；
+  而第一回合惨遭 BOM 绞杀的 PC 整机（联想）与中低端手机（传音 / 小米）反而迎来毛利率暴力修复的反转红利！
+status: draft
+version: 1
+reviewer: 热门股票周期反转反事实推演（非史料案例，不构成投资建议）
+updated_at: '2026-12-29'
+sources:
+- 高盛 / 摩根大通 / IDC 2026-12 存储周期拐点研报（预计 2028 年新产能释放导致供需过剩、价格回落约 15%+）
+- 江波龙 (301308.SZ) 百亿存货高弹性结构及历史下行周期存货跌价计提机制（2026Q1 存货 179.6 亿占总资产 50%）
+- 美光 (MU.US) 2026 长期战略客户协议 (SCA) 下限锁价机制与澜起/兆易低负债资产负债表
+notes: >
+  反事实第二回合情景卡（status: draft，assumption_status: counterfactual）。
+  核心对照：周期反转时（OVER_SUPPLY 为震中），冲击方向发生 180° 翻转——
+  重库存模组（CN_MODULE）与无长协保护的传统产能（CN_FAB）成为最先承压的受害方，
+  而 PC_OEM / PHONE_LOW / AUTO_IOT 转为成本下降的毛利修复受益方（semantics: relief）！
+
+actors:
+- id: OVER_SUPPLY
+  label: 2028 新产能集中释放 + 消费需求破坏（周期拐点震中 · 跌价15–30%）
+  role: 震中
+  power: 100
+  control: 70
+  gdp_usd_tn: 0.300
+  asset_multiplier: 1.40
+  cash_usd_bn: 120.0
+  daily_opex_usd_bn: 0.650
+  stock_days: 110
+  transit_import_share: 0.25
+  self_sufficiency: 0.85
+  fixed_cost_share: 0.35
+  volatility: 0.48
+  export_markets: 12
+  export_to_shock_share: 0.15
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: medium
+
+- id: CN_MODULE
+  label: A股存储模组夹心层（江波龙 / 德明利 / 佰维 · 高位库存跌价反噬）
+  role: 受害方
+  power: 52
+  control: 28
+  gdp_usd_tn: 0.0038
+  asset_multiplier: 2.10
+  cash_usd_bn: 0.50
+  daily_opex_usd_bn: 0.0098
+  stock_days: 35
+  transit_import_share: 0.78
+  self_sufficiency: 0.18
+  fixed_cost_share: 0.28
+  volatility: 0.62
+  export_markets: 7
+  export_to_shock_share: 0.52
+  strategic_intent_group: 2
+  evidence: [S1, S2]
+  confidence: high
+
+- id: HBM_BIG3
+  label: 海外存储原厂三巨头（美光 MU / 海力士 / 三星 · SCA长协对冲现货跌价）
+  role: 受害方
+  power: 94
+  control: 72
+  gdp_usd_tn: 0.165
+  asset_multiplier: 1.55
+  cash_usd_bn: 54.0
+  daily_opex_usd_bn: 0.285
+  stock_days: 85
+  transit_import_share: 0.28
+  self_sufficiency: 0.86
+  fixed_cost_share: 0.42
+  volatility: 0.40
+  export_markets: 14
+  export_to_shock_share: 0.22
+  strategic_intent_group: 1
+  evidence: [S1, S3]
+  confidence: high
+
+- id: CN_FAB
+  label: 国产存储晶圆原厂（长鑫 / 长存 · 新产线高折旧遇跌价周期）
+  role: 受害方
+  power: 68
+  control: 50
+  gdp_usd_tn: 0.025
+  asset_multiplier: 1.95
+  cash_usd_bn: 7.8
+  daily_opex_usd_bn: 0.056
+  stock_days: 60
+  transit_import_share: 0.42
+  self_sufficiency: 0.65
+  fixed_cost_share: 0.48
+  volatility: 0.48
+  export_markets: 8
+  export_to_shock_share: 0.34
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+
+- id: SEMI_EQUIP
+  label: 半导体设备卖铲人（北方华创 / 中微 / AMAT / LRCX · 扩产Capex放缓）
+  role: 受害方
+  power: 80
+  control: 58
+  gdp_usd_tn: 0.055
+  asset_multiplier: 1.48
+  cash_usd_bn: 15.0
+  daily_opex_usd_bn: 0.088
+  stock_days: 95
+  transit_import_share: 0.32
+  self_sufficiency: 0.74
+  fixed_cost_share: 0.30
+  volatility: 0.38
+  export_markets: 12
+  export_to_shock_share: 0.26
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+
+- id: CN_DESIGN
+  label: A股低负债接口与利基设计（澜起科技 688008 / 兆易创新 603986 · 抗跌护城河）
+  role: 摇摆枢纽
+  power: 64
+  control: 58
+  gdp_usd_tn: 0.0045
+  asset_multiplier: 1.12
+  cash_usd_bn: 2.60
+  daily_opex_usd_bn: 0.0074
+  stock_days: 105
+  transit_import_share: 0.26
+  self_sufficiency: 0.70
+  fixed_cost_share: 0.26
+  volatility: 0.34
+  export_markets: 10
+  export_to_shock_share: 0.16
+  strategic_intent_group: 2
+  evidence: [S3]
+  confidence: high
+
+- id: PC_OEM
+  label: 全球 PC 整机厂（联想 0992.HK / 惠普 / 戴尔 · BOM跌价毛利修复）
+  role: 受益方
+  power: 72
+  control: 40
+  gdp_usd_tn: 0.140
+  asset_multiplier: 2.55
+  cash_usd_bn: 9.2
+  daily_opex_usd_bn: 0.290
+  stock_days: 45
+  transit_import_share: 0.45
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.22
+  volatility: 0.36
+  export_markets: 11
+  export_to_shock_share: 0.10
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: medium
+
+- id: PHONE_LOW
+  label: 中低端手机 OEM（传音控股 688036 / 小米 · 成本反转困境反转）
+  role: 受益方
+  power: 56
+  control: 34
+  gdp_usd_tn: 0.045
+  asset_multiplier: 2.10
+  cash_usd_bn: 2.15
+  daily_opex_usd_bn: 0.070
+  stock_days: 42
+  transit_import_share: 0.48
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.24
+  volatility: 0.40
+  export_markets: 8
+  export_to_shock_share: 0.10
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: high
+
+- id: AUTO_IOT
+  label: 车规 / 工控 / AIoT 终端（传统DDR4/SLC供给恢复降本）
+  role: 受益方
+  power: 48
+  control: 32
+  gdp_usd_tn: 0.032
+  asset_multiplier: 1.90
+  cash_usd_bn: 2.05
+  daily_opex_usd_bn: 0.050
+  stock_days: 55
+  transit_import_share: 0.40
+  self_sufficiency: 0.22
+  fixed_cost_share: 0.32
+  volatility: 0.34
+  export_markets: 9
+  export_to_shock_share: 0.08
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: medium
+
+relations:
+- source: OVER_SUPPLY
+  target: CN_MODULE
+  type: capital_flow
+  weight: 9
+  buffer: cash_runway
+  evidence: [S1, S2]
+  note: 现货跌价 15%–30% 直接触发百亿高位存货跌价准备计提，模组厂现金周转与利润遭遇最猛烈双杀
+- source: OVER_SUPPLY
+  target: CN_FAB
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1]
+  note: 新产线巨额折旧刚性撞上传统 DRAM/NAND 跌价周期，毛利显著承压
+- source: OVER_SUPPLY
+  target: HBM_BIG3
+  type: capital_flow
+  weight: 5
+  buffer: cash_runway
+  evidence: [S1, S3]
+  note: 消费级 DRAM/NAND 跌价拖累整体 ASP，但 HBM4 与 SCA 长期锁价协议挡掉大部分回撤
+- source: HBM_BIG3
+  target: CN_MODULE
+  type: supply_chain
+  weight: 6
+  buffer: cash_runway
+  evidence: [S2, S3]
+  note: 原厂为保利润维持 LTA 晶圆合约价而终端现货跌价，模组厂再遭上下游剪刀差挤压
+- source: HBM_BIG3
+  target: SEMI_EQUIP
+  type: capital_flow
+  weight: 6
+  buffer: market_access
+  evidence: [S1]
+  note: 存储价格见顶回落后，原厂削减次年新增晶圆资本开支，二跳传导至半导体设备订单增速放缓
+- source: CN_FAB
+  target: SEMI_EQUIP
+  type: capital_flow
+  weight: 5
+  buffer: market_access
+  evidence: [S1]
+  note: 国产存储扩产节奏从高速爬坡转向消化产能，设备订单边际降速
+- source: OVER_SUPPLY
+  target: CN_DESIGN
+  type: capital_flow
+  weight: 4
+  buffer: cash_runway
+  evidence: [S3]
+  note: 利基存储随周期小幅回落，但澜起 DDR5 接口绑定 AI 服务器渗透率 + 1.12× 极低负债稳住防线
+- source: OVER_SUPPLY
+  target: PC_OEM
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 8
+  rent: 0.28
+  evidence: [S1]
+  note: 占笔记本 BOM 近 40% 的存储成本高位回落，PC 整机毛利率与换机需求迎来暴力修复
+- source: OVER_SUPPLY
+  target: PHONE_LOW
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 8
+  rent: 0.30
+  evidence: [S1]
+  note: 传音、小米等中低端手机摆脱存储成本绞杀，成为周期拐点最直接的困境反转受益者
+- source: OVER_SUPPLY
+  target: AUTO_IOT
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 6
+  rent: 0.20
+  evidence: [S1]
+  note: 传统 DDR4/SLC NAND 产能回归，车规与工控终端交期与采购成本同步缓解
+
+calibration:
+  sourced:
+  - asset_multiplier
+  - gdp_usd_tn
+  - cash_usd_bn
+  judgment:
+  - control
+  - self_sufficiency
+  - fixed_cost_share
+  - stock_days
+  - transit_import_share
+  - volatility
+  - daily_opex_usd_bn
+  note: >
+    反事实第二回合推演参数：在 2028 存储跌价拐点假设下，江波龙等重库存模组因高位补库后资金占用与库存跌价压力，
+    有效风险乘数按 2.10×、可抵御跌价缓冲天数按 35 天（高价库存不再是正缓冲而是跌价敞口）审慎建模，全部归入 judgment 接受 ±20% 敏感性检验。
