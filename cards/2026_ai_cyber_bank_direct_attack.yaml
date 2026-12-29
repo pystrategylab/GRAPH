@@ -1,0 +1,346 @@
+key: 2026_ai_cyber_bank_direct_attack
+label: 2026-12 AI黑客入侵50+第三方支付银企直联：网络安全涨停潮产业链推演（第一回合）
+profile: micro
+profiles:
+- micro
+epicenter: AI_HACKER
+instrument: outage
+instruments:
+- outage
+phenomenon: 供应链中断
+as_of: '2026-12-29'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 45
+time_window: 情景推演：2026 年 12 月下旬 AI 辅助黑客入侵 50+ 第三方支付银企直联与主流 ERP 后，2027 年上半年金融/政企应急安全采购与防御范式切换窗口
+narrative: >
+  2026 年 12 月下旬，国内 50 余家第三方支付机构的银企直联端口及结算账户遭黑客利用 AI 工具精准入侵：
+  攻击者潜入用友、金蝶等企业侧 ERP/OA 篡改代码，在数字证书与签名合法有效的条件下伪造合法划款指令（「签名有效≠意愿真实」），
+  个别企业对公账户损失数百万元至千万元级；部分央国企紧急暂停插 U 盾与自动付款，三大国有大行拟将 2027 年网安预算上调 10%–15%。
+  12 月 29 日 A 股网安板块掀起涨停潮（天融信 10 天 6 板，奇安信-U、永信至诚 20cm，启明星辰等封板）。
+  本卡构建 9 节点非星型多跳产业链图谱，一方面追踪 AI 攻击沿「支付端口 → ERP/OA → 企业资金司库 → 传统静态边界防火墙厂商」的多跳击穿链，
+  另一方面把今日大涨的四大龙头真实 2026 三季报家底（深信服净利 +814.77%、启明星辰扭亏 +117.8% 且负债率 14.76%、
+  天融信营收 -29.28% 亏 4.85 亿、奇安信亏 11.69 亿且负债率 52.34% / 应收 73 亿）全部锚入模型，定量检验第一波应急采购的真实受益梯度。
+status: draft
+version: 1
+reviewer: 热门股票产业链情景推演（非史料案例，不构成投资建议）
+updated_at: '2026-12-29'
+sources:
+- 2026-12 下旬证券时报/财联社报道：国内 50+ 第三方支付银企直联端口遭 AI 工具精准入侵，用友/金蝶 12 月 24–25 日发紧急提示，三大行拟上调 2027 网安预算 10%–15%
+- 深信服 (300454.SZ) 2026 三季报：营收 67.79 亿 (+32.27%)、归母净利 5.76 亿 (+814.77%)、资产负债率 32.28%
+- 启明星辰 (002439.SZ) 2026 三季报：营收 17.37 亿 (+12.21%)、归母净利 +3840 万 (扭亏 +117.80%)、资产负债率 14.76%、中国移动实控协同
+- 天融信 (002212.SZ) 2025 年报及 2026 三季报：2026 前三季营收 8.50 亿 (-29.28%)、归母 -4.85 亿、负债率 17.01%、2025 末应收账款原值 31.93 亿
+- 奇安信-U (688561.SH) 2025 年报及 2026 三季报：2026 前三季营收 22.66 亿 (-20.17%)、归母 -11.69 亿、负债率 52.34%、2025 末应收账款原值 73.07 亿
+notes: >
+  个股与产业链研究情景卡（status: draft，不构成投资建议）。
+  非星型多跳拓扑：AI_HACKER（AI 自动化攻防震中）→ PAY_3RD / ERP_OA（1 跳击穿银企直联与财务软件）→ CORP_TREASURY（2 跳央国企停 U 盾与资金司库停摆）→ LEGACY_FW（3 跳传统静态边界防火墙/纯合规低价厂商范式失效出局）；
+  受益端经 AI_HACKER 触发的紧急预算重估流向 SANGFOR_300454 / VENUS_002439 / QAX_688561 / TOPSEC_002212 / CRYPTO_RANGE（semantics: relief / reroute）。
+
+actors:
+- id: AI_HACKER
+  label: AI智能体精准攻击银企直联事件（2026-12 攻防范式剧变震中）
+  role: 震中
+  power: 100
+  control: 76
+  gdp_usd_tn: 0.120
+  asset_multiplier: 1.25
+  cash_usd_bn: 80.0
+  daily_opex_usd_bn: 0.400
+  stock_days: 120
+  transit_import_share: 0.20
+  self_sufficiency: 0.85
+  fixed_cost_share: 0.20
+  volatility: 0.45
+  export_markets: 10
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+
+- id: PAY_3RD
+  label: 50+第三方支付机构与银企直联通道（首批被击穿承压端）
+  role: 受害方
+  power: 54
+  control: 26
+  gdp_usd_tn: 0.025
+  asset_multiplier: 2.35
+  cash_usd_bn: 1.80
+  daily_opex_usd_bn: 0.055
+  stock_days: 28
+  transit_import_share: 0.80
+  self_sufficiency: 0.15
+  fixed_cost_share: 0.36
+  volatility: 0.54
+  export_markets: 5
+  export_to_shock_share: 0.46
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: high
+
+- id: ERP_OA
+  label: 企业ERP与OA财务软件商（用友 / 金蝶 · 漏洞补丁与合规整改承压）
+  role: 受害方
+  power: 62
+  control: 34
+  gdp_usd_tn: 0.0085
+  asset_multiplier: 2.20
+  cash_usd_bn: 1.35
+  daily_opex_usd_bn: 0.026
+  stock_days: 45
+  transit_import_share: 0.65
+  self_sufficiency: 0.32
+  fixed_cost_share: 0.44
+  volatility: 0.46
+  export_markets: 7
+  export_to_shock_share: 0.32
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+
+- id: CORP_TREASURY
+  label: 央国企与大企业资金司库（暂停插U盾/自动付款 · 效率与合规承压）
+  role: 受害方
+  power: 88
+  control: 58
+  gdp_usd_tn: 0.450
+  asset_multiplier: 1.75
+  cash_usd_bn: 65.0
+  daily_opex_usd_bn: 0.620
+  stock_days: 70
+  transit_import_share: 0.45
+  self_sufficiency: 0.48
+  fixed_cost_share: 0.30
+  volatility: 0.30
+  export_markets: 12
+  export_to_shock_share: 0.18
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+
+- id: LEGACY_FW
+  label: 传统静态边界防火墙/纯合规中小网安厂（旧范式被证伪出清端）
+  role: 受害方
+  power: 28
+  control: 14
+  gdp_usd_tn: 0.0012
+  asset_multiplier: 2.15
+  cash_usd_bn: 0.11
+  daily_opex_usd_bn: 0.0029
+  stock_days: 36
+  transit_import_share: 0.72
+  self_sufficiency: 0.22
+  fixed_cost_share: 0.50
+  volatility: 0.56
+  export_markets: 4
+  export_to_shock_share: 0.48
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+
+- id: SANGFOR_300454
+  label: 深信服 (300454 · AI安全+云双轮 · 2026Q3净利+814.8% · 负债率32.3%)
+  role: 受益方
+  power: 78
+  control: 64
+  gdp_usd_tn: 0.0095
+  asset_multiplier: 1.48
+  cash_usd_bn: 1.65
+  daily_opex_usd_bn: 0.022
+  stock_days: 90
+  transit_import_share: 0.20
+  self_sufficiency: 0.78
+  fixed_cost_share: 0.38
+  volatility: 0.36
+  export_markets: 10
+  export_to_shock_share: 0.10
+  strategic_intent_group: 3
+  evidence: [S2]
+  confidence: high
+
+- id: VENUS_002439
+  label: 启明星辰 (002439 · 中国移动实控 · 负债率14.8% · 2026Q3扭亏+117.8%)
+  role: 受益方
+  power: 74
+  control: 62
+  gdp_usd_tn: 0.0036
+  asset_multiplier: 1.17
+  cash_usd_bn: 0.92
+  daily_opex_usd_bn: 0.0095
+  stock_days: 95
+  transit_import_share: 0.22
+  self_sufficiency: 0.76
+  fixed_cost_share: 0.40
+  volatility: 0.34
+  export_markets: 9
+  export_to_shock_share: 0.12
+  strategic_intent_group: 3
+  evidence: [S3]
+  confidence: high
+
+- id: QAX_688561
+  label: 奇安信-U (688561 · AI SOC龙头 · 20cm涨停 · 负债率52.3%/亏11.7亿)
+  role: 受益方
+  power: 70
+  control: 58
+  gdp_usd_tn: 0.0058
+  asset_multiplier: 2.10
+  cash_usd_bn: 0.68
+  daily_opex_usd_bn: 0.0155
+  stock_days: 60
+  transit_import_share: 0.35
+  self_sufficiency: 0.68
+  fixed_cost_share: 0.48
+  volatility: 0.52
+  export_markets: 8
+  export_to_shock_share: 0.18
+  strategic_intent_group: 3
+  evidence: [S1, S5]
+  confidence: high
+
+- id: TOPSEC_002212
+  label: 天融信 (002212 · 10天6板总龙头 · 负债率17.0% · 2026Q3营收-29.3%/亏4.85亿)
+  role: 受益方
+  power: 56
+  control: 46
+  gdp_usd_tn: 0.0028
+  asset_multiplier: 1.20
+  cash_usd_bn: 0.36
+  daily_opex_usd_bn: 0.0072
+  stock_days: 65
+  transit_import_share: 0.32
+  self_sufficiency: 0.66
+  fixed_cost_share: 0.46
+  volatility: 0.55
+  export_markets: 7
+  export_to_shock_share: 0.20
+  strategic_intent_group: 3
+  evidence: [S1, S4]
+  confidence: high
+
+- id: CRYPTO_RANGE
+  label: 密码与攻防靶场细分 (永信至诚 688244 / 三未信安 688489 · 20cm高弹性)
+  role: 受益方
+  power: 42
+  control: 38
+  gdp_usd_tn: 0.0009
+  asset_multiplier: 1.28
+  cash_usd_bn: 0.22
+  daily_opex_usd_bn: 0.0028
+  stock_days: 70
+  transit_import_share: 0.30
+  self_sufficiency: 0.70
+  fixed_cost_share: 0.42
+  volatility: 0.58
+  export_markets: 6
+  export_to_shock_share: 0.22
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: medium
+
+relations:
+- source: AI_HACKER
+  target: PAY_3RD
+  type: supply_chain
+  weight: 9
+  buffer: physical
+  evidence: [S1]
+  note: 黑客利用 AI 工具精准入侵 50+ 第三方支付银企直联端口并绕过静态白名单，直接引爆金融通道安全事故
+- source: AI_HACKER
+  target: ERP_OA
+  type: supply_chain
+  weight: 8
+  buffer: physical
+  evidence: [S1]
+  note: 攻击链潜入用友、金蝶等企业侧 ERP/OA 篡改划款代码，逼迫软件商 12 月 24–25 日紧急发安全预警与补丁整改
+- source: PAY_3RD
+  target: CORP_TREASURY
+  type: supply_chain
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1]
+  note: 支付通道失守直接威胁企业对公账户，多家企业损失数百至千万元，央国企紧急停 U 盾与自动付款
+- source: ERP_OA
+  target: CORP_TREASURY
+  type: supply_chain
+  weight: 6
+  buffer: physical
+  evidence: [S1]
+  note: 企业财务系统与银行端被迫增设人工二次确认与收款白名单，短期结算效率承压
+- source: CORP_TREASURY
+  target: LEGACY_FW
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1]
+  note: 「签名有效≠意愿真实」证伪传统静态边界防护，政企预算从纯合规低价防火墙切向 AI 动态监测与零信任，二跳挤压中小传统网安厂
+- source: ERP_OA
+  target: LEGACY_FW
+  type: capital_flow
+  weight: 6
+  buffer: market_access
+  evidence: [S1]
+  note: 金融与 ERP 生态紧急重估安全准入门槛，缺乏 AI 检测与响应能力的尾部厂商被清出白名单
+- source: AI_HACKER
+  target: SANGFOR_300454
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 8
+  rent: 0.28
+  evidence: [S1, S2]
+  note: 金融与大型企业加速采购 AI 安全运营与零信任方案，深信服凭最强产品矩阵与现金流直接承接预算上调
+- source: AI_HACKER
+  target: VENUS_002439
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 8
+  rent: 0.27
+  evidence: [S1, S3]
+  note: 央国企与大行预算向“央企背景+实战运营”集中，中国移动控股的启明星辰顺势接下高质量长单
+- source: AI_HACKER
+  target: QAX_688561
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 8
+  rent: 0.26
+  evidence: [S1, S5]
+  note: 奇安信 AI SOC 与智能体安全管理平台应急需求井喷，第一波订单弹性居前
+- source: AI_HACKER
+  target: TOPSEC_002212
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 7
+  rent: 0.23
+  evidence: [S1, S4]
+  note: 天融信第一时间推出银企直联防护方案成为市场情绪龙头，接单预期抬升但实际营收转化滞后
+- source: AI_HACKER
+  target: CRYPTO_RANGE
+  type: substitute
+  semantics: reroute
+  embargo: false
+  weight: 7
+  rent: 0.24
+  evidence: [S1]
+  note: AI 攻防演练与后量子/商用密码升级需求催化永信至诚、三未信安等高弹性细分赛道
+
+calibration:
+  sourced:
+  - asset_multiplier
+  - gdp_usd_tn
+  judgment:
+  - control
+  - self_sufficiency
+  - fixed_cost_share
+  - stock_days
+  - transit_import_share
+  - volatility
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  note: >
+    asset_multiplier 严格锚定 2026 三季报披露资产负债率折算（深信服 32.28% -> 1.48×、启明星辰 14.76% -> 1.17×、
+    天融信 17.01% -> 1.20×、奇安信 52.34% -> 2.10×）。网安企业属研发与销售人员密集型行业，全成本口径下人力与研发固定刚性
+    （fixed_cost_share 0.38–0.50）归入 judgment 参数并接受 ±20% 敏感性扰动验证。

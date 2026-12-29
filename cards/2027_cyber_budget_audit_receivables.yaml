@@ -1,0 +1,307 @@
+key: 2027_cyber_budget_audit_receivables
+label: 2027H2—2028 网安退潮验收与政企回款洗牌：谁兑现业绩？谁接最后一棒？（第二回合）
+profile: micro
+profiles:
+- micro
+epicenter: BUDGET_AUDIT
+instrument: outage
+instruments:
+- outage
+phenomenon: 供应链中断
+as_of: '2026-12-29'
+assumption_status: counterfactual
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 反事实第二回合：2027 下半年至 2028 年，银企直联应急情绪退潮进入财报业绩验收期，面对“订单跑在收入和回款前”与研发人力高刚性，网安板块迎来二次大洗牌
+narrative: >
+  作为「2026-12 AI 攻击银企直联引爆网安涨停潮」的连环第二回合反事实压力测试：
+  A 股网络安全板块历史上每次事件催化暴涨后，都逃不过第二阶段的「财报验收与政企回款大考」——
+  即便大行预算上调 10%–15%，政企项目制交付周期长、应收账款坏账计提沉重（奇安信 2025 末应收原值 73.07 亿/坏账准备 22.47 亿，
+  天融信应收原值 31.93 亿高于全年营收），且网安厂商研发与销售人力固定开支刚性极高，同时后量子密码等前沿产品短期难成规模收入。
+  本卡复用第一回合全部核心上市节点，定量推演当市场从“题材狂欢”切回“现金流与利润兑现”时：
+  高负债高亏损的奇安信、营收下滑且亏损扩大的天融信、传统中小网安厂、小盘高估值概念股，
+  对比现金流充沛的深信服（2026Q3 净利 5.76 亿/+814.8%）与中国移动背书的启明星辰（14.76% 低负债/已扭亏），谁最容易摔死，谁能走出真趋势！
+status: draft
+version: 1
+reviewer: 热门股票退潮期业绩验收反事实推演（非史料案例，不构成投资建议）
+updated_at: '2026-12-29'
+sources:
+- 奇安信-U (688561.SH) 2025 年报及 2026 三季报：2026Q3 负债率 52.34%、前三季亏 11.69 亿、2025 末应收账款原值 73.07 亿（坏账准备 22.47 亿）
+- 天融信 (002212.SZ) 2025 年报及 2026 三季报：2026Q3 营收 8.50 亿 (-29.28%)、亏 4.85 亿、2025 末应收原值 31.93 亿
+- 启明星辰 (002439.SZ) & 深信服 (300454.SZ) 2026 三季报：启明星辰扭亏 +117.8%、负债率 14.76%；深信服净利 5.76 亿 (+814.77%)、2025 经营现金流 +13.42 亿
+- 2026-12 行业研报提示：“订单跑在收入和回款前”，后量子密码等前沿方向短期难形成规模化收入
+notes: >
+  反事实第二回合情景卡（status: draft，assumption_status: counterfactual）。
+  非星型多跳拓扑：BUDGET_AUDIT（应急退潮 + 政企慢回款 + 业绩验收震中）冲击高应收/高亏损/无规模变现厂商（QAX_688561 / TOPSEC_002212 / LEGACY_FW / CRYPTO_RANGE），
+  并经大厂低价抢标二跳向尾部 LEGACY_FW 与中小密码/靶场厂挤压；
+  同时高现金流与运营商背书的 SANGFOR_300454 / VENUS_002439 在出清洗牌中反向收割市场份额（semantics: reroute）。
+
+actors:
+- id: BUDGET_AUDIT
+  label: 应急退潮与政企回款/业绩验收大考（2027H2 退潮洗牌震中）
+  role: 震中
+  power: 100
+  control: 74
+  gdp_usd_tn: 0.150
+  asset_multiplier: 1.30
+  cash_usd_bn: 100.0
+  daily_opex_usd_bn: 0.500
+  stock_days: 120
+  transit_import_share: 0.20
+  self_sufficiency: 0.85
+  fixed_cost_share: 0.25
+  volatility: 0.42
+  export_markets: 10
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S4]
+  confidence: high
+
+- id: QAX_688561
+  label: 奇安信-U (688561 · 52.3%高负债 + 73亿应收 + 前三季亏11.7亿)
+  role: 受害方
+  power: 70
+  control: 46
+  gdp_usd_tn: 0.0058
+  asset_multiplier: 2.10
+  cash_usd_bn: 0.58
+  daily_opex_usd_bn: 0.0165
+  stock_days: 38
+  transit_import_share: 0.72
+  self_sufficiency: 0.35
+  fixed_cost_share: 0.52
+  volatility: 0.56
+  export_markets: 6
+  export_to_shock_share: 0.46
+  strategic_intent_group: 2
+  evidence: [S1, S4]
+  confidence: high
+
+- id: TOPSEC_002212
+  label: 天融信 (002212 · 10天6板后业绩大考 · 营收-29.3% + 31.9亿应收)
+  role: 受害方
+  power: 56
+  control: 36
+  gdp_usd_tn: 0.0028
+  asset_multiplier: 1.20
+  cash_usd_bn: 0.32
+  daily_opex_usd_bn: 0.0078
+  stock_days: 42
+  transit_import_share: 0.68
+  self_sufficiency: 0.38
+  fixed_cost_share: 0.48
+  volatility: 0.58
+  export_markets: 6
+  export_to_shock_share: 0.44
+  strategic_intent_group: 2
+  evidence: [S2, S4]
+  confidence: high
+
+- id: LEGACY_FW
+  label: 传统静态边界防火墙/纯合规中小网安厂（内卷亏损二次出清）
+  role: 受害方
+  power: 28
+  control: 12
+  gdp_usd_tn: 0.0012
+  asset_multiplier: 2.25
+  cash_usd_bn: 0.09
+  daily_opex_usd_bn: 0.0031
+  stock_days: 26
+  transit_import_share: 0.80
+  self_sufficiency: 0.18
+  fixed_cost_share: 0.52
+  volatility: 0.62
+  export_markets: 4
+  export_to_shock_share: 0.58
+  strategic_intent_group: 2
+  evidence: [S4]
+  confidence: medium
+
+- id: CRYPTO_RANGE
+  label: 密码与攻防靶场细分 (永信至诚 / 三未信安 · 前沿收入规模化慢)
+  role: 受害方
+  power: 42
+  control: 30
+  gdp_usd_tn: 0.0009
+  asset_multiplier: 1.28
+  cash_usd_bn: 0.19
+  daily_opex_usd_bn: 0.0032
+  stock_days: 48
+  transit_import_share: 0.62
+  self_sufficiency: 0.45
+  fixed_cost_share: 0.44
+  volatility: 0.60
+  export_markets: 5
+  export_to_shock_share: 0.40
+  strategic_intent_group: 2
+  evidence: [S4]
+  confidence: medium
+
+- id: SANGFOR_300454
+  label: 深信服 (300454 · 13.4亿强现金流 + 云网安全订阅化 · 穿越周期收割份额)
+  role: 受益方
+  power: 78
+  control: 68
+  gdp_usd_tn: 0.0095
+  asset_multiplier: 1.48
+  cash_usd_bn: 1.85
+  daily_opex_usd_bn: 0.021
+  stock_days: 110
+  transit_import_share: 0.18
+  self_sufficiency: 0.82
+  fixed_cost_share: 0.36
+  volatility: 0.32
+  export_markets: 10
+  export_to_shock_share: 0.10
+  strategic_intent_group: 3
+  evidence: [S3]
+  confidence: high
+
+- id: VENUS_002439
+  label: 启明星辰 (002439 · 中国移动渠道回款盾牌 + 14.8%极低负债 + 已扭亏)
+  role: 受益方
+  power: 74
+  control: 66
+  gdp_usd_tn: 0.0036
+  asset_multiplier: 1.17
+  cash_usd_bn: 1.05
+  daily_opex_usd_bn: 0.0092
+  stock_days: 115
+  transit_import_share: 0.16
+  self_sufficiency: 0.84
+  fixed_cost_share: 0.38
+  volatility: 0.30
+  export_markets: 9
+  export_to_shock_share: 0.10
+  strategic_intent_group: 3
+  evidence: [S3]
+  confidence: high
+
+- id: PAY_3RD
+  label: 50+第三方支付机构（完成二次确认与AI风控改造 · 风险收敛）
+  role: 摇摆枢纽
+  power: 54
+  control: 34
+  gdp_usd_tn: 0.025
+  asset_multiplier: 2.25
+  cash_usd_bn: 1.85
+  daily_opex_usd_bn: 0.054
+  stock_days: 55
+  transit_import_share: 0.40
+  self_sufficiency: 0.40
+  fixed_cost_share: 0.35
+  volatility: 0.38
+  export_markets: 6
+  export_to_shock_share: 0.15
+  strategic_intent_group: 3
+  evidence: [S4]
+  confidence: medium
+
+- id: CORP_TREASURY
+  label: 央国企与大行资金司库（预算落地转为常规招标与严审回款）
+  role: 摇摆枢纽
+  power: 88
+  control: 66
+  gdp_usd_tn: 0.450
+  asset_multiplier: 1.75
+  cash_usd_bn: 66.0
+  daily_opex_usd_bn: 0.620
+  stock_days: 90
+  transit_import_share: 0.25
+  self_sufficiency: 0.70
+  fixed_cost_share: 0.28
+  volatility: 0.26
+  export_markets: 12
+  export_to_shock_share: 0.10
+  strategic_intent_group: 3
+  evidence: [S4]
+  confidence: medium
+
+relations:
+- source: BUDGET_AUDIT
+  target: QAX_688561
+  type: capital_flow
+  weight: 9
+  buffer: cash_runway
+  evidence: [S1, S4]
+  note: 政企慢回款叠加 73 亿历史应收坏账压力、52.3% 高负债率与庞大研发销售人力刚性，业绩兑现期现金流承压最大
+- source: BUDGET_AUDIT
+  target: TOPSEC_002212
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S2, S4]
+  note: 10 天 6 板高预期遭遇财报现实检验（2026Q3 营收 -29.3%、亏 4.85 亿、31.9 亿应收），估值与回款双压
+- source: BUDGET_AUDIT
+  target: LEGACY_FW
+  type: capital_flow
+  weight: 9
+  buffer: cash_runway
+  evidence: [S4]
+  note: 政企预算收口向头部集中，尾部传统防火墙与纯蹭概念厂商在回款枯竭与低价内卷中面临出清
+- source: BUDGET_AUDIT
+  target: CRYPTO_RANGE
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S4]
+  note: 后量子密码与 AI 靶场短期仍难放量形成规模利润，退潮期高估值回撤压力显著
+- source: QAX_688561
+  target: LEGACY_FW
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1, S4]
+  note: 头部亏损厂商为保现金流与市场份额在政企招标中激进压价，二跳绞杀中小网安厂商毛利与回款
+- source: TOPSEC_002212
+  target: CRYPTO_RANGE
+  type: capital_flow
+  weight: 5
+  buffer: market_access
+  evidence: [S2, S4]
+  note: 综合安全平台将零信任与密码模块打包内嵌，挤压单一细分小厂独立议价空间
+- source: BUDGET_AUDIT
+  target: SANGFOR_300454
+  type: substitute
+  semantics: reroute
+  embargo: false
+  weight: 8
+  rent: 0.26
+  evidence: [S3]
+  note: 行业洗牌期客户优先选择高续费、正现金流且兼具云网安全一体化的深信服，份额加速向头部盈利龙头集中
+- source: BUDGET_AUDIT
+  target: VENUS_002439
+  type: substitute
+  semantics: reroute
+  embargo: false
+  weight: 8
+  rent: 0.28
+  evidence: [S3]
+  note: 央国企与大行预算严审阶段，中国移动控股且仅 14.8% 负债率的启明星辰成为“确定性最高”的份额收割者
+- source: CORP_TREASURY
+  target: QAX_688561
+  type: demand_loss
+  weight: 6
+  share: 0.28
+  export_revenue_usd_bn: 0.65
+  evidence: [S1, S4]
+  note: 政企验收拉长与付款节点后移，直接拖累项目制大单的现金转化效率（独立回款滞后卫星账）
+
+calibration:
+  sourced:
+  - asset_multiplier
+  - gdp_usd_tn
+  judgment:
+  - control
+  - self_sufficiency
+  - fixed_cost_share
+  - stock_days
+  - transit_import_share
+  - volatility
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  note: >
+    asset_multiplier 严格锚定 2026 三季报公开资产负债率（奇安信 52.34% -> 2.10×、深信服 32.28% -> 1.48×、
+    天融信 17.01% -> 1.20×、启明星辰 14.76% -> 1.17×）。研发销售人力固定刚性（fixed_cost_share 0.36–0.52）与现金跑道估算
+    均归入 judgment 字段，接受 ±20% 敏感性扰动检验。
