@@ -1,0 +1,328 @@
+key: 2028_solid_state_tech_replacement
+label: 2027H2—2028 固态电池装车量产与技术路线洗牌：谁是真受益？谁是被颠覆端？（第二回合）
+profile: micro
+profiles:
+- micro
+epicenter: SOLID_STATE_RAMP
+instrument: outage
+instruments:
+- outage
+phenomenon: 供应链中断
+as_of: '2026-12-30'
+assumption_status: counterfactual
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 反事实第二回合：2027 下半年至 2028 年，宁德时代、比亚迪、丰田等全固态示范装车与半固态放量落地，引发传统液态电解液、湿法隔膜与高杠杆材料厂的代际技术洗牌窗口
+narrative: >
+  作为「2027 燃油车退补 × 固态电池涨停潮」的连环第二回合反事实压力测试：
+  2026 年 12 月 30 日固态电池板块普涨涨停，市场把传统液态电解液溶剂（海科新源 20cm）、传统湿法隔膜（恩捷股份涨停）、
+  高负债铁锂正极（龙蟠科技 4 天 2 板，负债率 78.27%）和真固态正极/电解质先锋（当升科技）及电池巨头（宁德时代）打包炒作。
+  但从电化学物理结构看，全固态电池采用固态电解质直接取消传统液态电解液，并从根本上替代传统聚烯烃湿法隔膜（半固态阶段仍需特种基膜缓冲）；
+  GGII 预计 2030 年我国固态电池出货达 110GWh（复合增速超 55%）。
+  本卡复用第一回合全部核心上市节点，定量推演当 2027H2–2028 固态电池从“概念炒作”迈入“量产装车与资本开支切换”时，
+  今天一起涨停的 6 只核心票如何出现彻底的 180° 分裂——谁吃满代际红利，谁被技术替代与高负债双杀！
+status: draft
+version: 1
+reviewer: 热门股票技术代际替代反事实推演（非史料案例，不构成投资建议）
+updated_at: '2026-12-30'
+sources:
+- GGII 高工产业研究院预测：2030 年中国固态电池出货量达 110GWh（2025–2030 CAGR > 55%）；宁德时代/比亚迪/丰田 2027–2028 固态装车路线图
+- 电化学结构替代事实：全固态电池以固态电解质取代传统液态电解液，并大幅削减/替代传统聚烯烃湿法隔膜需求
+- 龙蟠科技 (603906) 2026Q3 资产负债率高达 78.27%（权益乘数 4.60×），固态前驱体尚处实验室及客户验证期
+- 海科新源 (301292) 主业为传统碳酸酯液态电解液溶剂（总资产超 80 亿/净资产超 26 亿，杠杆偏高），固态电解质属早期第二曲线
+- 当升科技 (300073) 已向辉能/清陶实现纳米级固态电解质与固态正极吨级供货及装车验证，负债率仅 43.74%
+notes: >
+  反事实第二回合情景卡（status: draft，assumption_status: counterfactual）。
+  非星型多跳拓扑：SOLID_STATE_RAMP（全固态/半固态装车与代际替代震中）→ HAIKE_301292（液态溶剂核心范式被直接替代）/ ENJIE_002812（传统湿法隔膜面临长期估值与扩产压制）/ LOPAL_603906（78.27% 超高负债遇路线迭代与传统铁锂内卷），
+  并经高杠杆材料扩产现金流收紧二跳传导至传统燃油与旧体系尾部（ICE_DEALER_PARTS / GAC_JV_ICE）；
+  同时 CATL_300750 / BYD_002594 / EASPRING_300073 承接固态电解质与高端电池代际溢价（semantics: relief / reroute）。
+
+actors:
+- id: SOLID_STATE_RAMP
+  label: 2027H2-2028 全固态示范装车与半固态放量（技术代际替代震中）
+  role: 震中
+  power: 100
+  control: 76
+  gdp_usd_tn: 0.180
+  asset_multiplier: 1.30
+  cash_usd_bn: 100.0
+  daily_opex_usd_bn: 0.500
+  stock_days: 120
+  transit_import_share: 0.20
+  self_sufficiency: 0.85
+  fixed_cost_share: 0.25
+  volatility: 0.42
+  export_markets: 12
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S1, S2]
+  confidence: high
+
+- id: HAIKE_301292
+  label: 海科新源 (301292 · 传统液态溶剂主业被全固态直接替代 + 高杠杆3.05×)
+  role: 受害方
+  power: 48
+  control: 28
+  gdp_usd_tn: 0.0010
+  asset_multiplier: 3.05
+  cash_usd_bn: 0.28
+  daily_opex_usd_bn: 0.0033
+  stock_days: 42
+  transit_import_share: 0.78
+  self_sufficiency: 0.22
+  fixed_cost_share: 0.42
+  volatility: 0.58
+  export_markets: 6
+  export_to_shock_share: 0.54
+  strategic_intent_group: 2
+  evidence: [S2, S4]
+  confidence: medium
+
+- id: LOPAL_603906
+  label: 龙蟠科技 (603906 · 78.27%全链最高负债4.60× + 传统铁锂内卷与重资产折旧)
+  role: 受害方
+  power: 50
+  control: 26
+  gdp_usd_tn: 0.0023
+  asset_multiplier: 4.60
+  cash_usd_bn: 0.40
+  daily_opex_usd_bn: 0.0072
+  stock_days: 45
+  transit_import_share: 0.70
+  self_sufficiency: 0.30
+  fixed_cost_share: 0.44
+  volatility: 0.60
+  export_markets: 6
+  export_to_shock_share: 0.48
+  strategic_intent_group: 2
+  evidence: [S3]
+  confidence: high
+
+- id: ENJIE_002812
+  label: 恩捷股份 (002812 · 传统湿法隔膜受全固态压制 · 但半固态基膜+17.9亿盈利缓冲)
+  role: 受害方
+  power: 66
+  control: 46
+  gdp_usd_tn: 0.0028
+  asset_multiplier: 1.87
+  cash_usd_bn: 1.45
+  daily_opex_usd_bn: 0.0078
+  stock_days: 72
+  transit_import_share: 0.54
+  self_sufficiency: 0.48
+  fixed_cost_share: 0.42
+  volatility: 0.48
+  export_markets: 9
+  export_to_shock_share: 0.34
+  strategic_intent_group: 2
+  evidence: [S2]
+  confidence: high
+
+- id: GAC_JV_ICE
+  label: 广汽集团等合资燃油依赖车企 (601238 · 油车退补+固态技术代差连环双杀)
+  role: 受害方
+  power: 58
+  control: 24
+  gdp_usd_tn: 0.015
+  asset_multiplier: 2.45
+  cash_usd_bn: 2.90
+  daily_opex_usd_bn: 0.088
+  stock_days: 35
+  transit_import_share: 0.72
+  self_sufficiency: 0.28
+  fixed_cost_share: 0.44
+  volatility: 0.54
+  export_markets: 5
+  export_to_shock_share: 0.48
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+
+- id: ICE_DEALER_PARTS
+  label: 燃油车4S经销商与内燃机供应链（电动化+长续航固态二次出清）
+  role: 受害方
+  power: 38
+  control: 14
+  gdp_usd_tn: 0.030
+  asset_multiplier: 3.25
+  cash_usd_bn: 1.25
+  daily_opex_usd_bn: 0.048
+  stock_days: 28
+  transit_import_share: 0.82
+  self_sufficiency: 0.12
+  fixed_cost_share: 0.46
+  volatility: 0.60
+  export_markets: 4
+  export_to_shock_share: 0.60
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+
+- id: SAIC_JV_ICE
+  label: 上汽集团 (600104 · 参股清陶半固态装车缓冲部分油车压力)
+  role: 摇摆枢纽
+  power: 76
+  control: 46
+  gdp_usd_tn: 0.085
+  asset_multiplier: 2.15
+  cash_usd_bn: 14.2
+  daily_opex_usd_bn: 0.245
+  stock_days: 55
+  transit_import_share: 0.46
+  self_sufficiency: 0.54
+  fixed_cost_share: 0.36
+  volatility: 0.40
+  export_markets: 10
+  export_to_shock_share: 0.26
+  strategic_intent_group: 2
+  evidence: [S1]
+  confidence: medium
+
+- id: CATL_300750
+  label: 宁德时代 (300750 · 硫化物全固态中试+液态护城河 · 两回合绝对赢家)
+  role: 受益方
+  power: 96
+  control: 86
+  gdp_usd_tn: 0.082
+  asset_multiplier: 1.72
+  cash_usd_bn: 42.0
+  daily_opex_usd_bn: 0.195
+  stock_days: 105
+  transit_import_share: 0.14
+  self_sufficiency: 0.88
+  fixed_cost_share: 0.32
+  volatility: 0.28
+  export_markets: 14
+  export_to_shock_share: 0.08
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: high
+
+- id: BYD_002594
+  label: 比亚迪 (002594 · 2027全固态示范装车 + 垂直一体化整车壁垒)
+  role: 受益方
+  power: 92
+  control: 80
+  gdp_usd_tn: 0.110
+  asset_multiplier: 1.85
+  cash_usd_bn: 26.0
+  daily_opex_usd_bn: 0.275
+  stock_days: 92
+  transit_import_share: 0.16
+  self_sufficiency: 0.90
+  fixed_cost_share: 0.34
+  volatility: 0.30
+  export_markets: 14
+  export_to_shock_share: 0.08
+  strategic_intent_group: 3
+  evidence: [S1]
+  confidence: high
+
+- id: EASPRING_300073
+  label: 当升科技 (300073 · 纳米固态电解质+高镍固态正极吨级出货 · 43.7%稳健负债)
+  role: 受益方
+  power: 64
+  control: 62
+  gdp_usd_tn: 0.0032
+  asset_multiplier: 1.78
+  cash_usd_bn: 1.25
+  daily_opex_usd_bn: 0.0085
+  stock_days: 95
+  transit_import_share: 0.22
+  self_sufficiency: 0.78
+  fixed_cost_share: 0.30
+  volatility: 0.36
+  export_markets: 10
+  export_to_shock_share: 0.10
+  strategic_intent_group: 3
+  evidence: [S5]
+  confidence: high
+
+relations:
+- source: SOLID_STATE_RAMP
+  target: HAIKE_301292
+  type: supply_chain
+  weight: 9
+  buffer: market_access
+  evidence: [S2, S4]
+  note: 全固态电池取消液态电解液，对传统碳酸酯溶剂长期估值与扩产订单形成最直接技术替代冲击
+- source: SOLID_STATE_RAMP
+  target: ENJIE_002812
+  type: supply_chain
+  weight: 7
+  buffer: market_access
+  evidence: [S2]
+  note: 全固态结构简化削弱传统湿法 PE 隔膜终局逻辑，虽有半固态特种基膜缓冲但资本市场估值天花板下移
+- source: SOLID_STATE_RAMP
+  target: LOPAL_603906
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S3]
+  note: 新一代高能量密度固态路线分流中高端资本开支，78.27% 超高资产负债率在传统铁锂扩产折旧与价格波动中被剧烈放大
+- source: HAIKE_301292
+  target: LOPAL_603906
+  type: capital_flow
+  weight: 5
+  buffer: cash_runway
+  evidence: [S3, S4]
+  note: 传统液态锂电中游材料进入存量内卷与去杠杆周期，二跳收紧高负债材料厂银行授信与现金跑道
+- source: SOLID_STATE_RAMP
+  target: GAC_JV_ICE
+  type: supply_chain
+  weight: 6
+  buffer: market_access
+  evidence: [S1]
+  note: 千公里续航与高安全固态新能源车上市，进一步挤压合资油车仅剩的“补能焦虑”心理防线
+- source: GAC_JV_ICE
+  target: ICE_DEALER_PARTS
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1]
+  note: 燃油车市占率跌破临界点，二跳加速传统 4S 渠道退网与内燃机零部件出清
+- source: SOLID_STATE_RAMP
+  target: CATL_300750
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 9
+  rent: 0.30
+  evidence: [S1]
+  note: 宁德时代同时手握液态电池绝对份额与全固态专利中试先发壁垒，在技术切换中持续扩宽定价权
+- source: SOLID_STATE_RAMP
+  target: BYD_002594
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 8
+  rent: 0.28
+  evidence: [S1]
+  note: 比亚迪自研全固态 2027 示范装车 + 垂直整合，把技术红利直接留在整车毛利率里
+- source: SOLID_STATE_RAMP
+  target: EASPRING_300073
+  type: substitute
+  semantics: reroute
+  embargo: false
+  weight: 8
+  rent: 0.29
+  evidence: [S5]
+  note: 全固态电池对高电压/高镍正极与固态电解质单耗价值量双升，当升科技已吨级切入辉能/清陶链，成为上游材料真受益核心
+
+calibration:
+  sourced:
+  - asset_multiplier
+  - gdp_usd_tn
+  judgment:
+  - control
+  - self_sufficiency
+  - fixed_cost_share
+  - stock_days
+  - transit_import_share
+  - volatility
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  note: >
+    asset_multiplier 锚定 2026 三季报公开财务杠杆（龙蟠科技 78.27% -> 4.60×、海科新源总资产超 80 亿/净资产超 26 亿 -> ~3.05×、
+    恩捷 46.57% -> 1.87×、当升 43.74% -> 1.78×、广汽 57% 持续亏损推演至 2.45×）。fixed_cost_share 与现金跑道天数归入 judgment 接受 ±20% 敏感性校验。

@@ -1,0 +1,343 @@
+key: 2027_nev_subsidy_ice_exit
+label: 2027 燃油车彻底退补与新能源首次购新补贴（6%）：整车与锂电涨停潮产业链推演（第一回合）
+profile: micro
+profiles:
+- micro
+epicenter: SUBSIDY_CUT_2027
+instrument: outage
+instruments:
+- outage
+phenomenon: 供应链中断
+as_of: '2026-12-30'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 情景推演：2027 年起燃油乘用车（含燃油皮卡）彻底退出中央以旧换新补贴、新能源车首次新增 6%（最高 1.3 万）直接购新补贴后的首年市场重塑窗口
+narrative: >
+  2026 年 12 月 30 日，国家发改委、财政部正式印发 2027 年“两新”政策通知并下达首批 490 亿设备更新与 400 亿消费品以旧换新超长期特别国债：
+  政策出现历史性切刀——传统燃油乘用车（含 2.0L 及以下与燃油皮卡）正式彻底退出中央财政补贴范围；
+  新能源车落地三档梯度补贴（报废 12%/2 万、置换 8%/1.5 万、首次新增无门槛直接购新 6%/1.3 万），同时全面支持动力电池更新。
+  当日 A 股锂电与固态电池爆发涨停潮（宁德时代大涨超 4% 重返万亿市值，海科新源 20cm、龙蟠科技 4 天 2 板、恩捷股份涨停）。
+  本卡构建 10 节点非星型多跳产业链图谱，把核心上市公司真实 2026 三季报家底（广汽亏 69.87 亿、上汽 Q3 净利暴跌 76.7%、
+  宁德时代净利 645.3 亿、比亚迪 Q3 净利 +28.1%、恩捷净利 +2179%、当升营收 +135.9%、海科扭亏 6.31 亿、龙蟠负债率高达 78.27%）
+  锚入模型，定量测算 2027 补贴切刀下的真实受益梯度与油车产业链多跳出清。
+status: draft
+version: 1
+reviewer: 热门股票产业链情景推演（非史料案例，不构成投资建议）
+updated_at: '2026-12-30'
+sources:
+- 2026-12-30 发改委/财政部《关于2027年实施大规模设备更新和消费品以旧换新政策的通知》（燃油车彻底退出中央补贴；新能源报废12%/2万、置换8%/1.5万、新增购新6%/1.3万）
+- 宁德时代 (300750) 2026 三季报（营收 4421.37 亿 +56.19%、归母净利 645.30 亿 +31.60%）；比亚迪 (002594) 2026 三季报（营收 5663 亿、Q3 单季净利 100.2 亿 +28.08%）
+- 广汽集团 (601238) 2025 年报亏 87.84 亿、2026 前三季再亏 69.87 亿（增亏 62%）、负债率升至 57%；上汽集团 (600104) 2026Q3 单季净利 4.86 亿 (-76.7%)、负债率 67%–68%
+- 恩捷股份 (002812) 2026Q3 净利 17.94 亿 (+2178.8%)、负债率 46.57%；当升科技 (300073) 营收 174.55 亿 (+135.9%)、负债率 43.74%
+- 海科新源 (301292) 2026Q3 扭亏净利 6.31 亿 (+593%，总资产超 80 亿/净资产超 26 亿)；龙蟠科技 (603906) 2026Q3 净利 5.06 亿、资产负债率 78.27%
+notes: >
+  个股与产业链研究情景卡（status: draft，不构成投资建议）。
+  非星型多跳拓扑：SUBSIDY_CUT_2027（燃油退补 + 新能源购新 6% 切刀震中）→ GAC_JV_ICE / SAIC_JV_ICE（1 跳击穿合资燃油基本盘）
+  → ICE_DEALER_PARTS（2 跳传导至燃油车 4S 经销商与传统内燃机/变速箱供应链，形成库存与现金跑道双杀）；
+  同时政策需求红利流向 CATL_300750 / BYD_002594 / EASPRING_300073 / ENJIE_002812 / HAIKE_301292 / LOPAL_603906（semantics: relief / reroute）。
+
+actors:
+- id: SUBSIDY_CUT_2027
+  label: 2027中央补贴切刀（燃油车彻底退出 + 新能源首增6%购新补贴）
+  role: 震中
+  power: 100
+  control: 78
+  gdp_usd_tn: 0.250
+  asset_multiplier: 1.25
+  cash_usd_bn: 120.0
+  daily_opex_usd_bn: 0.600
+  stock_days: 120
+  transit_import_share: 0.20
+  self_sufficiency: 0.85
+  fixed_cost_share: 0.20
+  volatility: 0.35
+  export_markets: 12
+  export_to_shock_share: 0.10
+  strategic_intent_group: 1
+  evidence: [S1]
+  confidence: high
+
+- id: GAC_JV_ICE
+  label: 广汽集团等合资燃油依赖车企 (601238 · 2026Q3亏69.9亿 · 负债率升至57%)
+  role: 受害方
+  power: 58
+  control: 28
+  gdp_usd_tn: 0.015
+  asset_multiplier: 2.33
+  cash_usd_bn: 3.20
+  daily_opex_usd_bn: 0.088
+  stock_days: 38
+  transit_import_share: 0.72
+  self_sufficiency: 0.25
+  fixed_cost_share: 0.44
+  volatility: 0.54
+  export_markets: 5
+  export_to_shock_share: 0.52
+  strategic_intent_group: 2
+  evidence: [S1, S3]
+  confidence: high
+
+- id: SAIC_JV_ICE
+  label: 上汽集团等传统大厂油车阵营 (600104 · Q3净利-76.7% · 海外MG/自主托底)
+  role: 受害方
+  power: 76
+  control: 42
+  gdp_usd_tn: 0.085
+  asset_multiplier: 2.15
+  cash_usd_bn: 14.5
+  daily_opex_usd_bn: 0.245
+  stock_days: 48
+  transit_import_share: 0.52
+  self_sufficiency: 0.46
+  fixed_cost_share: 0.38
+  volatility: 0.42
+  export_markets: 10
+  export_to_shock_share: 0.34
+  strategic_intent_group: 2
+  evidence: [S1, S3]
+  confidence: high
+
+- id: ICE_DEALER_PARTS
+  label: 燃油车4S经销商与内燃机/变速箱供应链（退补二跳现金流与库存双杀）
+  role: 受害方
+  power: 38
+  control: 16
+  gdp_usd_tn: 0.030
+  asset_multiplier: 3.10
+  cash_usd_bn: 1.40
+  daily_opex_usd_bn: 0.048
+  stock_days: 32
+  transit_import_share: 0.80
+  self_sufficiency: 0.14
+  fixed_cost_share: 0.46
+  volatility: 0.58
+  export_markets: 4
+  export_to_shock_share: 0.58
+  strategic_intent_group: 2
+  evidence: [S1, S3]
+  confidence: medium
+
+- id: CATL_300750
+  label: 宁德时代 (300750 · 重返万亿市值 · 2026Q3净利645.3亿 + 固态专利中试)
+  role: 受益方
+  power: 96
+  control: 82
+  gdp_usd_tn: 0.082
+  asset_multiplier: 1.72
+  cash_usd_bn: 38.0
+  daily_opex_usd_bn: 0.195
+  stock_days: 95
+  transit_import_share: 0.16
+  self_sufficiency: 0.86
+  fixed_cost_share: 0.32
+  volatility: 0.30
+  export_markets: 14
+  export_to_shock_share: 0.08
+  strategic_intent_group: 3
+  evidence: [S1, S2]
+  confidence: high
+
+- id: BYD_002594
+  label: 比亚迪 (002594 · 零油车包袱 · Q3净利100.2亿+28.1% · 购新6%最大收割机)
+  role: 受益方
+  power: 92
+  control: 76
+  gdp_usd_tn: 0.110
+  asset_multiplier: 1.85
+  cash_usd_bn: 24.0
+  daily_opex_usd_bn: 0.275
+  stock_days: 85
+  transit_import_share: 0.18
+  self_sufficiency: 0.88
+  fixed_cost_share: 0.34
+  volatility: 0.32
+  export_markets: 14
+  export_to_shock_share: 0.08
+  strategic_intent_group: 3
+  evidence: [S1, S2]
+  confidence: high
+
+- id: EASPRING_300073
+  label: 当升科技 (300073 · 固态正极+纳米电解质吨级供货 · 负债率43.7% · 营收+136%)
+  role: 受益方
+  power: 64
+  control: 54
+  gdp_usd_tn: 0.0032
+  asset_multiplier: 1.78
+  cash_usd_bn: 1.15
+  daily_opex_usd_bn: 0.0085
+  stock_days: 85
+  transit_import_share: 0.26
+  self_sufficiency: 0.72
+  fixed_cost_share: 0.30
+  volatility: 0.38
+  export_markets: 10
+  export_to_shock_share: 0.12
+  strategic_intent_group: 3
+  evidence: [S4]
+  confidence: high
+
+- id: ENJIE_002812
+  label: 恩捷股份 (002812 · 湿法隔膜龙头 · 2026Q3净利17.94亿+2179% · 负债率46.6%)
+  role: 受益方
+  power: 66
+  control: 56
+  gdp_usd_tn: 0.0028
+  asset_multiplier: 1.87
+  cash_usd_bn: 1.25
+  daily_opex_usd_bn: 0.0078
+  stock_days: 78
+  transit_import_share: 0.28
+  self_sufficiency: 0.74
+  fixed_cost_share: 0.40
+  volatility: 0.44
+  export_markets: 9
+  export_to_shock_share: 0.14
+  strategic_intent_group: 3
+  evidence: [S4]
+  confidence: high
+
+- id: HAIKE_301292
+  label: 海科新源 (301292 · 液态电解液溶剂 · 今日20cm · 扭亏6.31亿 · 杠杆偏高)
+  role: 受益方
+  power: 48
+  control: 40
+  gdp_usd_tn: 0.0010
+  asset_multiplier: 3.05
+  cash_usd_bn: 0.28
+  daily_opex_usd_bn: 0.0031
+  stock_days: 62
+  transit_import_share: 0.35
+  self_sufficiency: 0.62
+  fixed_cost_share: 0.36
+  volatility: 0.54
+  export_markets: 7
+  export_to_shock_share: 0.18
+  strategic_intent_group: 3
+  evidence: [S5]
+  confidence: medium
+
+- id: LOPAL_603906
+  label: 龙蟠科技 (603906 · 铁锂正极 · 4天2板 · 负债率78.27%全链最高杠杆)
+  role: 受益方
+  power: 50
+  control: 38
+  gdp_usd_tn: 0.0023
+  asset_multiplier: 4.60
+  cash_usd_bn: 0.42
+  daily_opex_usd_bn: 0.0068
+  stock_days: 55
+  transit_import_share: 0.40
+  self_sufficiency: 0.58
+  fixed_cost_share: 0.38
+  volatility: 0.58
+  export_markets: 7
+  export_to_shock_share: 0.20
+  strategic_intent_group: 3
+  evidence: [S5]
+  confidence: high
+
+relations:
+- source: SUBSIDY_CUT_2027
+  target: GAC_JV_ICE
+  type: supply_chain
+  weight: 9
+  buffer: cash_runway
+  evidence: [S1, S3]
+  note: 2027 年 2.0L 及以下燃油车彻底退出中央补贴，直接抽干广汽本田/丰田等合资油车最后价格拐杖
+- source: SUBSIDY_CUT_2027
+  target: SAIC_JV_ICE
+  type: supply_chain
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1, S3]
+  note: 上汽大众/通用传统燃油车基本盘在退补后继续加速失血，仅靠海外 MG 与自主新能源对冲
+- source: GAC_JV_ICE
+  target: ICE_DEALER_PARTS
+  type: capital_flow
+  weight: 8
+  buffer: cash_runway
+  evidence: [S1, S3]
+  note: 合资油车销量萎缩与终端价格倒挂，二跳击穿传统 4S 经销商与内燃机/变速箱厂现金跑道
+- source: SAIC_JV_ICE
+  target: ICE_DEALER_PARTS
+  type: capital_flow
+  weight: 7
+  buffer: cash_runway
+  evidence: [S1, S3]
+  note: 大型燃油整车厂减产与主动计提减值，二跳传导至传统燃油供应链压货与回款困难
+- source: SUBSIDY_CUT_2027
+  target: CATL_300750
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 9
+  rent: 0.30
+  evidence: [S1, S2]
+  note: 新能源三档补贴 + 动力电池更新资金直接拉动装机量，宁德时代以绝对龙头地位吃下最大份额
+- source: SUBSIDY_CUT_2027
+  target: BYD_002594
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 9
+  rent: 0.29
+  evidence: [S1, S2]
+  note: 首次新增无门槛 6%（最高 1.3 万）首购新能源补贴，零油车包袱的比亚迪成为最大整车收割者
+- source: SUBSIDY_CUT_2027
+  target: ENJIE_002812
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 7
+  rent: 0.24
+  evidence: [S1, S4]
+  note: 2027 仍是液态与半固态电池主导放量年，恩捷股份借出货量反弹与行业出清享受强盈利弹性
+- source: SUBSIDY_CUT_2027
+  target: EASPRING_300073
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 7
+  rent: 0.25
+  evidence: [S1, S4]
+  note: 21.67 万元级中高端新能源车可拿满 1.3 万补贴，直接利好当升科技高镍正极与固态正极放量
+- source: SUBSIDY_CUT_2027
+  target: HAIKE_301292
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 6
+  rent: 0.21
+  evidence: [S1, S5]
+  note: 2027 动力与储能液态电池装机放量，短期拉动碳酸酯溶剂盈利修复
+- source: SUBSIDY_CUT_2027
+  target: LOPAL_603906
+  type: substitute
+  semantics: relief
+  embargo: false
+  weight: 6
+  rent: 0.20
+  evidence: [S1, S5]
+  note: 新能源购新补贴与换电/商用车拉动磷酸铁锂正极出货，短期形成 4 天 2 板情绪共振
+
+calibration:
+  sourced:
+  - asset_multiplier
+  - gdp_usd_tn
+  judgment:
+  - control
+  - self_sufficiency
+  - fixed_cost_share
+  - stock_days
+  - transit_import_share
+  - volatility
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  note: >
+    asset_multiplier 直接锚定 2026 三季报公开资产负债率（当升 43.74% -> 1.78×、恩捷 46.57% -> 1.87×、
+    广汽 57% -> 2.33×、海科新源总资产超 80 亿/净资产超 26 亿折算 ~3.05×、龙蟠科技 78.27% -> 4.60×；
+    宁德时代/比亚迪/上汽的账面负债含高比例无息应付账款与合同预收款，按扣除经营性无息负债后的有效财务杠杆 1.72×/1.85×/2.15× 审慎校准）。
+    fixed_cost_share、stock_days、cash_usd_bn 等归入 judgment 接受 ±20% 敏感性摇晃验证。
