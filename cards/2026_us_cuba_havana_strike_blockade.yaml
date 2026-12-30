@@ -1,0 +1,331 @@
+key: 2026_us_cuba_havana_strike_blockade
+label: 2026-12 美军空袭哈瓦那与对古巴能源次级封锁：西半球地缘与多跳外溢推演（第一回合）
+profile: geo
+profiles:
+- geo
+- macro
+epicenter: USA
+instrument: military_strike
+instruments:
+- military_strike
+- sanctions
+- trade_restriction
+phenomenon: 供应链中断
+as_of: '2026-12-30'
+assumption_status: scenario
+stale_after_days: 90
+steps: 6
+step_days: 45
+time_window: 实战情景推演：2026 年 12 月 28 日美军 F-35A 空袭哈瓦那港口造船厂与无人机仓库（1961 年猪湾事件后首次直接空袭古巴本土），叠加委内瑞拉断油与次级关税封锁后的首阶段演变
+narrative: >
+  2026 年 1 月美军突袭委内瑞拉抓捕马杜罗并切断委对古巴传统石油生命线后，华盛顿又签署行政令威胁对向古巴供油的国家加征输美次级关税，
+  导致日需 10 万桶、自产仅 4 万桶的古巴陷入全国性大停电与 33 年最惨经济衰退（ECLAC 预计 2026 GDP 萎缩 11.5%–12%）。
+  2026 年 12 月 28 日凌晨，美国南方司令部 F-35A 在古巴领空外发射 32 枚 JDAM 精确制导炸弹空袭哈瓦那海军造船厂及 4 处无人机设施，
+  古巴随即宣布与美断交并全面进入战备；12 月 29 日特朗普在海湖庄园“美洲之盾”峰会宣称贯彻“唐罗主义”并警告“第一阶段还没结束”。
+  本卡构建 9 节点非星型多跳西半球地缘网络：1 跳看古巴电网/港口/断油极限承压，以及墨西哥受次级关税胁迫缩减供油、加拿大/欧盟在古巴镍钴矿与旅游敞口受震；
+  2 跳看加勒比航运保费与巴拿马运河外溢、拉美中左翼大国（巴西/哥伦比亚等）因担忧主权安全加速对外分散；
+  同时显式刻画中国（务实不搞无底洞兜底，但反向承接拉美大国寻求战略平衡的经贸与能源基建外溢）与委内瑞拉过渡油气转向欧美市场的重塑格局。
+status: draft
+version: 1
+reviewer: 实时地缘情景推演（非史料案例）
+updated_at: '2026-12-30'
+power_anchor:
+  reference_usd_tn: 28.8
+  note: 基于 IMF / ECLAC 2025–2026 宏观经济与外汇储备规模基准缩放
+sources:
+- 2026-12-28 美国南方司令部行动通报与多方媒体验证：F-35A 发射 32 枚 JDAM 空袭哈瓦那港口造船厂与 4 处无人机仓库（1961 猪湾事件后首次直接打击古巴本土）；古巴正式断交
+- 2026-12-29 海湖庄园第二届“美洲之盾”峰会：特朗普重申“唐罗主义”并警告“第一阶段未结束”；联合国秘书长古特雷斯谴责违反《联合国宪章》
+- ECLAC (联合国拉美经委会) & 2026 古巴能源核算：古巴日需石油 ~10 万桶、自产仅 ~4 万桶，委内瑞拉断供与美次级关税逼停墨西哥供油，2026 GDP 预计萎缩 11.5%–12%
+- 2026 年 1 月委内瑞拉政权更迭后对古油气断流与美国次级制裁覆盖古巴国防/镍矿/金融集团披露
+notes: >
+  实时地缘情景卡（status: draft，不参与历史回测）。
+  非星型多跳结构：USA（军事打击 + 次级关税封锁震中）→ CUB（1 跳直接打击与断油绞杀）/ MEX（1 跳次级关税胁迫停止对古供油）/ CAN_EU（1 跳在古巴镍矿与旅游资产次级制裁风险）；
+  CUB → CARIB_PAN（2 跳加勒比海运战险、难民船与地区旅游外溢）→ LATAM_LEFT（3 跳拉美中左翼大国对“唐罗主义”警惕触发战略离心与供应链去美分散）；
+  同时保留 CUB / LATAM_LEFT / CARIB_PAN 对 USA 的双向外溢回流（难民潮、地区信任折损与航运摩擦，demand_loss / export_loss 独立卫星账），
+  以及 USA 行动触发的 CHN（拉美平衡对冲外溢）与 VEN_OIL（委油改道欧美）替代受益边。
+
+actors:
+- id: USA
+  label: 美国（南方司令部F-35空袭 + 次级关税能源封锁 · 唐罗主义震中）
+  role: 震中
+  power: 100
+  control: 88
+  gdp_usd_tn: 28.8
+  reserves_usd_bn: 245.0
+  monthly_import_usd_bn: 265.0
+  stock_days: 150
+  transit_import_share: 0.15
+  self_sufficiency: 0.92
+  fixed_cost_share: 0.24
+  volatility: 0.28
+  strategic_intent_group: 1
+  net_exporter: 1
+  export_markets: 16
+  export_to_shock_share: 0.08
+  evidence: [S1, S2]
+  confidence: high
+
+- id: CUB
+  label: 古巴（哈瓦那港口遇袭 + 委/墨断油 · 日缺6万桶 · 2026 GDP预缩12%）
+  role: 受害方
+  power: 14
+  control: 12
+  gdp_usd_tn: 0.095
+  reserves_usd_bn: 1.5
+  monthly_import_usd_bn: 0.95
+  stock_days: 12
+  transit_import_share: 0.85
+  self_sufficiency: 0.40
+  fixed_cost_share: 0.52
+  commodity_import_share: 0.085
+  indexation: 0.10
+  volatility: 0.68
+  strategic_intent_group: 2
+  net_exporter: 0
+  export_markets: 4
+  export_to_shock_share: 0.65
+  evidence: [S1, S3]
+  confidence: high
+
+- id: MEX
+  label: 墨西哥（USMCA对美80%出口命脉 × 次级关税胁迫缩减对古供油）
+  role: 摇摆枢纽
+  power: 52
+  control: 32
+  gdp_usd_tn: 1.82
+  reserves_usd_bn: 225.0
+  monthly_import_usd_bn: 52.0
+  stock_days: 48
+  transit_import_share: 0.42
+  self_sufficiency: 0.55
+  fixed_cost_share: 0.30
+  commodity_import_share: 0.012
+  indexation: 0.30
+  volatility: 0.38
+  strategic_intent_group: 3
+  net_exporter: 0
+  export_markets: 9
+  export_to_shock_share: 0.28
+  evidence: [S3]
+  confidence: high
+
+- id: CARIB_PAN
+  label: 加勒比航运与巴拿马（海运战险飙升 + 难民外溢 + 巴拿马斡旋保中立）
+  role: 受害方
+  power: 28
+  control: 24
+  gdp_usd_tn: 0.26
+  reserves_usd_bn: 32.0
+  monthly_import_usd_bn: 9.5
+  stock_days: 30
+  transit_import_share: 0.65
+  self_sufficiency: 0.20
+  fixed_cost_share: 0.34
+  commodity_import_share: 0.032
+  indexation: 0.22
+  volatility: 0.46
+  strategic_intent_group: 3
+  net_exporter: 0
+  export_markets: 7
+  export_to_shock_share: 0.36
+  evidence: [S2]
+  confidence: medium
+
+- id: CAN_EU
+  label: 加拿大与欧盟在古巴矿业/旅游敞口（Sherritt镍钴矿 + 欧洲航运酒店）
+  role: 受害方
+  power: 72
+  control: 40
+  gdp_usd_tn: 21.2
+  reserves_usd_bn: 920.0
+  monthly_import_usd_bn: 240.0
+  stock_days: 85
+  transit_import_share: 0.22
+  self_sufficiency: 0.65
+  fixed_cost_share: 0.28
+  commodity_import_share: 0.008
+  indexation: 0.35
+  volatility: 0.30
+  strategic_intent_group: 1
+  net_exporter: 0
+  export_markets: 14
+  export_to_shock_share: 0.12
+  evidence: [S4]
+  confidence: medium
+
+- id: LATAM_LEFT
+  label: 拉美中左翼大国（巴西 / 哥伦比亚 / 智利 · 对“唐罗主义”警惕离心）
+  role: 摇摆枢纽
+  power: 64
+  control: 38
+  gdp_usd_tn: 3.15
+  reserves_usd_bn: 465.0
+  monthly_import_usd_bn: 42.0
+  stock_days: 72
+  transit_import_share: 0.30
+  self_sufficiency: 0.72
+  fixed_cost_share: 0.28
+  commodity_import_share: 0.010
+  indexation: 0.32
+  volatility: 0.36
+  strategic_intent_group: 3
+  net_exporter: 1
+  export_markets: 11
+  export_to_shock_share: 0.16
+  evidence: [S2]
+  confidence: medium
+
+- id: RUS
+  label: 俄罗斯（传统盟友 · 深陷欧亚与海上拦截，对古实质驰援受限）
+  role: 摇摆枢纽
+  power: 54
+  control: 44
+  gdp_usd_tn: 2.20
+  reserves_usd_bn: 600.0
+  monthly_import_usd_bn: 25.0
+  stock_days: 110
+  transit_import_share: 0.18
+  self_sufficiency: 0.90
+  fixed_cost_share: 0.38
+  volatility: 0.42
+  strategic_intent_group: 2
+  net_exporter: 1
+  export_markets: 7
+  export_to_shock_share: 0.14
+  evidence: [S3]
+  confidence: medium
+
+- id: VEN_OIL
+  label: 委内瑞拉过渡油气区（美方主导修复 · 原油由古巴改道欧美市场）
+  role: 受益方
+  power: 34
+  control: 36
+  gdp_usd_tn: 0.12
+  reserves_usd_bn: 14.0
+  monthly_import_usd_bn: 2.4
+  stock_days: 65
+  transit_import_share: 0.35
+  self_sufficiency: 0.85
+  fixed_cost_share: 0.36
+  volatility: 0.48
+  strategic_intent_group: 1
+  net_exporter: 1
+  export_markets: 6
+  export_to_shock_share: 0.12
+  evidence: [S4]
+  confidence: medium
+
+- id: CHN
+  label: 中国（商业务实不兜底古巴赤字 · 但承接拉美大国“去美平衡”外溢订单）
+  role: 受益方
+  power: 88
+  control: 68
+  gdp_usd_tn: 18.8
+  reserves_usd_bn: 3250.0
+  monthly_import_usd_bn: 215.0
+  stock_days: 120
+  transit_import_share: 0.12
+  self_sufficiency: 0.78
+  fixed_cost_share: 0.24
+  commodity_import_share: 0.004
+  indexation: 0.40
+  volatility: 0.26
+  strategic_intent_group: 2
+  net_exporter: 0
+  export_markets: 15
+  export_to_shock_share: 0.06
+  evidence: [S2, S3]
+  confidence: high
+
+relations:
+- source: USA
+  target: CUB
+  type: sanction
+  weight: 10
+  buffer: physical
+  evidence: [S1, S3]
+  note: F-35A 发射 32 枚 JDAM 空袭哈瓦那港口造船厂与无人机设施，叠加持续一年的能源断油封锁与金融/镍矿制裁
+- source: USA
+  target: MEX
+  type: sanction
+  weight: 7
+  buffer: market_access
+  evidence: [S3]
+  note: 特朗普签署次级关税行政令，以输美从价关税威胁直接逼停墨西哥对古巴供油缓冲通道
+- source: USA
+  target: CAN_EU
+  type: sanction
+  weight: 5
+  buffer: market_access
+  evidence: [S4]
+  note: 美国扩大对古巴镍矿与国企集团次级制裁，波及加拿大矿企与欧洲旅游/航运在古敞口
+- source: CUB
+  target: CARIB_PAN
+  type: trade
+  weight: 7
+  buffer: physical
+  evidence: [S1, S2]
+  note: 哈瓦那遇袭与全岛断油大停电二跳外溢至加勒比海运战险保费、航空绕飞与海上难民船压力
+- source: CARIB_PAN
+  target: LATAM_LEFT
+  type: trade
+  weight: 5
+  buffer: market_access
+  evidence: [S2]
+  note: 加勒比军事化与海湖庄园“唐罗主义”强硬宣言三跳触发巴西/哥伦比亚等拉美大国安全警觉与供应链分散
+- source: CUB
+  target: RUS
+  type: trade
+  weight: 4
+  buffer: physical
+  evidence: [S3]
+  note: 俄罗斯在古巴的象征性能源/防务合作受美军加勒比海上拦截与港口遇袭压制
+- source: USA
+  target: VEN_OIL
+  type: substitute
+  semantics: reroute
+  embargo: false
+  weight: 7
+  rent: 0.24
+  evidence: [S4]
+  note: 2026 年 1 月委内瑞拉政权更迭后，原本补贴输送古巴的原油改道面向欧美市场换取硬通货
+- source: USA
+  target: CHN
+  type: substitute
+  semantics: reroute
+  embargo: false
+  weight: 6
+  rent: 0.20
+  evidence: [S2, S3]
+  note: “唐罗主义”直接动武引发拉美中左翼国家强烈不安，巴西/秘鲁/哥伦比亚等加速扩大对华农产品、基建与新能源合作以对冲美国单边威慑
+- source: LATAM_LEFT
+  target: USA
+  type: demand_loss
+  weight: 6
+  share: 0.16
+  export_revenue_usd_bn: 18.5
+  evidence: [S2]
+  note: 拉美大国对美外交疏离、军购与基建订单外流及佛罗里达海峡潜在难民危机成本（独立反噬卫星账，不入主级联）
+
+export_loss:
+- source: LATAM_LEFT
+  target: USA
+  share: 0.16
+  export_revenue_usd_bn: 18.5
+  note: 美军直接空袭西半球主权国家引发拉美中左翼国家经贸分散、加勒比航运摩擦与南部海空防务成本上升敞口
+
+calibration:
+  sourced:
+  - gdp_usd_tn
+  - reserves_usd_bn
+  - monthly_import_usd_bn
+  - self_sufficiency
+  judgment:
+  - control
+  - fixed_cost_share
+  - stock_days
+  - transit_import_share
+  - volatility
+  note: >
+    古巴石油自给率 0.40 直接锚定 2026 能源核算（日产 ~4 万桶 / 日需 ~10 万桶）；各国 GDP 与外汇储备锚定 IMF/ECLAC 2025–2026 基准。
+    fixed_cost_share、stock_days、transit_import_share 与拉美反噬规模归入 judgment 参数，全部接受 ±20% 敏感性摇晃验证。

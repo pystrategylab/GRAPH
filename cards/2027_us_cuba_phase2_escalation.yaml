@@ -1,0 +1,327 @@
+key: 2027_us_cuba_phase2_escalation
+label: 2027 反事实第二阶段：美军扩大海上全面封锁/二次空袭与西半球离心反噬推演（第二回合）
+profile: geo
+profiles:
+- geo
+- macro
+epicenter: USA
+instrument: military_strike
+instruments:
+- military_strike
+- sanctions
+- trade_restriction
+phenomenon: 供应链中断
+as_of: '2026-12-30'
+assumption_status: counterfactual
+stale_after_days: 90
+steps: 6
+step_days: 60
+time_window: 反事实第二回合：2027 年上半年，若华盛顿兑现“第一阶段还没结束”的警告，将有限精准空袭升级为全岛海上封锁、打击电力/港口基础设施与全面次级制裁后的区域连锁冲击
+narrative: >
+  作为「2026-12-28 美军空袭哈瓦那」的连环第二回合反事实压力测试：
+  特朗普在 12 月 29 日警告“第一阶段还没结束”，国务卿鲁比奥公开推动古巴内部政权更迭，而美国国会民主党与联合国强烈质疑合法性。
+  若 2027 年上半年美方进一步升级为「全面海上禁运拦截 + 二次打击港口/电网节点 + 对仍与古巴往来拉美/欧洲企业动用次级制裁」：
+  本卡复用第一回合全部 9 个节点，重点检验两个核心战略问题——
+  第一，古巴电网与社会彻底停摆后，会如何通过加勒比难民潮、墨西哥边境/航运压力与美欧加跨大西洋摩擦反噬华盛顿？
+  第二，在 243 组合博弈里，墨西哥、拉美中左翼大国（巴西/哥伦比亚）与欧盟/加拿大到底是“被威慑彻底站队美国”，还是“彻底离心、把西半球经贸重心加速推向中国与多极化”？
+status: draft
+version: 1
+reviewer: 地缘升级反事实推演（非史料案例）
+updated_at: '2026-12-30'
+power_anchor:
+  reference_usd_tn: 28.8
+  note: 基于 IMF / ECLAC 2025–2026 宏观基准缩放
+sources:
+- 2026-12-29 特朗普“第一阶段未结束”表态 & 鲁比奥推动古巴体制变革公开声明
+- 美国国会两党关于未经授权动武的宪法与政治分裂、联合国安理会紧急会议批评记录
+- 古巴 2022–2026 已外流超 100 万人口与全国电网反复崩盘的结构性脆弱度事实
+notes: >
+  反事实第二回合情景卡（status: draft，assumption_status: counterfactual）。
+  核心变化：第二阶段美方将封锁与次级制裁全面升级，对 CUB / MEX / CARIB_PAN / CAN_EU 冲击边权上调，
+  并显著放大拉美与加勒比回流至 USA 的外交孤立、难民危机与经贸反噬账本（demand_loss / export_loss）。
+
+actors:
+- id: USA
+  label: 美国（第二阶段升级：全面海上封锁 + 扩大空袭与次级制裁）
+  role: 震中
+  power: 100
+  control: 90
+  gdp_usd_tn: 28.8
+  reserves_usd_bn: 245.0
+  monthly_import_usd_bn: 265.0
+  stock_days: 150
+  transit_import_share: 0.16
+  self_sufficiency: 0.92
+  fixed_cost_share: 0.25
+  volatility: 0.34
+  strategic_intent_group: 1
+  net_exporter: 1
+  export_markets: 15
+  export_to_shock_share: 0.14
+  evidence: [S1, S2]
+  confidence: medium
+
+- id: CUB
+  label: 古巴（全面封锁下电网与硬通货彻底见底 · 社会危机爆发）
+  role: 受害方
+  power: 12
+  control: 8
+  gdp_usd_tn: 0.082
+  reserves_usd_bn: 0.8
+  monthly_import_usd_bn: 0.75
+  stock_days: 7
+  transit_import_share: 0.92
+  self_sufficiency: 0.34
+  fixed_cost_share: 0.56
+  commodity_import_share: 0.095
+  indexation: 0.08
+  volatility: 0.75
+  strategic_intent_group: 2
+  net_exporter: 0
+  export_markets: 3
+  export_to_shock_share: 0.75
+  evidence: [S3]
+  confidence: medium
+
+- id: MEX
+  label: 墨西哥（面临美次级关税审查 + 加勒比/南部难民潮夹击）
+  role: 摇摆枢纽
+  power: 52
+  control: 30
+  gdp_usd_tn: 1.82
+  reserves_usd_bn: 225.0
+  monthly_import_usd_bn: 52.0
+  stock_days: 42
+  transit_import_share: 0.52
+  self_sufficiency: 0.54
+  fixed_cost_share: 0.31
+  commodity_import_share: 0.015
+  indexation: 0.28
+  volatility: 0.44
+  strategic_intent_group: 3
+  net_exporter: 0
+  export_markets: 9
+  export_to_shock_share: 0.34
+  evidence: [S1]
+  confidence: medium
+
+- id: CARIB_PAN
+  label: 加勒比航运与巴拿马（海运战区化 + 难民潮冲击旅游与中转）
+  role: 受害方
+  power: 28
+  control: 20
+  gdp_usd_tn: 0.26
+  reserves_usd_bn: 30.0
+  monthly_import_usd_bn: 9.5
+  stock_days: 22
+  transit_import_share: 0.76
+  self_sufficiency: 0.18
+  fixed_cost_share: 0.36
+  commodity_import_share: 0.040
+  indexation: 0.20
+  volatility: 0.54
+  strategic_intent_group: 3
+  net_exporter: 0
+  export_markets: 6
+  export_to_shock_share: 0.44
+  evidence: [S1, S3]
+  confidence: medium
+
+- id: CAN_EU
+  label: 加拿大与欧盟（赫尔姆斯-伯顿式次级制裁全面激化跨大西洋摩擦）
+  role: 摇摆枢纽
+  power: 72
+  control: 42
+  gdp_usd_tn: 21.2
+  reserves_usd_bn: 920.0
+  monthly_import_usd_bn: 240.0
+  stock_days: 80
+  transit_import_share: 0.26
+  self_sufficiency: 0.65
+  fixed_cost_share: 0.28
+  commodity_import_share: 0.010
+  indexation: 0.34
+  volatility: 0.34
+  strategic_intent_group: 3
+  net_exporter: 0
+  export_markets: 14
+  export_to_shock_share: 0.15
+  evidence: [S2]
+  confidence: medium
+
+- id: LATAM_LEFT
+  label: 拉美中左翼大国（巴西/哥伦比亚等集体反制唐罗主义 · 加速多极化）
+  role: 摇摆枢纽
+  power: 64
+  control: 42
+  gdp_usd_tn: 3.15
+  reserves_usd_bn: 465.0
+  monthly_import_usd_bn: 42.0
+  stock_days: 70
+  transit_import_share: 0.32
+  self_sufficiency: 0.74
+  fixed_cost_share: 0.28
+  commodity_import_share: 0.012
+  indexation: 0.32
+  volatility: 0.40
+  strategic_intent_group: 3
+  net_exporter: 1
+  export_markets: 11
+  export_to_shock_share: 0.20
+  evidence: [S1, S2]
+  confidence: medium
+
+- id: RUS
+  label: 俄罗斯（无法破除加勒比封锁 · 借机在外交与欧亚方向牵制美国）
+  role: 摇摆枢纽
+  power: 54
+  control: 44
+  gdp_usd_tn: 2.20
+  reserves_usd_bn: 600.0
+  monthly_import_usd_bn: 25.0
+  stock_days: 110
+  transit_import_share: 0.20
+  self_sufficiency: 0.90
+  fixed_cost_share: 0.38
+  volatility: 0.42
+  strategic_intent_group: 2
+  net_exporter: 1
+  export_markets: 7
+  export_to_shock_share: 0.15
+  evidence: [S2]
+  confidence: medium
+
+- id: VEN_OIL
+  label: 委内瑞拉过渡油气区（成为美方西半球能源锚点，但也面临地区政治反弹）
+  role: 受益方
+  power: 34
+  control: 36
+  gdp_usd_tn: 0.12
+  reserves_usd_bn: 15.0
+  monthly_import_usd_bn: 2.4
+  stock_days: 65
+  transit_import_share: 0.35
+  self_sufficiency: 0.85
+  fixed_cost_share: 0.36
+  volatility: 0.50
+  strategic_intent_group: 1
+  net_exporter: 1
+  export_markets: 6
+  export_to_shock_share: 0.14
+  evidence: [S1]
+  confidence: medium
+
+- id: CHN
+  label: 中国（拉美各国“安全焦虑”转化为对华贸易/基建/本币结算长期战略红利）
+  role: 受益方
+  power: 88
+  control: 70
+  gdp_usd_tn: 18.8
+  reserves_usd_bn: 3250.0
+  monthly_import_usd_bn: 215.0
+  stock_days: 120
+  transit_import_share: 0.12
+  self_sufficiency: 0.78
+  fixed_cost_share: 0.24
+  commodity_import_share: 0.004
+  indexation: 0.40
+  volatility: 0.26
+  strategic_intent_group: 2
+  net_exporter: 0
+  export_markets: 15
+  export_to_shock_share: 0.06
+  evidence: [S1, S2]
+  confidence: medium
+
+relations:
+- source: USA
+  target: CUB
+  type: sanction
+  weight: 10
+  buffer: physical
+  evidence: [S1, S3]
+  note: 第二阶段全面海上封锁与扩大打击能源/港口节点，古巴储备跌破 7 天红线
+- source: USA
+  target: MEX
+  type: sanction
+  weight: 8
+  buffer: market_access
+  evidence: [S1]
+  note: 美方对任何绕道援助古巴的拉美企业动用全面次级关税，墨西哥陷入主权与经贸两难
+- source: USA
+  target: CAN_EU
+  type: sanction
+  weight: 6
+  buffer: market_access
+  evidence: [S2]
+  note: 全面次级制裁冲击加拿大矿业与欧洲航运/投资在古资产，引发欧盟启动阻断法令式反制摩擦
+- source: CUB
+  target: CARIB_PAN
+  type: trade
+  weight: 8
+  buffer: physical
+  evidence: [S3]
+  note: 古巴社会崩溃引发数十万级海上难民潮，二跳冲击加勒比岛国、巴拿马运河保险与航运秩序
+- source: CARIB_PAN
+  target: MEX
+  type: trade
+  weight: 6
+  buffer: physical
+  evidence: [S3]
+  note: 难民潮与区域航运中断二跳传导至墨西哥尤卡坦/南部边境与旅游港口
+- source: CARIB_PAN
+  target: LATAM_LEFT
+  type: trade
+  weight: 6
+  buffer: market_access
+  evidence: [S1, S2]
+  note: 美军全面动武彻底打破拉美“和平区”共识，巴西/哥伦比亚等三跳加速构建去美经贸防线
+- source: USA
+  target: CHN
+  type: substitute
+  semantics: reroute
+  embargo: false
+  weight: 8
+  rent: 0.28
+  evidence: [S1, S2]
+  note: “唐罗主义”军事升级让拉美各国切身感受单边武力威胁，反向把大宗商品、基建、电网与新能源汽车市场更深地推向中国与多极伙伴
+- source: USA
+  target: VEN_OIL
+  type: substitute
+  semantics: reroute
+  embargo: false
+  weight: 6
+  rent: 0.20
+  evidence: [S1]
+  note: 委内瑞拉油气在美方主导下继续替代区域供给缺口
+- source: LATAM_LEFT
+  target: USA
+  type: demand_loss
+  weight: 8
+  share: 0.24
+  export_revenue_usd_bn: 42.0
+  evidence: [S1, S2]
+  note: 拉美大国经贸去美分散、佛罗里达海峡大规模难民安置与海空封锁军费、美欧次级制裁摩擦综合反噬（独立卫星账）
+
+export_loss:
+- source: LATAM_LEFT
+  target: USA
+  share: 0.24
+  export_revenue_usd_bn: 42.0
+  note: 若升级至全面封锁/扩大打击，拉美订单外流 + 佛州难民潮与海空拦截运维 + 跨大西洋次级制裁摩擦的综合反噬敞口估算（基准约 420 亿美元，独立卫星账）
+
+calibration:
+  sourced:
+  - gdp_usd_tn
+  - reserves_usd_bn
+  - monthly_import_usd_bn
+  judgment:
+  - control
+  - self_sufficiency
+  - fixed_cost_share
+  - stock_days
+  - transit_import_share
+  - volatility
+  note: >
+    反事实第二阶段升级推演参数：在全面海上封锁与扩大打击假设下，古巴库存天数下调至 7 天、对美综合反噬敞口按 420 亿美元审慎估算，
+    所有判断参数均归入 calibration.judgment 并接受 ±20% 敏感性摇晃验证。
