@@ -1,16 +1,16 @@
 key: 2027_us_cuba_phase2_escalation
 label: 2027 反事实第二阶段：美军扩大海上全面封锁/二次空袭与西半球离心反噬推演（第二回合）
-profile: geo
+profile: macro
 profiles:
 - geo
 - macro
 epicenter: USA
-instrument: military_strike
+instrument: blockade
 instruments:
-- military_strike
-- sanctions
+- blockade
+- financial_sanction
 - trade_restriction
-phenomenon: 供应链中断
+phenomenon: 航运通道
 as_of: '2026-12-30'
 assumption_status: counterfactual
 stale_after_days: 90
@@ -73,7 +73,6 @@ actors:
   transit_import_share: 0.92
   self_sufficiency: 0.34
   fixed_cost_share: 0.56
-  commodity_import_share: 0.095
   indexation: 0.08
   volatility: 0.75
   strategic_intent_group: 2
@@ -95,7 +94,6 @@ actors:
   transit_import_share: 0.52
   self_sufficiency: 0.54
   fixed_cost_share: 0.31
-  commodity_import_share: 0.015
   indexation: 0.28
   volatility: 0.44
   strategic_intent_group: 3
@@ -117,7 +115,6 @@ actors:
   transit_import_share: 0.76
   self_sufficiency: 0.18
   fixed_cost_share: 0.36
-  commodity_import_share: 0.040
   indexation: 0.20
   volatility: 0.54
   strategic_intent_group: 3
@@ -139,7 +136,6 @@ actors:
   transit_import_share: 0.26
   self_sufficiency: 0.65
   fixed_cost_share: 0.28
-  commodity_import_share: 0.010
   indexation: 0.34
   volatility: 0.34
   strategic_intent_group: 3
@@ -161,7 +157,6 @@ actors:
   transit_import_share: 0.32
   self_sufficiency: 0.74
   fixed_cost_share: 0.28
-  commodity_import_share: 0.012
   indexation: 0.32
   volatility: 0.40
   strategic_intent_group: 3
@@ -223,7 +218,6 @@ actors:
   transit_import_share: 0.12
   self_sufficiency: 0.78
   fixed_cost_share: 0.24
-  commodity_import_share: 0.004
   indexation: 0.40
   volatility: 0.26
   strategic_intent_group: 2

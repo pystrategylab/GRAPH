@@ -116,14 +116,47 @@ def transferable_lessons(
     target_fp = analogue.static_fingerprint(card)
     tenv = env_of(target_fp, card)
 
-    # 优先用同工具/同通道近邻（与生产同构口径一致），退回同 shock_type 有经验的历史卡
+    # 优先用同主工具近邻（tier=0，与生产同构口径一致），不足时按多工具声明的次级工具族
+    # （tier=1）补齐，最后再退回同 shock_type 有经验的历史卡（tier=2）。
+    # 排序保留 tier 优先级，防止跨工具回退卡以更小欧氏距离反超同工具锚点。
     candidates = analogue.analogue_for(card.key, k=max(limit_anchors, 8))
     seen_keys: set[str] = set()
-    ordered: list[tuple[float, analogue.Fingerprint]] = []
+    ordered: list[tuple[int, float, analogue.Fingerprint]] = []
     for dist, fp in candidates:
         if fp.key in lessons and fp.key != card.key and fp.key not in seen_keys:
             seen_keys.add(fp.key)
-            ordered.append((dist, fp))
+            ordered.append((0, dist, fp))
+
+    if len(ordered) < limit_anchors:
+        pool = [fp for fp in analogue.fingerprints(include_scenario=False) if analogue.is_historical(fp)]
+        spans = analogue.feature_ranges(pool)
+
+        # Tier 1: 多工具卡声明的次级工具族（排除已命中的主工具）
+        primary_fam = analogue.instrument_family(target_fp.instrument) if target_fp.instrument else ""
+        secondary_fams = {
+            analogue.instrument_family(name)
+            for name in target_fp.instruments
+            if name and analogue.instrument_family(name) != primary_fam
+        }
+        if secondary_fams:
+            sec_matches = [
+                fp
+                for fp in pool
+                if fp.key in lessons
+                and fp.key != card.key
+                and fp.key not in seen_keys
+                and secondary_fams
+                & {
+                    analogue.instrument_family(name)
+                    for name in (fp.instruments or ((fp.instrument,) if fp.instrument else ()))
+                }
+            ]
+            sec_matches.sort(key=lambda fp: fp.coordinate_distance(target_fp, spans))
+            for fp in sec_matches:
+                seen_keys.add(fp.key)
+                ordered.append((1, fp.coordinate_distance(target_fp, spans), fp))
+                if len(ordered) >= limit_anchors:
+                    break
 
     if len(ordered) < limit_anchors:
         pool = [fp for fp in analogue.fingerprints(include_scenario=False) if analogue.is_historical(fp)]
@@ -138,12 +171,12 @@ def transferable_lessons(
         ]
         same_type.sort(key=lambda fp: fp.distance(target_fp, spans))
         for fp in same_type:
-            ordered.append((fp.distance(target_fp, spans), fp))
+            ordered.append((2, fp.distance(target_fp, spans), fp))
             if len(ordered) >= limit_anchors:
                 break
 
-    out: list[TransferableLesson] = []
-    for dist, fp in ordered[:limit_anchors]:
+    ranked: list[tuple[int, TransferableLesson]] = []
+    for tier, dist, fp in ordered[:limit_anchors]:
         hits: int | None = None
         total: int | None = None
         m_verdict = "未检"
@@ -158,19 +191,22 @@ def transferable_lessons(
             expr = str(item.get("holds_when") or "").strip()
             if not claim or not expr:
                 continue
-            out.append(
-                TransferableLesson(
-                    source_key=fp.key,
-                    source_label=fp.label,
-                    distance=round(float(dist), 4),
-                    model_hits=hits,
-                    model_total=total,
-                    model_verdict=m_verdict,
-                    claim=claim,
-                    holds_when=expr,
-                    condition_holds=holds(expr, tenv),
-                    anchor_credible=anchor_ok,
+            ranked.append(
+                (
+                    tier,
+                    TransferableLesson(
+                        source_key=fp.key,
+                        source_label=fp.label,
+                        distance=round(float(dist), 4),
+                        model_hits=hits,
+                        model_total=total,
+                        model_verdict=m_verdict,
+                        claim=claim,
+                        holds_when=expr,
+                        condition_holds=holds(expr, tenv),
+                        anchor_credible=anchor_ok,
+                    ),
                 )
             )
-    out.sort(key=lambda item: (not item.usable, not item.condition_holds, item.distance))
-    return out
+    ranked.sort(key=lambda pair: (not pair[1].usable, not pair[1].condition_holds, pair[0], pair[1].distance))
+    return [pair[1] for pair in ranked]

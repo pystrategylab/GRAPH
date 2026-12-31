@@ -794,7 +794,17 @@ def cross_type_candidates(
 #: 检索按「工具家族」分池：关税与配额都是边境贸易限制，且历史样本各自只有 2 例。
 #: 细分标签保留在卡片上，但家族合并后才有 5 例可用。出口管制**不**并入：
 #: 它是出口侧许可，和进口侧关税/配额不是同一种手段。
-INSTRUMENT_FAMILIES = {"tariff": "trade_restriction", "quota": "trade_restriction"}
+#: 补充同义/细分地缘工具归并：官方词表中的 ``sanction`` 及常见情景卡别名
+#: （``sanctions`` / ``military_strike`` / ``naval_blockade``）分别归入已有历史样本的
+#: ``financial_sanction`` / ``blockade`` 族，防止新情景卡落入 0 例孤立池。
+INSTRUMENT_FAMILIES = {
+    "tariff": "trade_restriction",
+    "quota": "trade_restriction",
+    "sanction": "financial_sanction",
+    "sanctions": "financial_sanction",
+    "military_strike": "blockade",
+    "naval_blockade": "blockade",
+}
 
 
 def instrument_family(name: str) -> str:
@@ -813,22 +823,30 @@ def _candidate_pool(
     把「通道不同」印出来——仪器相同不等于通道相同。
 
     多工具卡（``instruments``）在主工具之外也可以被同族检索召回；但它自己的
-    检索仍走主工具，避免一张卡同时被拉进两个互不相同的池子。
+    检索仍优先走主工具，避免一张卡同时被拉进两个互不相同的池子。仅当主工具族
+    历史样本为 0 例时，再按卡片声明的其余 ``instruments`` 家族兜底检索，避免
+    地缘复合工具卡退化为 0 例孤立池。
     """
     target_family = instrument_family(target.instrument)
     if target_family:
-        candidates = [
-            fp
-            for fp in historical
-            if target_family
-            in {
-                instrument_family(name)
-                for name in (
-                    fp.instruments
-                    or ((fp.instrument,) if fp.instrument else ())
-                )
-            }
-        ]
+        def _match_families(fams: set[str]) -> list[Fingerprint]:
+            return [
+                fp
+                for fp in historical
+                if fams
+                & {
+                    instrument_family(name)
+                    for name in (
+                        fp.instruments
+                        or ((fp.instrument,) if fp.instrument else ())
+                    )
+                }
+            ]
+
+        candidates = _match_families({target_family})
+        if not candidates and target.instruments:
+            alt_families = {instrument_family(n) for n in target.instruments if n}
+            candidates = _match_families(alt_families)
         return candidates, True
     return ([fp for fp in historical if fp.shock_type == target.shock_type], False)
 

@@ -7,7 +7,7 @@ epicenter: AI_DC_HBM
 instrument: outage
 instruments:
 - outage
-phenomenon: 供应链中断
+phenomenon: 供应链断点
 as_of: '2026-12-29'
 assumption_status: scenario
 stale_after_days: 90

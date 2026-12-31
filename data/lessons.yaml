@@ -94,6 +94,34 @@ cases:
       - claim: 缓冲差异小于 5pp 时，国别排序不可引用
         holds_when: buffer > 0.3
 
+  - key: 1984_tanker_war
+    lessons:
+      - claim: 武装袭船与封锁通道会抬升战争险费率并逼停第三方承运人，脆弱端优先按缓冲与护航依赖承压
+        holds_when: price < 0.1 and buffer < 0.4
+      - claim: 缺乏替代航道与绕行网络时，封锁冲击会持续向依赖该咽喉的能源进出口端传导
+        holds_when: substitute < 0.1
+
+  - key: 2024_panama_drought
+    lessons:
+      - claim: 咽喉航道限行会推升绕行成本与预约溢价，具备替代走廊或陆桥的承接节点吸收改道货量
+        holds_when: substitute >= 0.15
+      - claim: 依赖单一通道且缓冲偏薄的下游节点最先触发断链，厚缓冲经济体主要承受运价与周期拉长
+        holds_when: price < 0.1 and buffer < 0.4
+
+  - key: 2022_mississippi_drought
+    lessons:
+      - claim: 干线物流受阻时，大宗出口装船放缓会同步挤压上游与采购端，替代产区获得转单窗口
+        holds_when: substitute >= 0.2
+      - claim: 极薄缓冲节点在航运中断首月即暴露停摆风险，远快于宏观价格通道传导
+        holds_when: buffer < 0.15
+
+  - key: 2010_iceland_ash
+    lessons:
+      - claim: 存在替代运力通道时，突发性停航压力部分转嫁为改道拥堵与时效损耗而非永久断链
+        holds_when: substitute >= 0.2
+      - claim: 高时效零库存走廊突发性停航时，冲击高度集中在缓冲极薄的即时交付环节
+        holds_when: buffer < 0.1
+
   - key: 2026_critical_minerals_controls
     lessons:
       - claim: 有替代货源时，断供不等于停产
