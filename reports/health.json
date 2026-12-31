@@ -1,21 +1,21 @@
 {
-  "generated_at": "2026-12-28T23:16:41",
+  "generated_at": "2027-01-01T00:11:53",
   "cards": {
-    "total": 106,
+    "total": 116,
     "verified": 77,
-    "draft": 29,
+    "draft": 39,
     "historical": 77,
     "load_problems": []
   },
   "warnings": {
-    "cards_with_warnings": 52,
-    "total_warnings": 181
+    "cards_with_warnings": 62,
+    "total_warnings": 191
   },
   "fact_gate": {
     "counts": {
-      "counterfactual": 6,
-      "scenario": 23,
-      "draft": 29,
+      "counterfactual": 10,
+      "scenario": 29,
+      "draft": 39,
       "evidence_gap": 7,
       "stale": 0
     },
@@ -573,6 +573,13 @@
         "evidence_gap": false,
         "stale": false
       },
+      "2026_ai_cyber_bank_direct_attack": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
       "2026_ai_gpu_supply_crunch": {
         "counterfactual": false,
         "scenario": true,
@@ -678,6 +685,13 @@
         "evidence_gap": false,
         "stale": false
       },
+      "2026_memory_hbm_surge_300pct": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
       "2026_outbound_mexico_vietnam_tariff": {
         "counterfactual": false,
         "scenario": true,
@@ -713,6 +727,13 @@
         "evidence_gap": false,
         "stale": false
       },
+      "2026_us_cuba_havana_strike_blockade": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
       "2026_us_pharma_api_dependence": {
         "counterfactual": false,
         "scenario": true,
@@ -741,9 +762,37 @@
         "evidence_gap": false,
         "stale": false
       },
+      "2027_cyber_budget_audit_receivables": {
+        "counterfactual": true,
+        "scenario": false,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
       "2027_eu_russian_lng_ban": {
         "counterfactual": false,
         "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2027_july10_truce_expiry_tariff_snapback": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2027_nev_subsidy_ice_exit": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2027_us_cuba_phase2_escalation": {
+        "counterfactual": true,
+        "scenario": false,
         "draft": true,
         "evidence_gap": false,
         "stale": false
@@ -755,11 +804,32 @@
         "evidence_gap": false,
         "stale": false
       },
+      "2027_us_truce_301_transshipment_squeeze": {
+        "counterfactual": false,
+        "scenario": true,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
+      "2028_memory_cycle_reversal_glut": {
+        "counterfactual": true,
+        "scenario": false,
+        "draft": true,
+        "evidence_gap": false,
+        "stale": false
+      },
       "2028_shanghai_robotaxi_rollout": {
         "counterfactual": false,
         "scenario": true,
         "draft": true,
         "evidence_gap": true,
+        "stale": false
+      },
+      "2028_solid_state_tech_replacement": {
+        "counterfactual": true,
+        "scenario": false,
+        "draft": true,
+        "evidence_gap": false,
         "stale": false
       }
     }

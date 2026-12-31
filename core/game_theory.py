@@ -96,6 +96,68 @@ class UtilityWeights:
     swing_feedback: float = 0.6
     swing_comply_friction: float = 1.5
     secondary_enforcement_strength: float = 0.8
+    ini_enforce_cost_scale: float = 1.0
+
+
+UTILITY_PRESETS: dict[str, dict[str, Any]] = {
+    "neutral": {
+        "label": "⚖ 中性默认 (自损0.8 / 误伤0.35 / 守方反制0.4)",
+        "short": "中性默认",
+        "desc": "兼顾战略施压与商业自损，默认对称基准。",
+        "ini_blowback": 0.8,
+        "ini_collateral": 0.35,
+        "tgt_retaliate": 0.4,
+        "swing_gain": 2.5,
+        "ini_enforce_cost_scale": 1.0,
+    },
+    "hawk": {
+        "label": "🦅 极度鹰派 (自损0.3 / 误伤0.1 / 守方反制0.4)",
+        "short": "极度鹰派",
+        "desc": "发起方只求按死对手，大幅压低对本国丢单与盟友误伤的顾忌。",
+        "ini_blowback": 0.3,
+        "ini_collateral": 0.1,
+        "tgt_retaliate": 0.4,
+        "swing_gain": 2.5,
+        "ini_enforce_cost_scale": 1.0,
+    },
+    "pragmatic": {
+        "label": "💼 务实商业派 (自损1.2 / 误伤0.6 / 守方反制0.4)",
+        "short": "务实商业派",
+        "desc": "发起方高度在意本国企业丢单与盟友外交关系，避免杀敌一千自损八百。",
+        "ini_blowback": 1.2,
+        "ini_collateral": 0.6,
+        "tgt_retaliate": 0.4,
+        "swing_gain": 2.5,
+        "ini_enforce_cost_scale": 1.0,
+    },
+    "hardline_target": {
+        "label": "🛡 强硬反制守方 (自损0.8 / 误伤0.35 / 守方反制1.0)",
+        "short": "强硬反制守方",
+        "desc": "受压方把“让对手同等吃痛”的威慑价值提高至与自身防损同权。",
+        "ini_blowback": 0.8,
+        "ini_collateral": 0.35,
+        "tgt_retaliate": 1.0,
+        "swing_gain": 2.5,
+        "ini_enforce_cost_scale": 1.0,
+    },
+}
+
+
+def preset_weights(
+    preset_key: str = "neutral",
+    *,
+    secondary_enforcement_strength: float = 0.8,
+) -> UtilityWeights:
+    """按决策者性格预设构造透明可调的 UtilityWeights。"""
+    p = UTILITY_PRESETS.get(preset_key) or UTILITY_PRESETS["neutral"]
+    return UtilityWeights(
+        ini_blowback=float(p["ini_blowback"]),
+        ini_collateral=float(p["ini_collateral"]),
+        tgt_retaliate=float(p["tgt_retaliate"]),
+        swing_gain=float(p["swing_gain"]),
+        secondary_enforcement_strength=float(secondary_enforcement_strength),
+        ini_enforce_cost_scale=float(p.get("ini_enforce_cost_scale", 1.0)),
+    )
 
 
 @dataclass(frozen=True)
@@ -487,11 +549,12 @@ def _evaluate_profile(
     coll_avg = sum(bystanders) / len(bystanders) if bystanders else 0.0
 
     # 发起方效用：对目标压力 - 本方回流反噬 - 第三方误伤 - 执法外交成本
-    enforce_cost = (
+    raw_enforce_cost = (
         -1.5
         if ini_move == "calibrated"
         else (2.5 + 2.0 * sanctioned_swings if ini_move == "secondary_enforce" else 0.0)
     )
+    enforce_cost = raw_enforce_cost * float(weights.ini_enforce_cost_scale)
     ini_u = round(
         weights.ini_pressure * tgt_dmg
         - weights.ini_blowback * ini_fb_rev
@@ -730,6 +793,7 @@ def solve_game_on_graph(
                 swing_feedback=w.swing_feedback,
                 swing_comply_friction=w.swing_comply_friction,
                 secondary_enforcement_strength=level,
+                ini_enforce_cost_scale=w.ini_enforce_cost_scale,
             )
             # 在发起方 secondary_enforce + 受压方最优响应下求各摇摆方迭代最优选择
             cur_tm = stackelberg.tgt_move

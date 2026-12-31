@@ -2122,8 +2122,119 @@ def _render_policy_warroom(
             0.1,
             key=f"war_enforce_{scope_tag}",
         )
-    game_state_key = f"war_game_{scope_tag}_{initiator}_{target}_{'_'.join(picked_swings)}_{int(enforce_lvl * 10)}"
-    if st.button("🌐 求解多方纳什 / 斯塔克尔伯格均衡与临界点", key=f"war_game_btn_{scope_tag}", width="stretch"):
+
+    preset_keys = list(game_theory.UTILITY_PRESETS.keys()) + ["custom"]
+    preset_labels = {
+        **{k: v["label"] for k, v in game_theory.UTILITY_PRESETS.items()},
+        "custom": "🎛 自定义微调（手动拖动下方效用权重滑块）",
+    }
+    p_col1, p_col2 = st.columns([2, 1])
+    with p_col1:
+        picked_preset = st.selectbox(
+            "决策者性格与效用权重预设（告别隐式默认值，支持当场切换检验稳健性）",
+            preset_keys,
+            index=0,
+            format_func=lambda k: preset_labels[k],
+            key=f"war_preset_{scope_tag}",
+        )
+    p_base = game_theory.UTILITY_PRESETS.get(picked_preset) or game_theory.UTILITY_PRESETS["neutral"]
+    with p_col2:
+        st.caption(
+            f"当前口吻：{p_base['desc']}"
+            if picked_preset != "custom"
+            else "已切换自定义模式：下方所有权重滑块实时生效。"
+        )
+
+    with st.expander(
+        "🎛 展开微调效用权重与实时算账公式（透明防黑箱：0.8 / 0.35 / 0.4 全可调）",
+        expanded=(picked_preset == "custom"),
+    ):
+        wc1, wc2, wc3, wc4, wc5 = st.columns(5)
+        if picked_preset == "custom":
+            w_blow = wc1.slider(
+                "发起方自损权重",
+                0.0,
+                1.5,
+                0.8,
+                0.05,
+                help="扣分项：越低越像鹰派（不怕本国丢单），越高越像务实商人。",
+                key=f"war_w_blow_{scope_tag}",
+            )
+            w_coll = wc2.slider(
+                "误伤旁人权重",
+                0.0,
+                1.0,
+                0.35,
+                0.05,
+                help="扣分项：越低越不在乎盟友与第三方受波及。",
+                key=f"war_w_coll_{scope_tag}",
+            )
+            w_ret = wc3.slider(
+                "守方反制威慑权重",
+                0.0,
+                1.2,
+                0.4,
+                0.05,
+                help="受压方把“让对手吃痛”看得有多重（对照自保权重 1.0）。",
+                key=f"war_w_ret_{scope_tag}",
+            )
+            w_swg = wc4.slider(
+                "第三方套利红利权重",
+                0.5,
+                4.0,
+                2.5,
+                0.1,
+                help="第三方趁机抢单/转口赚取稀缺红利的权重。",
+                key=f"war_w_swg_{scope_tag}",
+            )
+            w_enf_scale = wc5.slider(
+                "执法外交成本倍率",
+                0.0,
+                2.0,
+                1.0,
+                0.1,
+                help="设为 0.0 即测试“挥大棒零执法成本”的极端假设。",
+                key=f"war_w_enf_{scope_tag}",
+            )
+        else:
+            w_blow = float(p_base["ini_blowback"])
+            w_coll = float(p_base["ini_collateral"])
+            w_ret = float(p_base["tgt_retaliate"])
+            w_swg = float(p_base["swing_gain"])
+            w_enf_scale = float(p_base["ini_enforce_cost_scale"])
+            wc1.metric("发起方自损权重", f"{w_blow:.2f}")
+            wc2.metric("误伤旁人权重", f"{w_coll:.2f}")
+            wc3.metric("守方反制权重", f"{w_ret:.2f}")
+            wc4.metric("第三方套利权重", f"{w_swg:.1f}")
+            wc5.metric("执法成本倍率", f"{w_enf_scale:.1f}×")
+            st.caption("提示：将上方性格下拉框切到「🎛 自定义微调」，即可逐项拖动全部 5 个滑块。")
+
+        st.code(
+            f"发起方总账 = 1.0×目标受损 − {w_blow:.2f}×自身反向丢单 − {w_coll:.2f}×旁观误伤 − {w_enf_scale:.1f}×执法外交成本\n"
+            f"受压方总账 = −1.0×自身受损 + {w_ret:.2f}×给对方造成的反噬威慑 − 政策成本\n"
+            f"第三方总账 = {w_swg:.1f}×套利转单红利 − 1.0×自身受损 − 0.6×需求回流 − 配合摩擦成本(1.5)",
+            language="text",
+        )
+
+    active_weights = game_theory.UtilityWeights(
+        ini_blowback=w_blow,
+        ini_collateral=w_coll,
+        tgt_retaliate=w_ret,
+        swing_gain=w_swg,
+        secondary_enforcement_strength=enforce_lvl,
+        ini_enforce_cost_scale=w_enf_scale,
+    )
+    w_sig = f"{int(round(w_blow*100))}_{int(round(w_coll*100))}_{int(round(w_ret*100))}_{int(round(w_swg*10))}_{int(round(w_enf_scale*10))}"
+    game_state_key = f"war_game_{scope_tag}_{initiator}_{target}_{'_'.join(picked_swings)}_{int(enforce_lvl * 10)}_{w_sig}"
+    sweep_state_key = f"war_game_sweep_{scope_tag}_{initiator}_{target}_{'_'.join(picked_swings)}_{int(enforce_lvl * 10)}"
+
+    gb1, gb2 = st.columns([2, 1])
+    with gb1:
+        run_game_now = st.button("🌐 求解多方纳什 / 斯塔克尔伯格均衡与临界点", key=f"war_game_btn_{scope_tag}", width="stretch")
+    with gb2:
+        run_sweep_now = st.button("🧪 一键跑 4 种性格稳健性对照", key=f"war_game_sweep_btn_{scope_tag}", width="stretch")
+
+    if run_game_now:
         with st.spinner("正在基于确定性网络仿真穷举多方策略组合并求解均衡…"):
             st.session_state[game_state_key] = game_theory.solve_game_on_graph(
                 data,
@@ -2137,8 +2248,53 @@ def _render_policy_warroom(
                 steps=steps,
                 step_days=step_days,
                 model_key=transmission_key,
-                weights=game_theory.UtilityWeights(secondary_enforcement_strength=enforce_lvl),
+                weights=active_weights,
             )
+    if run_sweep_now:
+        with st.spinner("正在依次测试中性 / 极度鹰派 / 务实商派 / 强硬守方 4 组性格均衡是否翻转…"):
+            sweep_rows = []
+            for pk, pmeta in game_theory.UTILITY_PRESETS.items():
+                pw = game_theory.preset_weights(pk, secondary_enforcement_strength=enforce_lvl)
+                pr = game_theory.solve_game_on_graph(
+                    data,
+                    profile,
+                    label=str(data.get("label") or card_key or "当前沙盘"),
+                    card_key=card_key,
+                    epicenter=shock or initiator,
+                    initiator=initiator,
+                    target=target,
+                    swing_actors=picked_swings or default_swings,
+                    steps=steps,
+                    step_days=step_days,
+                    model_key=transmission_key,
+                    weights=pw,
+                    run_tipping_scan=False,
+                )
+                st_eq = pr.stackelberg
+                sweep_rows.append(
+                    {
+                        "决策者性格预设": pmeta["short"],
+                        "权重(自损/误伤/反制)": f"{pmeta['ini_blowback']}/{pmeta['ini_collateral']}/{pmeta['tgt_retaliate']}",
+                        "发起方先手": game_theory.move_short_label(st_eq.ini_move, is_micro=is_micro_game),
+                        "受压方最优": game_theory.move_short_label(st_eq.tgt_move, is_micro=is_micro_game),
+                        "摇摆方选边": " / ".join(
+                            f"{sid}:{game_theory.move_short_label(m, is_micro=is_micro_game)}"
+                            for sid, m in st_eq.swing_moves
+                        ),
+                        "配合率": f"{st_eq.compliance_rate:.0%}",
+                        "发起方得分": f"{st_eq.ini_utility:+.1f}",
+                    }
+                )
+            st.session_state[sweep_state_key] = sweep_rows
+
+    sweep_rows_cached = st.session_state.get(sweep_state_key)
+    if sweep_rows_cached:
+        unique_eqs = {(r["发起方先手"], r["受压方最优"], r["摇摆方选边"]) for r in sweep_rows_cached}
+        if len(unique_eqs) == 1:
+            st.success("✅ **性格权重稳健性通过**：在中性、极度鹰派、务实商业派与强硬反制守方 4 组极端权重下，均衡策略完全一致（结构结论稳如磐石）！")
+        else:
+            st.warning(f"⚠ **权重敏感提醒**：4 组性格预设下出现了 {len(unique_eqs)} 种不同均衡策略，请结合下方对照表判断哪种决策者假设更贴近现实。")
+        _table(sweep_rows_cached)
     g_res = st.session_state.get(game_state_key)
     if g_res is not None:
         st.info(f"**联盟稳固度判读**：{g_res.coalition_verdict}")
