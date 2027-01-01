@@ -399,3 +399,67 @@ cases:
         holds_when: control >= 45 and buffer < 0.15
       - claim: 算力云架构与自动化物流/物理运维等底座技术岗在平台重构期逆势爆发，是唯一结构性净受益池
         holds_when: substitute >= 0.1
+
+  - key: 1990_industrial_robotics_auto_labor
+    lessons:
+      - claim: 工业自动化替代高度重复蓝领岗位后，会二跳抽干单一工业基地周边服务业与未改造二级小厂订单，高技能机电维护是核心缓冲
+        holds_when: control >= 45 and buffer < 0.35
+      - claim: 自动化装机浪潮下，机器人系统集成与控制工程岗逆势扩容，承接技能升维后的高级技工迁移
+        holds_when: substitute >= 0.15
+
+  - key: 2012_ridehail_taxi_medallion_shock
+    lessons:
+      - claim: 平台算法颠覆特许牌照垄断时，高杠杆举债持有旧牌照的个体与专营牌照抵押的金融机构最先遭遇资产归零与坏账连环击穿
+        holds_when: control >= 50 and fixed_cost >= 0.45
+      - claim: 传统重资产运营模式瓦解后，出行流量与调度租金全面向算法聚合平台与免牌照灵活用工体系迁移
+        holds_when: substitute >= 0.15
+
+  # ---- 补贴退坡 / 集采配额 / 科技周期反转 / 代际替代 / 网安停摆 ----
+  - key: 2019_china_nev_subsidy_halving
+    lessons:
+      - claim: 财政补贴大幅退坡叠加技术门槛抬升时，靠补贴续命的尾部车企最先出局，并二跳引爆低端配套电池厂应收坏账
+        holds_when: control >= 50 and fixed_cost >= 0.45
+      - claim: 补贴出清期订单与份额不会均匀分配，而是加速向掌握最高能量密度/技术门槛的绝对龙头集中
+        holds_when: substitute >= 0.15
+
+  - key: 2020_china_coronary_stent_vbp
+    lessons:
+      - claim: 强行政带量集采大幅砍价时，纯加价流通代理商与单一品类高商誉厂商最先利润归零，多元产品管线与全球分散是核心护盾
+        holds_when: control >= 60 and fixed_cost >= 0.4
+      - claim: 成熟单品被行政压价后，临床与市场需求会迅速向未集采的高壁垒创新替代品与升级术式迁移
+        holds_when: substitute >= 0.15
+
+  - key: 2018_memory_dram_cycle_crash
+    lessons:
+      - claim: 科技大宗超级周期见顶反转时，在顶部高价囤货的中游模组与渠道商最先遭遇存货跌价双杀，现金厚的多元巨头抗跌性最强
+        holds_when: control >= 50 and fixed_cost >= 0.4
+      - claim: 核心元器件价格腰斩会直接释放下游整机与云厂商的 BOM 成本红利，价值由上游芯片向终端转移
+        holds_when: substitute >= 0.15
+
+  - key: 2022_china_polysilicon_glut_crash
+    lessons:
+      - claim: 暴利引发全行业跨界扩产后，价格跌破现金成本会率先清退高负债跨界新厂与旧技术产线，成本曲线最左端龙头靠厚现金熬过出清
+        holds_when: control >= 50 and fixed_cost >= 0.45
+      - claim: 上游核心制造环节产能过剩跌价时，下游装机端与配套系统（电站/逆变器/储能）反而迎来量利齐升窗口
+        holds_when: substitute >= 0.15
+
+  - key: 2007_smartphone_nokia_displacement
+    lessons:
+      - claim: 技术路线不可逆代际替换中，绑定旧路线的专属零部件小厂最先归零，拒绝转型的旧生态霸主次之，通用元器件大厂可平滑切换新生态
+        holds_when: control >= 55 and fixed_cost >= 0.4
+      - claim: 旧技术霸主退场释放的庞大市场不会消失，而是迅速被掌握新生态底座与先进制造的新链条龙头全面吞并
+        holds_when: substitute >= 0.15
+
+  - key: 2017_notpetya_maersk_cyber_outage
+    lessons:
+      - claim: 破坏性软件供应链蠕虫攻击下，缺乏内网隔离的实时物流枢纽与核心产线会在数小时内全面停摆，离线域控与厚缓冲是保命底线
+        holds_when: control >= 55 and buffer < 0.3
+      - claim: 重大网安停摆事件会立刻把急单推向隔离完善的竞争对手，并在事后触发全行业零信任网安预算刚性扩容
+        holds_when: substitute >= 0.15
+
+  - key: 2024_crowdstrike_global_it_outage
+    lessons:
+      - claim: 单一内核级软件底座发生全局逻辑故障时，深度耦合实时调度且缺乏带外自动恢复的机构受损最惨，多活异构架构是最强防火墙
+        holds_when: control >= 55 and buffer < 0.3
+      - claim: 单一安全厂商引发系统性停摆后，大型客户会迅速转向异构竞争对手与“双供应商安全冗余”采购策略
+        holds_when: substitute >= 0.15

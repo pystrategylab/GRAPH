@@ -532,6 +532,7 @@ def test_buffer_kind_coverage() -> None:
         "cash_runway",
         "physical",
         "market_access",
+        "tech_substitution",
         "approved_capacity",
         "approved_pipeline",
         "binding_import",

@@ -9,7 +9,7 @@ topic: 社会议题
 epicenter: MILL_TECH
 instrument: tech_displacement
 steps: 6
-step_days: 180
+step_days: 60
 time_window: 1811年—1840年（英国棉纺动力织布机从数千台扩张至十万余台）
 narrative: >
   第一次工业革命中蒸汽动力织布机规模化替代手工织布机，导致英国约 25 万手工织工实际工资在二十余年间腰斩并触发卢德运动与乡村家庭纺织副业瓦解；

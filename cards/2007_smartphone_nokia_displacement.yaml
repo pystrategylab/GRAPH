@@ -1,0 +1,190 @@
+key: 2007_smartphone_nokia_displacement
+label: 2007–2013 智能手机代际替代与诺基亚/黑莓供应链瓦解
+profile: micro
+profiles:
+- micro
+phenomenon: 供应链断点
+topic: 企业供应链
+epicenter: SMARTPHONE_OS
+instrument: outage
+instruments:
+- outage
+- tech_displacement
+steps: 6
+step_days: 22
+time_window: 2007-06 — 2013-09（初代 iPhone 与 Android 崛起至微软收购诺基亚手机业务）
+narrative: >
+  2007 年电容触控智能手机与 iOS/Android 应用生态问世后，全球手机市场在 5 年内完成从功能机到智能机的不可逆代际替换。
+  绑定单一功能机生态的实体键盘/塞班专属模组小厂最先停产倒闭；
+  拒绝切换开放生态的诺基亚手机与黑莓（RIM）全球份额由逾 50% 崩塌至个位数并被迫出售业务；
+  依赖老牌欧日功能机客户的传统芯片商（如德州仪器 OMAP 基带等）被迫退出移动基带业务；
+  而提前押注多客户通用元器件的日韩大厂（三星、村田等）平滑切入智能机浪潮；
+  ARM 生态、台积电先进代工与苹果/安卓供应链新贵（高通、鸿海等）则成为十年级结构大赢家。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于 Gartner 手机份额序列与诺基亚/黑莓/德州仪器 2008–2013 财报 2027-01-01）
+updated_at: '2027-01-01'
+sources:
+- Gartner Worldwide Mobile Phone Sales to End Users (2007–2013，诺基亚智能机份额由 49.4% 跌至 <4%)
+- Nokia Corporation Annual Reports (2008–2013) & Microsoft Acquisition Announcement (2013-09-03)
+- Research In Motion / BlackBerry FY2012–FY2014 40-F & Texas Instruments Exit from OMAP Wireless Baseband (2012)
+actors:
+- id: SMARTPHONE_OS
+  label: 触控智能手机与 iOS/Android 应用生态（代际技术替代源）
+  role: 震中
+  power: 90
+  control: 62
+  asset_multiplier: 1.2
+  volatility: 0.18
+  evidence: [S1]
+  confidence: high
+- id: KEYPAD_SUPP
+  label: 专属实体键盘与功能机塑胶模组小厂（技术路线归零首跳）
+  role: 受害方
+  power: 28
+  asset_multiplier: 2.3
+  volatility: 0.58
+  fixed_cost_share: 0.48
+  export_markets: 4
+  export_to_shock_share: 0.58
+  cash_usd_bn: 0.06
+  daily_opex_usd_bn: 0.003
+  buffer_days: 20
+  evidence: [S1, S2]
+  confidence: high
+- id: NOKIA_RIM
+  label: 诺基亚手机与黑莓（旧生态龙头份额崩塌出售）
+  role: 受害方
+  power: 46
+  asset_multiplier: 2.0
+  volatility: 0.50
+  fixed_cost_share: 0.54
+  export_markets: 7
+  export_to_shock_share: 0.55
+  cash_usd_bn: 3.50
+  daily_opex_usd_bn: 0.095
+  buffer_days: 37
+  evidence: [S1, S2, S3]
+  confidence: high
+- id: LEGACY_BASEBAND
+  label: 绑定旧功能机阵营的基带芯片商（德州仪器 OMAP / 意法爱立信）
+  role: 受害方
+  power: 62
+  asset_multiplier: 1.7
+  volatility: 0.38
+  fixed_cost_share: 0.44
+  export_markets: 14
+  export_to_shock_share: 0.30
+  cash_usd_bn: 2.80
+  daily_opex_usd_bn: 0.042
+  buffer_days: 67
+  evidence: [S3]
+  confidence: high
+- id: MURATA_GEN
+  label: 通用被动元件与多平台精密大厂（村田 / TDK · 平滑切单缓冲）
+  role: 受害方
+  power: 80
+  asset_multiplier: 1.4
+  volatility: 0.25
+  fixed_cost_share: 0.34
+  export_markets: 25
+  export_to_shock_share: 0.14
+  cash_usd_bn: 4.50
+  daily_opex_usd_bn: 0.036
+  buffer_days: 125
+  evidence: [S1]
+  confidence: high
+- id: NEW_CHAIN
+  label: 苹果/安卓新生态链龙头（高通 / 台积电 / 鸿海 · 代际大赢家）
+  role: 受益方
+  power: 90
+  asset_multiplier: 1.5
+  volatility: 0.28
+  fixed_cost_share: 0.30
+  export_markets: 28
+  export_to_shock_share: 0.04
+  cash_usd_bn: 18.0
+  daily_opex_usd_bn: 0.130
+  buffer_days: 138
+  evidence: [S1, S2]
+  confidence: high
+relations:
+- source: SMARTPHONE_OS
+  target: KEYPAD_SUPP
+  type: supply_chain
+  buffer: market_access
+  weight: 7.5
+  evidence: [S1, S2]
+  note: 电容全触屏彻底消灭物理键盘与塞班专属硬件需求，单一老路小厂归零
+- source: SMARTPHONE_OS
+  target: NOKIA_RIM
+  type: supply_chain
+  buffer: market_access
+  weight: 6.5
+  evidence: [S1, S2, S3]
+  note: 旧操作系统龙头错失应用生态切换窗口，全球份额五年内崩盘
+- source: NOKIA_RIM
+  target: KEYPAD_SUPP
+  type: supply_chain
+  buffer: market_access
+  weight: 7.5
+  evidence: [S2]
+  note: 诺基亚/黑莓出货腰斩二跳彻底抽干专属硬件配套订单
+- source: NOKIA_RIM
+  target: LEGACY_BASEBAND
+  type: supply_chain
+  buffer: market_access
+  weight: 6.5
+  evidence: [S3]
+  note: 大客户失血迫使德州仪器与意法爱立信退出移动基带赛道，但靠工业模拟业务止损
+- source: SMARTPHONE_OS
+  target: MURATA_GEN
+  type: supply_chain
+  buffer: market_access
+  weight: 3.5
+  evidence: [S1]
+  note: 通用元器件厂快速切向 iPhone/三星供应体系，代际切换冲击极小
+- source: SMARTPHONE_OS
+  target: NEW_CHAIN
+  type: substitute
+  weight: 9.0
+  rent: 0.20
+  semantics: reroute
+  evidence: [S1, S2]
+  note: 全球终端利润与芯片代工订单全面向高通、台积电与新生态供应链转移
+- source: NOKIA_RIM
+  target: NEW_CHAIN
+  type: substitute
+  weight: 6.5
+  rent: 0.15
+  semantics: reroute
+  evidence: [S1, S2]
+  note: 功能机霸主退场让出的十亿级出货份额被苹果与安卓阵营全面吞并
+ground_truth:
+  ranked:
+  - KEYPAD_SUPP
+  - NOKIA_RIM
+  - LEGACY_BASEBAND
+  - MURATA_GEN
+  beneficiaries:
+  - NEW_CHAIN
+  basis: Gartner 与相关公司 2008–2013 年报证实：技术路线代际替换中，押注旧路线的专属零部件厂最先灭绝，拒绝转向的旧终端霸主（诺基亚/黑莓）次之，绑定旧霸主的芯片厂剥离业务止损，通用元件厂平稳过关，新生态底座（高通/台积电）赢得十年大周期。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：直接为固态电池替换液态电池、AI 硬件代际替代等股市推演提供经典技术替代锚点。
+calibration:
+  sourced:
+  - buffer_days
+  judgment:
+  - control
+  - power
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - export_markets
+  - export_to_shock_share
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  card_level_sourced: []
+  note: 历史技术路线代际替代标杆卡：检验「旧路线专属小厂 → 旧生态霸主 → 通用件缓冲 → 新生态通吃」结构规律。
+  signoff: experimental
+  signoff_note: 补齐技术代际替代企业级历史标杆卡。

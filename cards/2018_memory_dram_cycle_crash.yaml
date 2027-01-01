@@ -1,0 +1,189 @@
+key: 2018_memory_dram_cycle_crash
+label: 2018–2019 全球存储超级周期见顶与 DRAM 价格腰斩崩盘
+profile: micro
+profiles:
+- micro
+phenomenon: 供应链断点
+topic: 企业供应链
+epicenter: CLOUD_DIGEST
+instrument: outage
+instruments:
+- outage
+- price_shock
+steps: 6
+step_days: 20
+time_window: 2018-10 — 2019-12（北美云巨头资本开支急刹车引发存储价格暴跌逾 50%）
+narrative: >
+  2016–2018 年全球 DRAM/NAND 经历超级涨价周期后，2018 Q4 北美超大规模云厂商突然开启库存消化与资本开支刹车，叠加三大原厂前期扩产集中释放，
+  DRAM 现货与合约价在 4 个季度内腰斩超 50%。在周期顶部高价囤货的中游存储模组与分销渠道最先遭遇巨额存货跌价计提；
+  高杠杆扩产的二线利基存储与晶圆代工配套（南亚科、华邦等）盈利重挫；聚焦纯存储的 SK 海力士与美光营业利润暴跌逾七成；
+  业务横跨晶圆代工、手机与显示面板的三星电子靠非存储业务缓冲垫底；
+  而此前被高价存储疯狂挤压毛利的下游 PC、服务器整机厂与云厂商则逆势享受 BOM 成本大降红利。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于 TrendForce DRAMeXchange 合约价序列与三星/海力士/美光 2019 年报 2027-01-01）
+updated_at: '2027-01-01'
+sources:
+- TrendForce / DRAMeXchange 2018 Q4 – 2019 Q4 全球 DRAM 与 NAND 合约价季报（2019 全年 DRAM ASP 下跌约 45%–52%）
+- SK Hynix & Micron Technology FY2019 Annual Reports / 10-K（SK 海力士 2019 营业利润同比 -87%，美光 FY19-20 毛利率大幅回落）
+- Samsung Electronics 2019 Annual Report（半导体营业利润同比 -68%，但消费电子/通信板块提供现金流对冲）
+actors:
+- id: CLOUD_DIGEST
+  label: 云巨头去库存 + 扩产集中释放（存储周期反转震中）
+  role: 震中
+  power: 88
+  control: 60
+  asset_multiplier: 1.3
+  volatility: 0.20
+  evidence: [S1]
+  confidence: high
+- id: MEM_MODULE
+  label: 顶部高价备货的中游存储模组与现货渠道商（存货跌价首跳重灾区）
+  role: 受害方
+  power: 34
+  asset_multiplier: 2.4
+  volatility: 0.58
+  fixed_cost_share: 0.46
+  export_markets: 5
+  export_to_shock_share: 0.52
+  cash_usd_bn: 0.22
+  daily_opex_usd_bn: 0.012
+  buffer_days: 18
+  evidence: [S1]
+  confidence: high
+- id: NICHE_MEM
+  label: 二线利基存储与配套封测厂（南亚科 / 旺宏等）
+  role: 受害方
+  power: 46
+  asset_multiplier: 2.0
+  volatility: 0.50
+  fixed_cost_share: 0.56
+  export_markets: 7
+  export_to_shock_share: 0.48
+  cash_usd_bn: 0.85
+  daily_opex_usd_bn: 0.022
+  buffer_days: 38
+  evidence: [S1, S2]
+  confidence: high
+- id: PURE_MEM_GIANTS
+  label: 纯存储巨头（SK 海力士 / 美光 · 营业利润骤降逾七成）
+  role: 受害方
+  power: 70
+  asset_multiplier: 1.8
+  volatility: 0.45
+  fixed_cost_share: 0.52
+  export_markets: 14
+  export_to_shock_share: 0.34
+  cash_usd_bn: 7.20
+  daily_opex_usd_bn: 0.110
+  buffer_days: 65
+  evidence: [S2]
+  confidence: high
+- id: SAMSUNG_DIV
+  label: 三星电子（存储+代工+手机面板多元对冲）
+  role: 受害方
+  power: 88
+  asset_multiplier: 1.5
+  volatility: 0.32
+  fixed_cost_share: 0.38
+  export_markets: 24
+  export_to_shock_share: 0.18
+  cash_usd_bn: 28.0
+  daily_opex_usd_bn: 0.250
+  buffer_days: 112
+  evidence: [S3]
+  confidence: high
+- id: OEM_CLOUD
+  label: 下游服务器/PC 整机厂与云厂商（BOM 成本大降受益方）
+  role: 受益方
+  power: 86
+  asset_multiplier: 1.5
+  volatility: 0.28
+  fixed_cost_share: 0.28
+  export_markets: 26
+  export_to_shock_share: 0.05
+  cash_usd_bn: 35.0
+  daily_opex_usd_bn: 0.280
+  buffer_days: 125
+  evidence: [S1]
+  confidence: high
+relations:
+- source: CLOUD_DIGEST
+  target: MEM_MODULE
+  type: supply_chain
+  buffer: market_access
+  weight: 7.5
+  evidence: [S1]
+  note: 现货价腰斩令顶部高价囤货的中游模组厂瞬间触发存货跌价与现金流穿仓
+- source: CLOUD_DIGEST
+  target: NICHE_MEM
+  type: supply_chain
+  buffer: market_access
+  weight: 6.0
+  evidence: [S1, S2]
+  note: 大厂降价清库存挤压二线利基存储价格与稼动率
+- source: MEM_MODULE
+  target: NICHE_MEM
+  type: supply_chain
+  buffer: market_access
+  weight: 6.5
+  evidence: [S1]
+  note: 模组渠道停采去库存二跳压缩二线晶圆与封测订单
+- source: CLOUD_DIGEST
+  target: PURE_MEM_GIANTS
+  type: supply_chain
+  buffer: market_access
+  weight: 6.5
+  evidence: [S2]
+  note: 纯存储巨头因重资产折旧刚性在跌价周期遭遇营业利润大幅滑坡
+- source: CLOUD_DIGEST
+  target: SAMSUNG_DIV
+  type: supply_chain
+  buffer: market_access
+  weight: 4.0
+  evidence: [S3]
+  note: 三星虽同步受损但依托庞大现金与非存储业务保持最强抗跌韧性
+- source: CLOUD_DIGEST
+  target: OEM_CLOUD
+  type: substitute
+  weight: 8.0
+  rent: 0.16
+  semantics: reroute
+  evidence: [S1]
+  note: 内存条与 SSD 价格腰斩直接修复下游整机与数据中心毛利率
+- source: MEM_MODULE
+  target: OEM_CLOUD
+  type: substitute
+  weight: 5.5
+  rent: 0.12
+  semantics: reroute
+  evidence: [S1]
+  note: 渠道甩货去库让议价能力强的下游大客户锁定低价长协
+ground_truth:
+  ranked:
+  - MEM_MODULE
+  - NICHE_MEM
+  - PURE_MEM_GIANTS
+  - SAMSUNG_DIV
+  beneficiaries:
+  - OEM_CLOUD
+  basis: TrendForce 与三大原厂 2019 年报一致表明：存储超级周期见顶崩盘时，顶部高价囤货的中游模组渠道最先遭遇跌价双杀，二线利基存储次之，纯存储巨头利润重挫但现金厚于二线，多元巨头三星最具韧性，下游整机与云厂享 BOM 降本红利。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：直接为 2026–2028 存储芯片超级周期与反转推演提供硬核历史同构锚点。
+calibration:
+  sourced:
+  - buffer_days
+  judgment:
+  - control
+  - power
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - export_markets
+  - export_to_shock_share
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  card_level_sourced: []
+  note: 历史科技周期反转标杆卡：覆盖存储超级周期见顶后的存货跌价传导链。
+  signoff: experimental
+  signoff_note: 补齐半导体周期反转历史标杆卡。

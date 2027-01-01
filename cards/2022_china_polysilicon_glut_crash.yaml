@@ -1,0 +1,189 @@
+key: 2022_china_polysilicon_glut_crash
+label: 2022–2024 中国光伏硅料从 30 万跌破 4 万与全链产能过剩出清
+profile: micro
+profiles:
+- micro
+phenomenon: 供应链断点
+topic: 企业供应链
+epicenter: POLY_GLUT
+instrument: outage
+instruments:
+- outage
+- price_shock
+steps: 6
+step_days: 18
+time_window: 2022-11 — 2024-09（多晶硅致密料由 30.3 万元/吨崩跌至 3.8 万元/吨）
+narrative: >
+  2021–2022 年光伏硅料暴涨至 30 万元/吨引爆全行业跨界扩产潮，2023–2024 年新增多晶硅与硅片产能集中投放导致供给严重过剩，
+  硅料价格雪崩近 87% 跌破全行业现金成本线。高电价、高负债的跨界新进入二三线硅料与旧 PERC 电池厂最先停产破产；
+  纯硅料与纯硅片单环节重资产厂商（如 TCL 中环等）陷入巨额存货跌价与季度巨亏；
+  拥有 N 型 TOPCon/BC 电池技术与海外高毛利市场的一体化头部组件厂（晶科、隆基、通威等）短期亏损但靠厚现金流硬扛洗牌；
+  而下游光伏电站开发商、电网储能运营商与逆变器/支架配套则吃尽组件跌破 0.8 元/W 的装机爆发红利。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于中国有色金属工业协会硅业分会价格序列与 2024 光伏龙头中报/年报 2027-01-01）
+updated_at: '2027-01-01'
+sources:
+- 中国有色金属工业协会硅业分会（Silicon Industry of China）2022–2024 多晶硅周度成交均价统计（峰值 30.3 万/吨 → 2024Q3 约 3.8–4.0 万/吨）
+- 中国光伏行业协会（CPIA）2024 光伏产业链产能利用率与价格运行报告（组件价格由 1.95 元/W 跌至 0.72 元/W）
+- 通威股份、隆基绿能、TCL 中环、阳光电源 2024 年半年报/年报及跨界光伏项目停建公告
+actors:
+- id: POLY_GLUT
+  label: 全行业硅料/硅片产能翻倍过剩（周期雪崩震中）
+  role: 震中
+  power: 88
+  control: 60
+  asset_multiplier: 1.2
+  volatility: 0.20
+  evidence: [S1, S2]
+  confidence: high
+- id: CROSS_NEW
+  label: 高负债跨界硅料/旧 PERC 尾部产能（成本倒挂首跳出清）
+  role: 受害方
+  power: 30
+  asset_multiplier: 2.5
+  volatility: 0.62
+  fixed_cost_share: 0.50
+  export_markets: 4
+  export_to_shock_share: 0.52
+  cash_usd_bn: 0.12
+  daily_opex_usd_bn: 0.008
+  buffer_days: 15
+  evidence: [S1, S3]
+  confidence: high
+- id: PURE_WAFER
+  label: 单一硅片/纯硅料高折旧重资产厂商（存货跌价与开工率双杀）
+  role: 受害方
+  power: 48
+  asset_multiplier: 2.1
+  volatility: 0.52
+  fixed_cost_share: 0.48
+  export_markets: 8
+  export_to_shock_share: 0.42
+  cash_usd_bn: 1.10
+  daily_opex_usd_bn: 0.030
+  buffer_days: 37
+  evidence: [S2, S3]
+  confidence: high
+- id: INTEG_TOP
+  label: 一体化 N 型头部组件厂（晶科 / 隆基 / 晶澳 · 海外市场缓冲）
+  role: 受害方
+  power: 70
+  asset_multiplier: 1.8
+  volatility: 0.42
+  fixed_cost_share: 0.46
+  export_markets: 18
+  export_to_shock_share: 0.28
+  cash_usd_bn: 3.60
+  daily_opex_usd_bn: 0.052
+  buffer_days: 69
+  evidence: [S2, S3]
+  confidence: high
+- id: LOW_COST_POLY
+  label: 最低电价一体化硅料龙头（通威 / 协鑫颗粒硅 · 现金底盘厚）
+  role: 受害方
+  power: 78
+  asset_multiplier: 1.6
+  volatility: 0.36
+  fixed_cost_share: 0.40
+  export_markets: 16
+  export_to_shock_share: 0.20
+  cash_usd_bn: 4.80
+  daily_opex_usd_bn: 0.045
+  buffer_days: 107
+  evidence: [S3]
+  confidence: high
+- id: INV_STORAGE
+  label: 下游电站开发商、大储与逆变器龙头（阳光电源等 · 低价组件装机红利）
+  role: 受益方
+  power: 82
+  asset_multiplier: 1.5
+  volatility: 0.30
+  fixed_cost_share: 0.28
+  export_markets: 26
+  export_to_shock_share: 0.04
+  cash_usd_bn: 3.20
+  daily_opex_usd_bn: 0.025
+  buffer_days: 128
+  evidence: [S2, S3]
+  confidence: high
+relations:
+- source: POLY_GLUT
+  target: CROSS_NEW
+  type: supply_chain
+  buffer: market_access
+  weight: 7.5
+  evidence: [S1, S3]
+  note: 硅料与电池价格跌破现金成本，高负债跨界新厂与旧 PERC 产线率先停产清算
+- source: POLY_GLUT
+  target: PURE_WAFER
+  type: supply_chain
+  buffer: market_access
+  weight: 6.0
+  evidence: [S2, S3]
+  note: 单环节硅片厂夹在上下游之间遭遇跌价计提与稼动率腰斩
+- source: CROSS_NEW
+  target: PURE_WAFER
+  type: supply_chain
+  buffer: market_access
+  weight: 6.0
+  evidence: [S2]
+  note: 行业恶性低价抛售清库存二跳压垮纯硅片环节毛利
+- source: POLY_GLUT
+  target: INTEG_TOP
+  type: supply_chain
+  buffer: market_access
+  weight: 5.5
+  evidence: [S3]
+  note: 头部一体化组件厂虽短期亏损但凭借海外高溢价市场与 N 型效率缓冲
+- source: POLY_GLUT
+  target: LOW_COST_POLY
+  type: supply_chain
+  buffer: market_access
+  weight: 4.0
+  evidence: [S3]
+  note: 低电价与厚现金储备让成本曲线最左端龙头熬过现金流谷底
+- source: POLY_GLUT
+  target: INV_STORAGE
+  type: substitute
+  weight: 8.5
+  rent: 0.18
+  semantics: reroute
+  evidence: [S2, S3]
+  note: 组件价格跌破 0.8 元/W 刺激全球光储装机爆发，逆变器与大储龙头业绩高增
+- source: INTEG_TOP
+  target: INV_STORAGE
+  type: substitute
+  weight: 5.5
+  rent: 0.12
+  semantics: reroute
+  evidence: [S2, S3]
+  note: 光伏平价红利从上游硅料环节彻底转移至下游光储系统与电站端
+ground_truth:
+  ranked:
+  - CROSS_NEW
+  - PURE_WAFER
+  - INTEG_TOP
+  - LOW_COST_POLY
+  beneficiaries:
+  - INV_STORAGE
+  basis: 硅业分会与 2024 光伏财报清晰呈现：产能雪崩时高负债跨界与旧技术产能最先出局，纯硅片单环节巨亏次之，海外分散的一体化组件与最低成本龙头韧性更强，下游电站、大储与逆变器（如阳光电源）吃尽低价组件装机红利。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：为中国制造“暴利扩产 → 产能过剩 → 跌破现金成本出清”提供经典 A 股历史标杆卡。
+calibration:
+  sourced:
+  - buffer_days
+  judgment:
+  - control
+  - power
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - export_markets
+  - export_to_shock_share
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  card_level_sourced: []
+  note: 历史 A 股重资产制造周期过剩标杆卡：捕捉成本曲线尾部出清与下游价值转移规律。
+  signoff: experimental
+  signoff_note: 补齐中国新能源/制造周期过剩历史标杆卡。

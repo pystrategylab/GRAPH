@@ -1,0 +1,188 @@
+key: 2019_china_nev_subsidy_halving
+label: 2019 中国新能源车补贴退坡逾五成与车企电池大洗牌
+profile: micro
+profiles:
+- micro
+phenomenon: 监管定价
+topic: 企业供应链
+epicenter: MOF_SUBSIDY
+instrument: quota
+instruments:
+- quota
+- compliance_cost
+steps: 6
+step_days: 18
+time_window: 2019-06-26 — 2020-01（2019 年国补过渡期结束、补贴降幅逾 50% 且取消地补）
+narrative: >
+  2019 年 6 月 26 日中国新能源车财政补贴过渡期结束：国家补贴标准平均退坡超 50%，同步彻底取消地方购置补贴，并抬高电池能量密度与续航准入门槛。
+  7 月起中国新能源车销量罕见连续 6 个月同比下滑（全年转负 -4%）。靠低端补贴续命的尾部车企（众泰、力帆等）迅速停产破产；
+  技术路线落后且高应收的二三线电池厂（沃特玛、比克等）接连爆雷出清；重度依赖 B 端网约车与补贴车型的北汽蓝谷利润大幅滑坡；
+  全产业链自控的比亚迪短期承压后稳住阵脚，而手握高能量密度三元电池与主流车企长协的宁德时代国内装机市占率逆势跃升至 51.8%。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于财政部 2019 补贴政策与中汽协/上市公司 2019 年报 2027-01-01）
+updated_at: '2027-01-01'
+sources:
+- 财政部、工信部、科技部、发改委《关于进一步完善新能源汽车推广应用财政补贴政策的通知》（财建〔2019〕138号，2019-03-26 发布、06-26 正式实施）
+- 中国汽车工业协会（CAAM）2019 年汽车工业经济运行情况（2019 年新能源车产销 124.2 万/120.6 万辆，同比 -2.3%/-4.0%，H2 连续 6 个月同比下滑）
+- 宁德时代、比亚迪、北汽蓝谷、众泰汽车 2019 年年度报告及中国汽车动力电池产业创新联盟 2019 装机份额统计（宁德时代 51.8%）
+actors:
+- id: MOF_SUBSIDY
+  label: 2019 新能源补贴退坡超 50% + 取消地补（监管准入冲击源）
+  role: 震中
+  power: 88
+  control: 62
+  asset_multiplier: 1.2
+  volatility: 0.15
+  evidence: [S1]
+  confidence: high
+- id: TAIL_OEM
+  label: 低端补贴依赖型尾部车企（众泰 / 力帆等）
+  role: 受害方
+  power: 32
+  asset_multiplier: 2.4
+  volatility: 0.60
+  fixed_cost_share: 0.50
+  export_markets: 4
+  export_to_shock_share: 0.52
+  cash_usd_bn: 0.15
+  daily_opex_usd_bn: 0.008
+  buffer_days: 19
+  evidence: [S2, S3]
+  confidence: high
+- id: TIER2_BAT
+  label: 低能量密度二三线电池厂（沃特玛 / 尾部磷酸铁锂厂）
+  role: 受害方
+  power: 38
+  asset_multiplier: 2.2
+  volatility: 0.55
+  fixed_cost_share: 0.48
+  export_markets: 6
+  export_to_shock_share: 0.44
+  cash_usd_bn: 0.25
+  daily_opex_usd_bn: 0.009
+  buffer_days: 28
+  evidence: [S1, S3]
+  confidence: high
+- id: BAIC_NEV
+  label: 北汽蓝谷（B 端网约车与补贴车型高依赖）
+  role: 受害方
+  power: 52
+  asset_multiplier: 2.0
+  volatility: 0.45
+  fixed_cost_share: 0.48
+  export_markets: 9
+  export_to_shock_share: 0.36
+  cash_usd_bn: 0.90
+  daily_opex_usd_bn: 0.018
+  buffer_days: 50
+  evidence: [S2, S3]
+  confidence: high
+- id: BYD
+  label: 比亚迪（垂直整合 + 燃油/混动双线缓冲）
+  role: 受害方
+  power: 76
+  asset_multiplier: 1.7
+  volatility: 0.35
+  fixed_cost_share: 0.42
+  export_markets: 18
+  export_to_shock_share: 0.18
+  cash_usd_bn: 2.80
+  daily_opex_usd_bn: 0.032
+  buffer_days: 88
+  evidence: [S3]
+  confidence: high
+- id: CATL
+  label: 宁德时代（高能量密度门槛最大受益龙头 · 市占率升至 51.8%）
+  role: 受益方
+  power: 86
+  asset_multiplier: 1.5
+  volatility: 0.30
+  fixed_cost_share: 0.34
+  export_markets: 24
+  export_to_shock_share: 0.05
+  cash_usd_bn: 4.60
+  daily_opex_usd_bn: 0.025
+  buffer_days: 184
+  evidence: [S1, S3]
+  confidence: high
+relations:
+- source: MOF_SUBSIDY
+  target: TAIL_OEM
+  type: regulation
+  buffer: market_access
+  weight: 7.5
+  evidence: [S1, S3]
+  note: 国补腰斩与地补清零令低续航车型毛利瞬间转负，尾部车企停产退市
+- source: MOF_SUBSIDY
+  target: TIER2_BAT
+  type: regulation
+  buffer: market_access
+  weight: 6.5
+  evidence: [S1, S3]
+  note: 能量密度门槛抬升直接把落后产线排除出补贴推荐目录
+- source: TAIL_OEM
+  target: TIER2_BAT
+  type: supply_chain
+  buffer: market_access
+  weight: 7.5
+  evidence: [S3]
+  note: 尾部车企停产暴雷二跳引发二三线电池厂大额应收坏账
+- source: MOF_SUBSIDY
+  target: BAIC_NEV
+  type: regulation
+  buffer: market_access
+  weight: 7.0
+  evidence: [S2, S3]
+  note: 补贴退坡挤压低价网约车走量车型盈利空间
+- source: MOF_SUBSIDY
+  target: BYD
+  type: regulation
+  buffer: market_access
+  weight: 4.5
+  evidence: [S3]
+  note: 比亚迪 2019 下半年新能源销量承压但靠自供电池与多元车型稳住现金流
+- source: TIER2_BAT
+  target: CATL
+  type: substitute
+  weight: 8.5
+  rent: 0.18
+  semantics: reroute
+  evidence: [S3]
+  note: 二三线电池出清后，合资与头部自主车企订单加速向宁德时代集中
+- source: MOF_SUBSIDY
+  target: CATL
+  type: substitute
+  weight: 7.0
+  rent: 0.15
+  semantics: reroute
+  evidence: [S1, S3]
+  note: 高能量密度补贴门槛客观上强化了头部三元电池龙头的技术壁垒与份额
+ground_truth:
+  ranked:
+  - TAIL_OEM
+  - TIER2_BAT
+  - BAIC_NEV
+  - BYD
+  beneficiaries:
+  - CATL
+  basis: 2019 年报与中汽协数据显示：补贴腰斩叠加取消地补后，低端补贴依赖型尾部车企（众泰等）首当其冲出局，配套二三线电池厂连环坏账退场，北汽蓝谷销量与净利明显滑坡，比亚迪短期承压但韧性稳健，宁德时代国内市占率逆势冲至 51.8% 成为头号出清赢家。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：检验补贴退坡政策下「尾部补贴车企 → 二三线电池二跳坏账 → 垂直整合龙头缓冲 → 技术门槛龙头收割份额」的排序。
+calibration:
+  sourced:
+  - buffer_days
+  judgment:
+  - control
+  - power
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - export_markets
+  - export_to_shock_share
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  card_level_sourced: []
+  note: 历史企业级标杆卡：为新能源补贴退坡与技术门槛出清推演提供直接历史同构锚点。
+  signoff: experimental
+  signoff_note: 补强 quota 工具家族与新能源退补史料锚点。

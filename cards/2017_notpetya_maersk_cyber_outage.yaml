@@ -1,0 +1,181 @@
+key: 2017_notpetya_maersk_cyber_outage
+label: 2017 NotPetya 勒索蠕虫瘫痪马士基全球航运与医药供应链
+profile: micro
+profiles:
+- micro
+phenomenon: 供应链断点
+topic: 企业供应链
+epicenter: NOTPETYA_WORM
+instrument: outage
+steps: 5
+step_days: 20
+time_window: 2017-06-27 — 2017-09（NotPetya 供应链投毒爆发至马士基/TNT/默沙东业务恢复）
+narrative: >
+  2017 年 6 月 27 日 NotPetya 破坏性蠕虫经乌克兰报税软件 M.E.Doc 供应链投毒迅速横扫全球企业内网，在数小时内擦除数万台服务器与终端。
+  全球最大集装箱航运商马士基（Maersk）4.9 万台终端与 76 座港口码头系统彻底瘫痪、直接损失约 2.5–3 亿美元；
+  联邦快递旗下欧洲快递网 TNT Express 因高度依赖乌克兰财务节点遭遇长达数周停摆、直接损失约 4 亿美元；
+  制药巨头默沙东（Merck）全球研发与疫苗生产线大面积中断、累计损失达 8.7 亿美元（靠厚现金与保险部分缓冲）；
+  食品巨头亿滋国际（Mondelēz）欧洲发货受阻损失逾 1 亿美元；
+  而内网物理隔离完善且未受感染的替代航运商（地中海航运 MSC / 达飞）与端点零信任网安厂商则承接了紧急改单与事后安全预算暴涨红利。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于 Maersk / FedEx / Merck / Mondelēz 2017 年报披露 2027-01-01）
+updated_at: '2027-01-01'
+sources:
+- A.P. Moller – Maersk Annual Report 2017 (NotPetya cyber-attack impact $250M–$300M, 76 APM Terminals affected)
+- FedEx Corporation FY2018 Form 10-K (TNT Express NotPetya disruption direct impact ~$400M)
+- Merck & Co. 2017 Form 10-K ($870M NotPetya revenue & remediation impact) & Mondelēz International 2017 10-K (~$105M)
+actors:
+- id: NOTPETYA_WORM
+  label: NotPetya 供应链投毒蠕虫（破坏性网安瘫痪震中）
+  role: 震中
+  power: 88
+  control: 62
+  asset_multiplier: 1.2
+  volatility: 0.20
+  evidence: [S1, S2]
+  confidence: high
+- id: TNT_FEDEX
+  label: TNT Express（深度接入中毒软件 + 物流网停摆数周）
+  role: 受害方
+  power: 44
+  asset_multiplier: 2.2
+  volatility: 0.55
+  stock_days: 12
+  fixed_cost_share: 0.58
+  cash_usd_bn: 0.45
+  daily_opex_usd_bn: 0.028
+  buffer_days: 16
+  evidence: [S2]
+  confidence: high
+- id: MAERSK
+  label: 马士基（4.9 万终端清零 + 76 座港口码头中断两周）
+  role: 受害方
+  power: 68
+  asset_multiplier: 1.9
+  volatility: 0.45
+  stock_days: 18
+  fixed_cost_share: 0.52
+  cash_usd_bn: 2.40
+  daily_opex_usd_bn: 0.085
+  buffer_days: 28
+  evidence: [S1]
+  confidence: high
+- id: MERCK
+  label: 默沙东（核心制药厂中断 + 高毛利厚现金缓冲）
+  role: 受害方
+  power: 78
+  asset_multiplier: 1.6
+  volatility: 0.35
+  stock_days: 35
+  fixed_cost_share: 0.40
+  cash_usd_bn: 8.20
+  daily_opex_usd_bn: 0.110
+  buffer_days: 75
+  evidence: [S3]
+  confidence: high
+- id: MONDELEZ
+  label: 亿滋国际（局部订单开票延误 + 线下分销缓冲厚）
+  role: 受害方
+  power: 82
+  asset_multiplier: 1.5
+  volatility: 0.28
+  stock_days: 48
+  fixed_cost_share: 0.34
+  cash_usd_bn: 3.10
+  daily_opex_usd_bn: 0.032
+  buffer_days: 97
+  evidence: [S3]
+  confidence: high
+- id: RIVAL_CYBER
+  label: 隔离完善的替代航运商与零信任网安厂商（转单+安全预算受益方）
+  role: 受益方
+  power: 76
+  asset_multiplier: 1.5
+  volatility: 0.30
+  stock_days: 60
+  fixed_cost_share: 0.30
+  cash_usd_bn: 4.50
+  daily_opex_usd_bn: 0.035
+  buffer_days: 128
+  evidence: [S1, S2]
+  confidence: high
+relations:
+- source: NOTPETYA_WORM
+  target: TNT_FEDEX
+  type: supply_chain
+  buffer: physical
+  weight: 7.5
+  evidence: [S2]
+  note: TNT 欧洲核心分拣与财务 IT 遭完全擦除，被迫转为纸面手工调度数周
+- source: NOTPETYA_WORM
+  target: MAERSK
+  type: supply_chain
+  buffer: physical
+  weight: 8.5
+  evidence: [S1]
+  note: 马士基全球域控几乎全灭，靠加纳断电分部仅存的一台域控才得以重建
+- source: MAERSK
+  target: MONDELEZ
+  type: supply_chain
+  buffer: physical
+  weight: 4.5
+  evidence: [S1, S3]
+  note: 港口停摆叠加开票系统受创造成欧洲消费品短暂断档
+- source: NOTPETYA_WORM
+  target: MERCK
+  type: supply_chain
+  buffer: physical
+  weight: 6.5
+  evidence: [S3]
+  note: 疫苗与处方药产线一度停产并动用美国 CDC 战略库存应急
+- source: NOTPETYA_WORM
+  target: MONDELEZ
+  type: supply_chain
+  buffer: physical
+  weight: 4.0
+  evidence: [S3]
+  note: 仅影响部分区域发票与配送，线下商超库存吸收了大部分冲击
+- source: MAERSK
+  target: RIVAL_CYBER
+  type: substitute
+  weight: 8.0
+  rent: 0.16
+  semantics: reroute
+  evidence: [S1, S2]
+  note: 货主紧急改订未受感染的替代航运商舱位，并全面追加零信任网安预算
+- source: TNT_FEDEX
+  target: RIVAL_CYBER
+  type: substitute
+  weight: 7.0
+  rent: 0.14
+  semantics: reroute
+  evidence: [S2]
+  note: 欧洲快递急件迅速分流至竞争对手网络与灾备服务商
+ground_truth:
+  ranked:
+  - TNT_FEDEX
+  - MAERSK
+  - MERCK
+  - MONDELEZ
+  beneficiaries:
+  - RIVAL_CYBER
+  basis: 2017 年报实证显示：按对主营连续性打击与缓冲厚度看，TNT Express 停摆最久且对单网依赖最重，马士基全球港口与订舱瘫痪两周次之，默沙东虽绝对美元损失高但凭高毛利与厚现金/战略库存缓冲排第三，亿滋国际影响最轻，未感染的替代航运商与零信任网安厂商显著受益。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：检验高破坏性软件供应链网络攻击下「单点实时物流网 → 全球集装箱枢纽 → 高储备制药 → 线下快消」的韧性排序。
+calibration:
+  sourced:
+  - buffer_days
+  judgment:
+  - control
+  - power
+  - asset_multiplier
+  - volatility
+  - stock_days
+  - fixed_cost_share
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  card_level_sourced: []
+  note: 历史重大网络安全瘫痪标杆卡：为 AI 网络攻击银行/基础设施情景推演提供真实历史锚点。
+  signoff: experimental
+  signoff_note: 补齐 P2 重大网络攻击历史标杆卡（1/2）。

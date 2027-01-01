@@ -40,7 +40,7 @@ TYPE_TEXT: dict[str, str] = {
     "mixed": "混合",
 }
 
-_YEAR_PATTERN = re.compile(r"(?:19|20)\d{2}")
+_YEAR_PATTERN = re.compile(r"(?:18|19|20)\d{2}")
 
 
 def case_year(key: str, time_window: str = "") -> int | None:

@@ -1,0 +1,165 @@
+key: 1990_industrial_robotics_auto_labor
+label: 1990–2015 工业机器人普及与汽车制造蓝领岗位重构
+profile: macro
+profiles:
+- macro
+- geo
+phenomenon: 技术替代就业
+topic: 社会议题
+epicenter: ROBOT_AUTO
+instrument: tech_displacement
+steps: 6
+step_days: 60
+time_window: 1990年—2015年（美国与欧洲汽车工厂工业机器人密度跃升期）
+narrative: >
+  1990—2015 年工业机器人在汽车焊接、喷涂与总装线大规模普及，每千名工人新增一台工业机器人对应所在通勤区制造业就业与蓝领工资显著下降（Acemoglu & Restrepo 2020）。
+  一线重复焊接与喷涂装配工首当其冲受损最重；高度依赖单一汽车制造基地的本地餐饮、商贸与社区零售在二跳需求萎缩中同步承压；
+  未完成自动化改造的传统二级手工冲压配套厂陷入订单流失；具备机电诊断与产线集成能力的高级技工依托技能壁垒缓冲较厚；
+  工业机器人整机厂、系统集成商与自动化控制工程师则逆势吃尽产能扩张红利。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于 Acemoglu & Restrepo 2020 与 IFR 实证序列 2027-01-01）
+updated_at: '2027-01-01'
+sources:
+- Daron Acemoglu & Pascual Restrepo (2020), "Robots and Jobs: Evidence from US Labor Markets", Journal of Political Economy 128(6)
+- International Federation of Robotics (IFR), World Robotics Industrial Robots Historical Series (1993–2015)
+- U.S. Bureau of Labor Statistics (BLS), Motor Vehicle & Parts Manufacturing Occupational Employment Series
+actors:
+- id: ROBOT_AUTO
+  label: 工业机器人与自动化柔性产线（技术冲击源）
+  role: 震中
+  power: 90
+  control: 74
+  self_sufficiency: 0.92
+  evidence: [S1, S2]
+  confidence: high
+- id: WELD_ASSY
+  label: 汽车焊接/喷涂一线重复装配蓝领（首跳直替重灾区）
+  role: 受害方
+  power: 34
+  self_sufficiency: 0.12
+  export_markets: 3
+  export_to_shock_share: 0.52
+  fixed_cost_share: 0.36
+  stock_days: 40
+  evidence: [S1, S3]
+  confidence: high
+- id: TIER2_SHOP
+  label: 未改造的二级手工冲压与传统夹具配套小厂（二跳丢单）
+  role: 受害方
+  power: 42
+  self_sufficiency: 0.26
+  export_markets: 5
+  export_to_shock_share: 0.38
+  fixed_cost_share: 0.52
+  stock_days: 55
+  evidence: [S1, S2]
+  confidence: medium
+- id: LOCAL_SVC
+  label: 依赖单一汽车城消费的本地社区餐饮与零售（二跳需求外溢）
+  role: 受害方
+  power: 48
+  self_sufficiency: 0.42
+  export_markets: 7
+  export_to_shock_share: 0.24
+  fixed_cost_share: 0.44
+  stock_days: 75
+  evidence: [S1, S3]
+  confidence: medium
+- id: MECH_TECH
+  label: 高级机电维护、PLC 调试与质检技师（高技能壁垒缓冲）
+  role: 受害方
+  power: 62
+  self_sufficiency: 0.70
+  export_markets: 11
+  export_to_shock_share: 0.12
+  fixed_cost_share: 0.25
+  stock_days: 120
+  evidence: [S1, S2]
+  confidence: medium
+- id: ROBOT_ENG
+  label: 工业机器人集成商、控制算法与产线工程师（结构受益方）
+  role: 受益方
+  power: 68
+  self_sufficiency: 0.85
+  export_markets: 14
+  export_to_shock_share: 0.05
+  evidence: [S1, S2]
+  confidence: high
+relations:
+- source: ROBOT_AUTO
+  target: WELD_ASSY
+  type: trade
+  buffer: tech_substitution
+  weight: 9.5
+  evidence: [S1, S3]
+  note: 焊接/喷涂/搬运工业机器人直接替代高度标准化的重复蓝领岗位
+- source: ROBOT_AUTO
+  target: TIER2_SHOP
+  type: trade
+  buffer: tech_substitution
+  weight: 7.0
+  evidence: [S1, S2]
+  note: 主机厂推行柔性自动化节拍淘汰精度不达标的传统手工二级厂
+- source: WELD_ASSY
+  target: TIER2_SHOP
+  type: trade
+  buffer: market_access
+  weight: 5.5
+  evidence: [S1, S2]
+  note: 传统人工工装配套链随主机厂减人增机同步收缩
+- source: WELD_ASSY
+  target: LOCAL_SVC
+  type: trade
+  buffer: market_access
+  weight: 6.5
+  evidence: [S1, S3]
+  note: 汽车制造业工资总额与就业下滑二跳传导至本地通勤区消费服务业
+- source: ROBOT_AUTO
+  target: MECH_TECH
+  type: trade
+  buffer: tech_substitution
+  weight: 4.5
+  evidence: [S1, S2]
+  note: 产线升级虽改写作业方式，但机电故障诊断与产线运维需求为高技能技工提供厚缓冲
+- source: ROBOT_AUTO
+  target: ROBOT_ENG
+  type: substitute
+  weight: 8.0
+  rent: 0.16
+  semantics: reroute
+  evidence: [S1, S2]
+  note: 工业机器人装机潮直接拉动系统集成、运动控制与售后维护岗位扩容
+- source: MECH_TECH
+  target: ROBOT_ENG
+  type: substitute
+  weight: 5.5
+  rent: 0.12
+  semantics: reroute
+  evidence: [S1, S2]
+  note: 资深机电技师通过技能认证转型为自动化产线集成与运维工程师
+ground_truth:
+  ranked:
+  - WELD_ASSY
+  - TIER2_SHOP
+  - LOCAL_SVC
+  - MECH_TECH
+  beneficiaries:
+  - ROBOT_ENG
+  basis: Acemoglu & Restrepo (2020) 与 BLS 数据显示，工业机器人普及对汽车焊接/喷涂等重复体力蓝领冲击最烈，传统手工配套小厂与单一工业城本地服务业依次承压，高级机电技师凭借维护壁垒受损最轻，机器人集成与自动化工程岗位显著受益。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：检验工业自动化冲击下「重复体力岗 → 配套小厂/本地消费二跳 → 高技能机电运维缓冲」的层级分化。
+calibration:
+  sourced: []
+  judgment:
+  - control
+  - power
+  - self_sufficiency
+  - export_markets
+  - export_to_shock_share
+  - fixed_cost_share
+  - stock_days
+  card_level_sourced: []
+  note: 历史结构基准卡：依据 Acemoglu & Restrepo (2020) 与 IFR/BLS 实证次序标定。
+  signoff: experimental
+  signoff_note: 补齐技术替代就业参照组至 >=5 例的非星型历史基准卡。

@@ -1,0 +1,165 @@
+key: 2012_ridehail_taxi_medallion_shock
+label: 2012–2019 网约车平台普及与传统出租车牌照崩盘
+profile: macro
+profiles:
+- macro
+- geo
+phenomenon: 技术替代就业
+topic: 社会议题
+epicenter: RIDEHAIL_APP
+instrument: tech_displacement
+steps: 6
+step_days: 30
+time_window: 2012年—2019年（Uber/Lyft 崛起至纽约出租车牌照跌超八成）
+narrative: >
+  2012—2019 年网约车算法派单平台凭借更低空驶率与动态定价快速扩张，彻底击穿传统巡游出租车特许经营牌照的稀缺租金。
+  纽约黄色出租车牌照价格从 2013 年约 105 万美元暴跌至 2019 年不足 20 万美元，高杠杆举债买牌的个体牌照车主首当其冲资不抵债；
+  重资产传统巡游出租车公司随后陷入退车与份子钱塌方；专营牌照抵押贷款的信用社与放贷银行在二跳坏账中接连倒闭重组；
+  具备灵活用工弹性的网约车兼职司机在订单内卷中收入温和承压，而头部出行平台算法、云调度与合规聚合服务商则成为最大结构受益者。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于 NYC TLC 牌照成交记录与 Cramer & Krueger 2016 2027-01-01）
+updated_at: '2027-01-01'
+sources:
+- NYC Taxi and Limousine Commission (TLC), Medallion Transfers & Average Price Historical Dataset (2012–2019)
+- Judd Cramer & Alan B. Krueger (2016), "Disruptive Change in the Taxi Business: The Case of Uber", American Economic Review 106(5)
+- National Credit Union Administration (NCUA), Failure Reports of Melrose Credit Union & Lomto Federal Credit Union (2018)
+actors:
+- id: RIDEHAIL_APP
+  label: 网约车算法派单平台（Uber / Lyft 技术替代源）
+  role: 震中
+  power: 88
+  control: 62
+  self_sufficiency: 0.92
+  evidence: [S1, S2]
+  confidence: high
+- id: MEDALLION_OWN
+  label: 高杠杆举债购牌的个体巡游出租车车主（牌照崩盘首跳重创）
+  role: 受害方
+  power: 30
+  self_sufficiency: 0.10
+  export_markets: 3
+  export_to_shock_share: 0.58
+  fixed_cost_share: 0.50
+  stock_days: 35
+  evidence: [S1, S3]
+  confidence: high
+- id: TAXI_FLEET
+  label: 传统巡游出租车公司与牌照经纪车队（份子钱塌方）
+  role: 受害方
+  power: 42
+  self_sufficiency: 0.24
+  export_markets: 5
+  export_to_shock_share: 0.42
+  fixed_cost_share: 0.54
+  stock_days: 50
+  evidence: [S1, S2]
+  confidence: high
+- id: MEDALLION_LEND
+  label: 专营出租车牌照抵押的信用社与放贷机构（二跳坏账清盘）
+  role: 受害方
+  power: 46
+  self_sufficiency: 0.35
+  export_markets: 6
+  export_to_shock_share: 0.32
+  fixed_cost_share: 0.45
+  stock_days: 65
+  evidence: [S1, S3]
+  confidence: high
+- id: GIG_DRIVER
+  label: 切入网约车平台的灵活兼职司机池（低门槛弹性缓冲）
+  role: 受害方
+  power: 60
+  self_sufficiency: 0.68
+  export_markets: 11
+  export_to_shock_share: 0.14
+  fixed_cost_share: 0.22
+  stock_days: 110
+  evidence: [S2]
+  confidence: medium
+- id: MOBILITY_PLAT
+  label: 出行平台算法工程、云调度与车队聚合运营商（结构受益方）
+  role: 受益方
+  power: 72
+  self_sufficiency: 0.86
+  export_markets: 14
+  export_to_shock_share: 0.05
+  evidence: [S2]
+  confidence: high
+relations:
+- source: RIDEHAIL_APP
+  target: MEDALLION_OWN
+  type: trade
+  buffer: tech_substitution
+  weight: 7.5
+  evidence: [S1, S2]
+  note: 算法派单打破牌照垄断，个体高杠杆牌照资产缩水逾 80%
+- source: RIDEHAIL_APP
+  target: TAXI_FLEET
+  type: trade
+  buffer: tech_substitution
+  weight: 8.0
+  evidence: [S1, S2]
+  note: 传统巡游出租车客流与日均有效里程大幅下滑，车队退车率飙升
+- source: MEDALLION_OWN
+  target: MEDALLION_LEND
+  type: trade
+  buffer: market_access
+  weight: 8.0
+  evidence: [S1, S3]
+  note: 个体车主大面积违约二跳击穿 Melrose/Lomto 等牌照抵押信用社资本金
+- source: TAXI_FLEET
+  target: MEDALLION_LEND
+  type: trade
+  buffer: market_access
+  weight: 6.0
+  evidence: [S1, S3]
+  note: 牌照经纪与车队现金流恶化叠加抵押品估值崩塌
+- source: RIDEHAIL_APP
+  target: GIG_DRIVER
+  type: trade
+  buffer: tech_substitution
+  weight: 4.0
+  evidence: [S2]
+  note: 灵活用工司机虽面临供给增加后的抽成竞争，但免除了巨额固定牌照成本
+- source: RIDEHAIL_APP
+  target: MOBILITY_PLAT
+  type: substitute
+  weight: 8.0
+  rent: 0.16
+  semantics: reroute
+  evidence: [S2]
+  note: 平台化出行增量全面流向算法调度、支付清算与聚合车队生态
+- source: TAXI_FLEET
+  target: MOBILITY_PLAT
+  type: substitute
+  weight: 5.0
+  rent: 0.12
+  semantics: reroute
+  evidence: [S2]
+  note: 巡游车需求结构性迁移至线上网约车平台
+ground_truth:
+  ranked:
+  - MEDALLION_OWN
+  - TAXI_FLEET
+  - MEDALLION_LEND
+  - GIG_DRIVER
+  beneficiaries:
+  - MOBILITY_PLAT
+  basis: NYC TLC 与 NCUA 史料清晰记录：高杠杆购牌的个体出租车车主破产最惨，传统出租车车队与专营牌照抵押的信用社（Melrose/Lomto 接管清盘）依次重创，免牌照的灵活网约车司机受损最轻，平台调度与算法生态成为结构赢家。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：直接检验出行行业技术替代下「重杠杆特许资产 → 传统车队 → 配套金融二跳」的真实破坏排序。
+calibration:
+  sourced: []
+  judgment:
+  - control
+  - power
+  - self_sufficiency
+  - export_markets
+  - export_to_shock_share
+  - fixed_cost_share
+  - stock_days
+  card_level_sourced: []
+  note: 历史结构基准卡：依据 NYC TLC 牌照跌幅与 NCUA 信用社倒闭报告标定，为网约车与无人车推演提供直接历史同构锚点。
+  signoff: experimental
+  signoff_note: 补齐技术替代就业参照组至 6 例的出行替代标杆卡。

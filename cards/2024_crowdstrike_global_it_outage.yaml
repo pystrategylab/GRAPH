@@ -1,0 +1,181 @@
+key: 2024_crowdstrike_global_it_outage
+label: 2024 CrowdStrike 内核更新蓝屏引发全球航空金融 IT 大停摆
+profile: micro
+profiles:
+- micro
+phenomenon: 供应链断点
+topic: 企业供应链
+epicenter: CRWD_PATCH
+instrument: outage
+steps: 5
+step_days: 8
+time_window: 2024-07-19 — 2024-08（约 850 万台 Windows 终端蓝屏死机，全球航司/医院/银行停摆）
+narrative: >
+  2024 年 7 月 19 日网络安全龙头 CrowdStrike 推送的 Falcon 传感器通道文件存在逻辑缺陷，瞬间导致全球约 850 万台 Windows 主机蓝屏死机（BSOD），
+  造成财富 500 强企业约 54 亿美元直接经济损失（Parametrix 估算）。
+  高度依赖 Windows 单一核心调度系统且缺乏冷备的达美航空（Delta）机组排班崩溃 5 天、取消超 7000 架次航班、直接损失逾 5 亿美元，受损最重；
+  依赖单一端点安全的区域医院与中小型区域银行被迫推迟手术与柜面停摆；
+  实现多平台分散架构的美联航/美航在 24–48 小时内迅速恢复；
+  而采用独立异构操作系统的西南航空（几乎零取消）与竞争对手网安厂商（Palo Alto / SentinelOne 等）则承接了改签客流与多供应商备份采购红利。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于 Delta Q3 2024 10-Q、Microsoft 官方博客与 Parametrix 损失报告 2027-01-01）
+updated_at: '2027-01-01'
+sources:
+- Microsoft Official Blog (2024-07-20), "Helping our customers through the CrowdStrike outage" (~8.5 million Windows devices affected)
+- Delta Air Lines Q3 2024 Form 10-Q (~$500M direct revenue & cost hit, ~7,000 flights cancelled over 5 days)
+- Parametrix Insurance Report (2024-07-24), "CrowdStrike Outage Fortune 500 Direct Financial Loss Analysis" ($5.4B total direct loss)
+actors:
+- id: CRWD_PATCH
+  label: CrowdStrike 内核级故障更新（单一安全底座单点故障震中）
+  role: 震中
+  power: 86
+  control: 62
+  asset_multiplier: 1.2
+  volatility: 0.20
+  evidence: [S1]
+  confidence: high
+- id: DELTA_AIR
+  label: 达美航空（Windows 核心机组排班单点崩溃 5 天 · 损失逾 5 亿美元）
+  role: 受害方
+  power: 52
+  asset_multiplier: 2.3
+  volatility: 0.52
+  stock_days: 10
+  fixed_cost_share: 0.48
+  cash_usd_bn: 2.80
+  daily_opex_usd_bn: 0.145
+  buffer_days: 19
+  evidence: [S2, S3]
+  confidence: high
+- id: HOSP_FIN
+  label: 高度同构 Windows 环境的区域医院与中小银行（门诊/清算中断）
+  role: 受害方
+  power: 58
+  asset_multiplier: 1.9
+  volatility: 0.42
+  stock_days: 14
+  fixed_cost_share: 0.50
+  cash_usd_bn: 1.20
+  daily_opex_usd_bn: 0.036
+  buffer_days: 33
+  evidence: [S1, S3]
+  confidence: high
+- id: UAL_AAL
+  label: 美联航与美国航空（较快回滚修复 · 1–2 天恢复运营）
+  role: 受害方
+  power: 68
+  asset_multiplier: 1.8
+  volatility: 0.38
+  stock_days: 22
+  fixed_cost_share: 0.48
+  cash_usd_bn: 5.50
+  daily_opex_usd_bn: 0.125
+  buffer_days: 44
+  evidence: [S2, S3]
+  confidence: high
+- id: LARGE_CLOUD
+  label: 大型金融基础设施与跨区多活科技大厂（自动隔离快 · 缓冲厚）
+  role: 受害方
+  power: 86
+  asset_multiplier: 1.5
+  volatility: 0.26
+  stock_days: 45
+  fixed_cost_share: 0.32
+  cash_usd_bn: 24.0
+  daily_opex_usd_bn: 0.220
+  buffer_days: 109
+  evidence: [S1, S3]
+  confidence: high
+- id: LUV_RIVALSEC
+  label: 异构系统航司（西南航空）与替代安全厂商（SentinelOne / Palo Alto）
+  role: 受益方
+  power: 80
+  asset_multiplier: 1.5
+  volatility: 0.28
+  stock_days: 55
+  fixed_cost_share: 0.30
+  cash_usd_bn: 9.00
+  daily_opex_usd_bn: 0.070
+  buffer_days: 128
+  evidence: [S2, S3]
+  confidence: high
+relations:
+- source: CRWD_PATCH
+  target: DELTA_AIR
+  type: supply_chain
+  buffer: physical
+  weight: 7.5
+  evidence: [S2]
+  note: 达美核心机组追踪系统深度耦合故障终端，导致连续 5 天级联延误取消
+- source: CRWD_PATCH
+  target: HOSP_FIN
+  type: supply_chain
+  buffer: physical
+  weight: 7.5
+  evidence: [S1, S3]
+  note: 缺乏自动化带外恢复工具的医院与区域银行被迫人工逐台进安全模式删文件
+- source: DELTA_AIR
+  target: UAL_AAL
+  type: supply_chain
+  buffer: physical
+  weight: 4.5
+  evidence: [S2]
+  note: 枢纽机场机位与旅客滞留外溢，但美联航/美航系统修复速度快得多
+- source: CRWD_PATCH
+  target: UAL_AAL
+  type: supply_chain
+  buffer: physical
+  weight: 6.0
+  evidence: [S2, S3]
+  note: 首日停飞数小时后迅速回滚补丁恢复正常调度
+- source: CRWD_PATCH
+  target: LARGE_CLOUD
+  type: supply_chain
+  buffer: physical
+  weight: 3.5
+  evidence: [S1, S3]
+  note: 多活云与异构 Linux/Windows 隔离体系有效阻断核心清算停摆
+- source: DELTA_AIR
+  target: LUV_RIVALSEC
+  type: substitute
+  weight: 8.0
+  rent: 0.16
+  semantics: reroute
+  evidence: [S2]
+  note: 滞留旅客紧急改签未受影响的西南航空等异构航司
+- source: CRWD_PATCH
+  target: LUV_RIVALSEC
+  type: substitute
+  weight: 7.5
+  rent: 0.15
+  semantics: reroute
+  evidence: [S3]
+  note: 事后大型企业加速推进“双端点安全供应商”采购，竞争安全厂商直接受益
+ground_truth:
+  ranked:
+  - DELTA_AIR
+  - HOSP_FIN
+  - UAL_AAL
+  - LARGE_CLOUD
+  beneficiaries:
+  - LUV_RIVALSEC
+  basis: 2024 Q3 财报与 Parametrix 报告表明：单一核心调度系统崩溃 5 天的达美航空受损最惨（>5亿美元），缺乏自动化灾备的医院/中小银行次之，迅速恢复的美联航/美航居中，多活异构大厂最稳，未受影响的异构航司与替代安全厂商成为直接赢家。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：检验 IT 单点故障下「深度耦合核心实时调度 → 缺乏灾备的中小机构 → 快速回滚同行 → 多活异构大厂」的韧性分层。
+calibration:
+  sourced:
+  - buffer_days
+  judgment:
+  - control
+  - power
+  - asset_multiplier
+  - volatility
+  - stock_days
+  - fixed_cost_share
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  card_level_sourced: []
+  note: 历史云安全/IT 基础设施级联故障标杆卡：为 AI 网安与金融核心系统停摆推演提供最新实证锚点。
+  signoff: experimental
+  signoff_note: 补齐 P2 重大 IT/网络安全停摆历史标杆卡（2/2）。

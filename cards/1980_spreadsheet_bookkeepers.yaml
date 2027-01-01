@@ -9,7 +9,7 @@ topic: 社会议题
 epicenter: PC_EXCEL
 instrument: tech_displacement
 steps: 6
-step_days: 180
+step_days: 60
 time_window: 1980年—1995年（VisiCalc / Lotus 1-2-3 / Excel 普及窗口）
 narrative: >
   个人电脑与电子表格软件普及彻底颠覆了企业财务手工算账与文书打字流程：美国纯手工记账员（Bookkeeping & Accounting Clerks）

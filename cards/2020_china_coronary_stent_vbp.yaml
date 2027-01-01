@@ -1,0 +1,189 @@
+key: 2020_china_coronary_stent_vbp
+label: 2020 国家首批冠脉支架集采（均价 1.3 万骤降至 700 元）
+profile: micro
+profiles:
+- micro
+phenomenon: 监管定价
+topic: 企业供应链
+epicenter: NHSA_VBP
+instrument: quota
+instruments:
+- quota
+- compliance_cost
+steps: 6
+step_days: 18
+time_window: 2020-11-05 — 2021-12（天津冠脉支架国家集采开标至执行满一年）
+narrative: >
+  2020 年 11 月 5 日国家医保局启动首轮高值医用耗材（冠脉支架）全国集中带量采购，约定采购量 107 万个，中标均价由约 13000 元骤降至 700 元左右（平均降幅 93%）。
+  高度依赖传统支架单一品类的代理商与中小经销商毛利空间一夜蒸发、最先清退；
+  支架营收占比极高且缺乏创新二线梯队的纯支架厂（如吉威/蓝帆医疗心脏板块等）遭遇巨额商誉减值与盈利塌方；
+  拥有球囊、起搏器、瓣膜等多元管线的微创医疗与乐普医疗短期承受剧痛但靠创新器械逐步对冲；
+  而提前布局药物球囊、血管内超声（IVUS）与外周介入等未集采创新耗材的平台企业则吃下术式升级替代红利。
+status: verified
+version: 1
+reviewer: 实验性史料建卡（基于国家医保局集采中选公告与 2021 上市药械年报 2027-01-01）
+updated_at: '2027-01-01'
+sources:
+- 国家组织高值医用耗材联合采购办公室《国家组织冠脉支架集中带量采购中选结果》（2020-11-05，中选均价约 700 元，降幅 93%）
+- 蓝帆医疗、乐普医疗、微创医疗（00853.HK）2020–2021 年年度报告（冠脉支架收入断崖与商誉减值披露）
+- 中国医疗器械行业协会心血管介入分会 2021 年药物球囊（DCB）及冠脉介入术式替代统计
+actors:
+- id: NHSA_VBP
+  label: 国家医保局冠脉支架带量集采（行政限价与配额冲击源）
+  role: 震中
+  power: 90
+  control: 64
+  asset_multiplier: 1.1
+  volatility: 0.12
+  evidence: [S1]
+  confidence: high
+- id: DIST_AGENT
+  label: 传统高毛利冠脉支架区域代理与中小经销商（渠道出清首跳）
+  role: 受害方
+  power: 28
+  asset_multiplier: 2.3
+  volatility: 0.55
+  fixed_cost_share: 0.48
+  export_markets: 4
+  export_to_shock_share: 0.56
+  cash_usd_bn: 0.08
+  daily_opex_usd_bn: 0.004
+  buffer_days: 20
+  evidence: [S1, S2]
+  confidence: high
+- id: PURE_STENT
+  label: 高商誉单一支架依赖型厂商（吉威 / 蓝帆心脏支架业务）
+  role: 受害方
+  power: 42
+  asset_multiplier: 2.1
+  volatility: 0.50
+  fixed_cost_share: 0.46
+  export_markets: 7
+  export_to_shock_share: 0.46
+  cash_usd_bn: 0.35
+  daily_opex_usd_bn: 0.011
+  buffer_days: 32
+  evidence: [S1, S2]
+  confidence: high
+- id: MID_CARDIO
+  label: 乐普医疗 / 微创医疗传统冠脉板块（多元管线部分对冲）
+  role: 受害方
+  power: 64
+  asset_multiplier: 1.8
+  volatility: 0.40
+  fixed_cost_share: 0.44
+  export_markets: 14
+  export_to_shock_share: 0.32
+  cash_usd_bn: 1.40
+  daily_opex_usd_bn: 0.022
+  buffer_days: 64
+  evidence: [S2]
+  confidence: high
+- id: MNC_DIV
+  label: 跨国多元化器械巨头（雅培 / 波士顿科学 · 全球敞口分散）
+  role: 受害方
+  power: 84
+  asset_multiplier: 1.5
+  volatility: 0.25
+  fixed_cost_share: 0.32
+  export_markets: 28
+  export_to_shock_share: 0.12
+  cash_usd_bn: 6.50
+  daily_opex_usd_bn: 0.055
+  buffer_days: 118
+  evidence: [S1, S2]
+  confidence: high
+- id: DCB_INNOV
+  label: 药物球囊（DCB）与血管内影像（IVUS）未集采创新耗材商（结构受益方）
+  role: 受益方
+  power: 66
+  asset_multiplier: 1.6
+  volatility: 0.35
+  fixed_cost_share: 0.30
+  export_markets: 18
+  export_to_shock_share: 0.04
+  cash_usd_bn: 0.90
+  daily_opex_usd_bn: 0.008
+  buffer_days: 112
+  evidence: [S2, S3]
+  confidence: high
+relations:
+- source: NHSA_VBP
+  target: DIST_AGENT
+  type: regulation
+  buffer: market_access
+  weight: 7.5
+  evidence: [S1, S2]
+  note: 集采直供医院彻底压缩中间代理加价链，纯销售代理商迅速出局
+- source: NHSA_VBP
+  target: PURE_STENT
+  type: regulation
+  buffer: market_access
+  weight: 6.5
+  evidence: [S1, S2]
+  note: 支架终端价暴跌 93%，高商誉单一支架资产触发大额亏损与减值
+- source: PURE_STENT
+  target: DIST_AGENT
+  type: supply_chain
+  buffer: market_access
+  weight: 7.0
+  evidence: [S2]
+  note: 厂商中标后转直配或丢标缩量，二跳切断传统经销商返利现金流
+- source: NHSA_VBP
+  target: MID_CARDIO
+  type: regulation
+  buffer: market_access
+  weight: 6.5
+  evidence: [S2]
+  note: 国内龙头支架营收骤降，但依托起搏器、瓣膜与海外业务缓冲
+- source: NHSA_VBP
+  target: MNC_DIV
+  type: regulation
+  buffer: market_access
+  weight: 3.5
+  evidence: [S1, S2]
+  note: 跨国巨头主动弃标或保留院外高端份额，全球收入敞口高度分散
+- source: NHSA_VBP
+  target: DCB_INNOV
+  type: substitute
+  weight: 8.5
+  rent: 0.18
+  semantics: reroute
+  evidence: [S3]
+  note: 临床术式加速转向“介入无植入”药物球囊与精准影像，未集采创新耗材放量
+- source: MID_CARDIO
+  target: DCB_INNOV
+  type: substitute
+  weight: 6.0
+  rent: 0.14
+  semantics: reroute
+  evidence: [S2, S3]
+  note: 心血管手术组合从单纯金属支架向球囊/影像配套升级
+ground_truth:
+  ranked:
+  - DIST_AGENT
+  - PURE_STENT
+  - MID_CARDIO
+  - MNC_DIV
+  beneficiaries:
+  - DCB_INNOV
+  basis: 2020–2021 年医保局数据与上市公司年报一致证实：集采降价 93% 最先清退纯加价经销商，单一支架高商誉业务深度失血，多元国内龙头居中承压，全球分散的跨国巨头影响最轻，药物球囊（DCB）等未集采创新替代耗材成为最大受益者。
+  evidence: [S1, S2, S3]
+  magnitude_gap: 只判方向：检验强行政带量集采下「纯流通代理 → 单一品类厂商 → 多元本土龙头 → 全球跨国巨头」的清晰梯度。
+calibration:
+  sourced:
+  - buffer_days
+  judgment:
+  - control
+  - power
+  - asset_multiplier
+  - volatility
+  - fixed_cost_share
+  - export_markets
+  - export_to_shock_share
+  - cash_usd_bn
+  - daily_opex_usd_bn
+  card_level_sourced: []
+  note: 历史企业级标杆卡：补强 quota 家族的强稳健历史锚点（弥补 2019 医药集采 2/5 弱锚短板）。
+  signoff: experimental
+  signoff_note: 补强 quota 工具家族至 4 例的集采标杆卡。

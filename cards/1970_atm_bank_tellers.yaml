@@ -9,7 +9,7 @@ topic: 社会议题
 epicenter: ATM_NET
 instrument: tech_displacement
 steps: 6
-step_days: 180
+step_days: 60
 time_window: 1970年—2000年（美国 ATM 从零普及至超 40 万台）
 narrative: >
   ATM 自动取款机普及后，单家银行网点所需现金柜员人数下降约三分之一，后台纯现金清点、纸质支票录入与纯现金窗口外包岗大幅收缩；
