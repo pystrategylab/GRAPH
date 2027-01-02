@@ -274,6 +274,24 @@ COST_CALIBER_BIAS = {
     "full_cost_incl_depreciation": "口径偏宽：含折旧摊销，会高估成本刚性；重资产主体可能顶到 0.95 被跳过",
 }
 
+#: ``self_sufficiency`` 锚定的物理对象口径 —— 节点级，与 ``self_sufficiency`` 同级放置。
+#:
+#: 为什么需要这个字段（2027-01-02 审计新增）：
+#: 石油危机卡里它锚定「原油自给率」，芯片管制卡里它锚定「国产芯片自研率」；
+#: 但在「直接军事空袭 + 海上封锁」复合场景（如美以打击伊朗本土设施）中，产油国原油虽几乎
+#: 100% 自产，但战时真正被掐住或炸毁的是成品油精炼、防空/军工备件与本土电力/炼化产能。
+#: 不声明口径就会把「不缺原油（0.88）」误当成「不缺防空零件、炸不坏本土产能」，
+#: 并在 ``buffer / (1 - self_sufficiency)`` 高自给区产生 2.4× 分母奇点放大。
+SELF_SUFFICIENCY_CALIBERS = {
+    "crude_oil": "原油本国产量 ÷ 原油总消费（仅适用于原油断供/油价情景，不可替军工或防空备件背书）",
+    "energy_fuel": "综合能源（油/气/煤/电）本国自给率",
+    "refined_and_parts": "成品油精炼、关键工业备件与防空/军工耗材的本土自主供给率",
+    "tech_supply": "关键芯片、设备、EDA 或算力环节的本土自研/自产替代率",
+    "food_grain": "核心谷物与主粮本国自给率",
+    "kinetic_facility": "本土设施直接遭动能轰炸后的战时产能抗毁留存与抢修供给率（不可一键拉高国产替代）",
+    "judgment": "综合判断口径（无单一统计年鉴直接对应，须接受 ±20% 敏感性摇晃验证）",
+}
+
 
 
 # ==========================================
@@ -478,6 +496,23 @@ def validate(
                 )
             elif cost_caliber in COST_CALIBER_BIAS:
                 warnings.append(f"{actor_id} 的 cost_caliber={cost_caliber}：{COST_CALIBER_BIAS[cost_caliber]}")
+        ss_caliber = str(actor.get("self_sufficiency_caliber") or "")
+        if ss_caliber:
+            if ss_caliber not in SELF_SUFFICIENCY_CALIBERS:
+                errors.append(
+                    f"{actor_id} 的 self_sufficiency_caliber 只能是 {'/'.join(SELF_SUFFICIENCY_CALIBERS)} 之一，"
+                    f"收到 {ss_caliber}"
+                )
+            elif ss_caliber == "kinetic_facility" and actor.get("self_sufficiency") is not None:
+                try:
+                    if float(actor["self_sufficiency"]) >= 0.85:
+                        warnings.append(
+                            f"{actor_id} 声明 self_sufficiency_caliber=kinetic_facility 但自给率高达 "
+                            f"{float(actor['self_sufficiency']):.2f}：本土设施直接受袭时应按战时抗毁留存率校准，"
+                            "避免在 1/(1-ss) 高自给区触发分母奇点放大"
+                        )
+                except (TypeError, ValueError):
+                    pass
         _check_evidence(actor.get("evidence") or [], f"{actor_id} 的证据", sources, kb, evidence_problems)
 
     epicenter = str(payload.get("epicenter") or "")

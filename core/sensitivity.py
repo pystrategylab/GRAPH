@@ -449,8 +449,17 @@ def audit_graph_sensitivity(
             if float(tn.get("self_sufficiency") or 0.0) > 0.0:
                 g2 = copy.deepcopy(g_in)
                 n2 = next(n for n in g2["nodes"] if str(n.get("id")) == tgt_id)
-                n2["self_sufficiency"] = min(0.95, round(float(n2["self_sufficiency"]) + 0.20, 3))
-                out_l.append(("boost_self_sufficiency", "提升国内自给与本土替代 (+20pp)", g2))
+                cur_ss = float(n2["self_sufficiency"])
+                ss_cal = str(n2.get("self_sufficiency_caliber") or "")
+                if ss_cal == "kinetic_facility":
+                    n2["self_sufficiency"] = min(0.85, round(cur_ss + 0.08, 3))
+                    out_l.append(("boost_self_sufficiency", "分散地下化与战时抢修 (+8pp)", g2))
+                elif cur_ss >= 0.80:
+                    n2["self_sufficiency"] = min(0.90, round(cur_ss + 0.05, 3))
+                    out_l.append(("boost_self_sufficiency", "提升国内自给与本土替代 (+5pp·高自给护栏)", g2))
+                else:
+                    n2["self_sufficiency"] = min(0.95, round(cur_ss + 0.20, 3))
+                    out_l.append(("boost_self_sufficiency", "提升国内自给与本土替代 (+20pp)", g2))
             if float(tn.get("stock_days") or 0.0) > 0.0:
                 g2 = copy.deepcopy(g_in)
                 n2 = next(n for n in g2["nodes"] if str(n.get("id")) == tgt_id)

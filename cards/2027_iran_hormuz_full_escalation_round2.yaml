@@ -1,0 +1,364 @@
+key: 2027_iran_hormuz_full_escalation_round2
+label: 2027 反事实第二回合：美以扩大深层核/能源打击与霍尔木兹实质封锁升级推演
+profile: macro
+profiles:
+- geo
+- macro
+epicenter: USA
+instrument: blockade
+instruments:
+- blockade
+- sanction
+- price_shock
+phenomenon: 航运通道
+as_of: '2027-01-02'
+assumption_status: counterfactual
+stale_after_days: 90
+steps: 6
+step_days: 45
+time_window: 反事实第二回合：若战事按美方“远未结束、火力翻倍、或打击纳坦兹地下核设施”与伊方“全面战争”警告演进，升级为霍尔木兹实质持续封锁与海湾能源基础设施受袭后的连环二阶冲击
+narrative: >
+  作为「2027-01-02 美以联合打击伊朗（第一回合）」的连环第二回合反事实压力测试：
+  特朗普公开表示行动“远未结束”、火力强度可能达到 2026 年 2 月“史诗怒火”行动的两倍，并暗示可能打击纳坦兹附近地下核设施，同时警告若伊朗袭击地区能源设施将摧毁伊朗全部能源经济命脉；
+  德黑兰方面则释放“全面战争”强硬信号，市场极度担忧霍尔木兹海峡陷入长时间实质封锁、油价冲破 110–130 美元甚至波及海湾油田/LNG 液化厂与海底光缆。
+  本卡复用第一回合全部 9 个节点，重点通过 GRAPH 状态继承兵棋（Campaign）与 243 组合博弈检验两大问题：
+  第一，当海湾航运从“战险涨价”升级为“实质阻断 + 库存连续耗损”后，谁的物理防线会率先被击穿（印度 vs 东亚 vs 欧洲 vs 海湾枢纽）？
+  第二，面对持续高油价与滞胀风险，海湾产油国（GCC_HUB）、中国（CHN）与欧洲（EUR_GAS）是会被威慑全面站队华盛顿，还是转向强烈促停与多元对冲？
+status: draft
+version: 1
+reviewer: 地缘升级反事实推演（非史料案例）
+updated_at: '2027-01-02'
+power_anchor:
+  reference_usd_tn: 28.8
+  note: 基于 IMF / IEA / UN Comtrade 宏观与库存基线缩放
+sources:
+- 2027-01-02 特朗普公开表态：军事行动“远未结束”，火力可能达 2026 年 2 月行动两倍，并暗示可能打击纳坦兹附近地下核设施
+- 2027-01-02 伊朗官方与市场风控评估：德黑兰警告“全面战争”风险，油市担忧霍尔木兹持续封锁及波斯湾能源/海底基础设施受袭
+- EIA 霍尔木兹绕行管道与 IEA 储备核算：沙特东西管道与富查伊拉绕行上限约 260 万桶/日（约 13%），若封锁超 60–90 天将实质消耗南亚及部分地区缓冲
+notes: >
+  反事实第二回合情景卡（status: draft，assumption_status: counterfactual）。
+  核心变化：第二回合模拟冲突长期化、霍尔木兹实质阻滞与地区能源设施擦枪走火；
+  大幅上调 IRN → ISR / GCC_HUB 以及 GCC_HUB → IND / ASIA_JK / CHN / EUR_GAS 传导权重，
+  收紧第一回合已消耗后的有效缓冲天数，并显著放大美国国内燃油通胀、军费消耗与全球贸易滞胀回旋镖（demand_loss / export_loss）。
+
+actors:
+- id: USA
+  label: 美国（第二回合升级：火力翻倍打击深层核/能源设施 · 滞胀与防空消耗急升）
+  role: 震中
+  power: 100
+  control: 90
+  gdp_usd_tn: 28.8
+  household_consumption_share: 0.68
+  commodity_import_usd_bn: 169.2
+  domestic_pass_through: 0.90
+  reserves_usd_bn: 245.0
+  monthly_import_usd_bn: 265.0
+  stock_days: 115
+  transit_import_share: 0.05
+  self_sufficiency: 0.92
+  self_sufficiency_caliber: crude_oil
+  fixed_cost_share: 0.26
+  volatility: 0.38
+  strategic_intent_group: 1
+  net_exporter: 1
+  export_markets: 15
+  export_to_shock_share: 0.14
+  evidence: [S1, S2]
+  confidence: medium
+
+- id: IRN
+  label: 伊朗（深层设施与能源命脉遭重创 · 非对称全面封锁与代理人联动）
+  role: 受害方
+  power: 20
+  control: 52
+  gdp_usd_tn: 0.36
+  household_consumption_share: 0.50
+  commodity_import_share: 0.02
+  domestic_pass_through: 0.50
+  reserves_usd_bn: 22.0
+  monthly_import_usd_bn: 4.5
+  stock_days: 22
+  transit_import_share: 0.92
+  self_sufficiency: 0.48
+  self_sufficiency_caliber: kinetic_facility
+  fixed_cost_share: 0.54
+  indexation: 0.10
+  volatility: 0.80
+  strategic_intent_group: 2
+  net_exporter: 0
+  export_markets: 3
+  export_to_shock_share: 0.82
+  evidence: [S1, S2]
+  confidence: medium
+
+- id: ISR
+  label: 以色列（多线防空消耗战长期化 · 港口/航空与高科技投资承压）
+  role: 受害方
+  power: 36
+  control: 44
+  gdp_usd_tn: 0.52
+  household_consumption_share: 0.50
+  commodity_import_usd_bn: 9.5
+  domestic_pass_through: 0.80
+  reserves_usd_bn: 200.0
+  monthly_import_usd_bn: 7.5
+  stock_days: 28
+  transit_import_share: 0.72
+  self_sufficiency: 0.42
+  self_sufficiency_caliber: refined_and_parts
+  fixed_cost_share: 0.48
+  indexation: 0.22
+  volatility: 0.68
+  strategic_intent_group: 1
+  net_exporter: 0
+  export_markets: 9
+  export_to_shock_share: 0.52
+  evidence: [S1, S2]
+  confidence: medium
+
+- id: GCC_HUB
+  label: 海湾产油与LNG枢纽（海峡实质封锁+能源基础设施遇袭风险 · 绕行仅13%）
+  role: 受害方
+  power: 54
+  control: 58
+  gdp_usd_tn: 1.80
+  household_consumption_share: 0.40
+  commodity_import_share: 0.02
+  domestic_pass_through: 0.40
+  reserves_usd_bn: 710.0
+  monthly_import_usd_bn: 50.0
+  stock_days: 40
+  transit_import_share: 0.88
+  self_sufficiency: 0.92
+  self_sufficiency_caliber: crude_oil
+  fixed_cost_share: 0.42
+  indexation: 0.24
+  volatility: 0.62
+  strategic_intent_group: 3
+  net_exporter: 0
+  export_markets: 10
+  export_to_shock_share: 0.72
+  evidence: [S2, S3]
+  confidence: medium
+
+- id: IND
+  label: 印度（薄缓冲在持续封锁下率先承压 · 74天库存加速消耗+输入通胀）
+  role: 受害方
+  power: 62
+  control: 32
+  gdp_usd_tn: 3.90
+  household_consumption_share: 0.60
+  commodity_import_usd_bn: 141.8
+  domestic_pass_through: 0.75
+  reserves_usd_bn: 660.0
+  monthly_import_usd_bn: 62.0
+  stock_days: 52
+  transit_import_share: 0.62
+  self_sufficiency: 0.14
+  self_sufficiency_caliber: crude_oil
+  fixed_cost_share: 0.36
+  indexation: 0.22
+  volatility: 0.54
+  strategic_intent_group: 3
+  net_exporter: 0
+  export_markets: 12
+  export_to_shock_share: 0.48
+  evidence: [S2, S3]
+  confidence: medium
+
+- id: ASIA_JK
+  label: 东亚高依赖进口方（日韩长期高油价+海运改道 · 储备开始实质动用）
+  role: 受害方
+  power: 66
+  control: 34
+  gdp_usd_tn: 5.95
+  household_consumption_share: 0.52
+  commodity_import_usd_bn: 157.6
+  domestic_pass_through: 0.85
+  reserves_usd_bn: 1550.0
+  monthly_import_usd_bn: 142.0
+  stock_days: 155
+  transit_import_share: 0.86
+  self_sufficiency: 0.03
+  self_sufficiency_caliber: crude_oil
+  fixed_cost_share: 0.34
+  indexation: 0.34
+  volatility: 0.46
+  strategic_intent_group: 1
+  net_exporter: 0
+  export_markets: 14
+  export_to_shock_share: 0.38
+  evidence: [S2, S3]
+  confidence: medium
+
+- id: CHN
+  label: 中国（加大俄油/陆路管线与新能源替代 · 但仍承接海运高油价与出口需求走弱）
+  role: 摇摆枢纽
+  power: 88
+  control: 64
+  gdp_usd_tn: 18.8
+  household_consumption_share: 0.38
+  commodity_import_usd_bn: 318.4
+  domestic_pass_through: 0.40
+  reserves_usd_bn: 3220.0
+  monthly_import_usd_bn: 222.0
+  stock_days: 96
+  transit_import_share: 0.50
+  self_sufficiency: 0.32
+  self_sufficiency_caliber: crude_oil
+  fixed_cost_share: 0.28
+  indexation: 0.34
+  volatility: 0.38
+  strategic_intent_group: 2
+  net_exporter: 0
+  export_markets: 15
+  export_to_shock_share: 0.28
+  evidence: [S2, S3]
+  confidence: medium
+
+- id: EUR_GAS
+  label: 欧洲（卡塔尔LNG断流叠加2027禁俄LNG窗口 · 气电滞胀二次来袭）
+  role: 受害方
+  power: 76
+  control: 40
+  gdp_usd_tn: 22.0
+  household_consumption_share: 0.54
+  commodity_import_usd_bn: 185.0
+  domestic_pass_through: 0.85
+  reserves_usd_bn: 1080.0
+  monthly_import_usd_bn: 278.0
+  stock_days: 82
+  transit_import_share: 0.38
+  self_sufficiency: 0.28
+  self_sufficiency_caliber: energy_fuel
+  fixed_cost_share: 0.38
+  indexation: 0.36
+  volatility: 0.48
+  strategic_intent_group: 3
+  net_exporter: 0
+  export_markets: 15
+  export_to_shock_share: 0.30
+  evidence: [S2, S3]
+  confidence: medium
+
+- id: ALT_OIL
+  label: 非中东油气与绕道航运替代方（超高油价+长航距暴利 · 但面临全球需求反噬上限）
+  role: 受益方
+  power: 56
+  control: 52
+  gdp_usd_tn: 4.65
+  household_consumption_share: 0.55
+  commodity_import_share: 0.02
+  domestic_pass_through: 0.70
+  reserves_usd_bn: 450.0
+  monthly_import_usd_bn: 50.0
+  stock_days: 105
+  transit_import_share: 0.10
+  self_sufficiency: 0.95
+  self_sufficiency_caliber: crude_oil
+  fixed_cost_share: 0.24
+  indexation: 0.45
+  volatility: 0.42
+  strategic_intent_group: 3
+  net_exporter: 1
+  export_markets: 14
+  export_to_shock_share: 0.10
+  evidence: [S2]
+  confidence: medium
+
+relations:
+- source: USA
+  target: IRN
+  type: sanction
+  weight: 10
+  buffer: physical
+  evidence: [S1]
+  note: 火力升级打击深层核设施与能源基础设施，全面压制伊朗常规军力与外汇出口
+- source: IRN
+  target: ISR
+  type: sanction
+  weight: 9
+  buffer: physical
+  evidence: [S1, S2]
+  note: 伊朗及地区武装持续发动消耗性导弹与无人机袭扰，拖长以色列战时防空与经济停摆
+- source: IRN
+  target: GCC_HUB
+  type: trade
+  weight: 10
+  buffer: physical
+  evidence: [S2, S3]
+  note: 霍尔木兹海峡陷入长时间实质通航阻断并伴随波斯湾油气基础设施遇袭风险，陆路绕行管道远远无法覆盖 87% 缺口
+- source: GCC_HUB
+  target: IND
+  type: trade
+  weight: 9
+  buffer: physical
+  evidence: [S2, S3]
+  note: 持续封锁快速消耗印度 74 天基准库存，引发高价抢货、经常账户恶化与能源输入通胀
+- source: GCC_HUB
+  target: ASIA_JK
+  type: trade
+  weight: 9
+  buffer: physical
+  evidence: [S2, S3]
+  note: 东亚高依赖进口国被迫大规模释放战略储备并承接高昂海运改道与现货抢购成本
+- source: GCC_HUB
+  target: CHN
+  type: trade
+  weight: 7
+  buffer: physical
+  evidence: [S2, S3]
+  note: 中国依托陆路俄油与新能源替代吸收部分物理缺口，但仍承接海运原油高溢价与外需走弱传导
+- source: GCC_HUB
+  target: EUR_GAS
+  type: trade
+  weight: 8
+  buffer: physical
+  evidence: [S2, S3]
+  note: 卡塔尔 LNG 受阻恰好撞上欧洲摆脱俄气后的紧平衡窗口，推高 TTF 气价并重击欧洲工业
+- source: USA
+  target: ALT_OIL
+  type: substitute
+  semantics: reroute
+  embargo: false
+  weight: 8
+  rent: 0.32
+  evidence: [S2]
+  note: 美湾/巴西/圭亚那/俄油等非波斯湾供应与超长航距油轮在百美元以上油价中攫取稀缺溢价
+- source: GCC_HUB
+  target: USA
+  type: demand_loss
+  weight: 8
+  share: 0.24
+  export_revenue_usd_bn: 58.0
+  evidence: [S1, S2]
+  note: 持续百美元油价引爆美国国内汽油通胀与美联储降息受阻、巨额防空拦截与双航母部署开支及全球需求萎缩回旋镖（独立卫星账）
+
+export_loss:
+- source: GCC_HUB
+  target: USA
+  share: 0.24
+  export_revenue_usd_bn: 58.0
+  note: 冲突长期化与霍尔木兹实质封锁对美国本土通胀、财政军费与跨国企业全球盈利的综合回旋镖敞口
+
+price_shock:
+  multiple: 2.00
+  caliber: peak
+  share_caliber: oil_import_bill
+  basis: '反事实压力测试：若战事长期化叠加霍尔木兹实质封锁与地区能源设施遇袭，油价重演并突破 2026 年 4 月 138.21 美元/桶盘中峰值至约 140–145 美元/桶（相对 71.32 美元基线约 2.00×）。'
+
+calibration:
+  sourced:
+  - gdp_usd_tn
+  - reserves_usd_bn
+  - monthly_import_usd_bn
+  - self_sufficiency
+  judgment:
+  - control
+  - fixed_cost_share
+  - stock_days
+  - transit_import_share
+  - volatility
+  note: >
+    第二回合反事实压力测试卡：伊朗声明 self_sufficiency_caliber=kinetic_facility 并在火力翻倍打击深层核/能源设施假设下将本土抗毁留存率由 0.62 进一步下调至 0.48；
+    其余能源大买家锚定 crude_oil / energy_fuel 口径，全部 judgment 参数接受 ±20% 敏感性摇晃验证。

@@ -83,6 +83,7 @@ from .card_validation import (
     SHARE_CALIBERS,
     COST_CALIBERS,
     COST_CALIBER_BIAS,
+    SELF_SUFFICIENCY_CALIBERS,
     _check_evidence,
     validate,
 )
@@ -1055,6 +1056,8 @@ def compile_graph(card: Card, profile: Profile | None = None) -> dict[str, Any]:
             node["role"] = actor.role
         if actor.confidence:
             node["confidence"] = actor.confidence
+        if attrs.get("self_sufficiency_caliber"):
+            node["self_sufficiency_caliber"] = str(attrs["self_sufficiency_caliber"])
         if isinstance(attrs.get("_derived_fields"), (list, tuple)):
             node["_derived_fields"] = list(attrs["_derived_fields"])
         nodes.append(node)

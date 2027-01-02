@@ -429,19 +429,53 @@ def _build_defensive_levers(
 
     if node.get("self_sufficiency") is not None and float(node.get("self_sufficiency") or 0) < 0.9:
         cur_ss = float(node.get("self_sufficiency") or 0)
-        new_ss = min(0.95, round(cur_ss + 0.2, 2))
+        ss_caliber = str(node.get("self_sufficiency_caliber") or "")
+        _ss_short = {
+            "crude_oil": "原油",
+            "energy_fuel": "综合能源",
+            "refined_and_parts": "精炼与关键备件",
+            "tech_supply": "关键技术/芯片",
+            "food_grain": "主粮",
+            "kinetic_facility": "本土抗毁产能",
+            "judgment": "综合判断",
+        }
+        if ss_caliber == "kinetic_facility":
+            # 物理护栏 1：本土设施直接遭动能轰炸时，现实中无法一键拉高国产替代，
+            # 仅保守模拟分散地下化与战时抢修对本土留存供给的小幅托底（上限 0.85，步幅 +0.08）。
+            if cur_ss < 0.85:
+                new_ss = min(0.85, round(cur_ss + 0.08, 2))
 
-        def _self_suff(g: dict[str, Any], tid: str = target_id, val: float = new_ss) -> None:
-            for n in g["nodes"]:
-                if str(n["id"]) == tid:
-                    n["self_sufficiency"] = val
+                def _kinetic_harden(g: dict[str, Any], tid: str = target_id, val: float = new_ss) -> None:
+                    for n in g["nodes"]:
+                        if str(n["id"]) == tid:
+                            n["self_sufficiency"] = val
 
-        levers.append((
-            "boost_self_sufficiency",
-            f"提升国内自给与本土替代（self_sufficiency {cur_ss:g}→{new_ss:g}）",
-            "通过本土产能或回收替代缩小对外敞口",
-            _self_suff,
-        ))
+                levers.append((
+                    "boost_self_sufficiency",
+                    f"分散地下化与战时产能抢修（本土抗毁留存 {cur_ss:g}→{new_ss:g}）",
+                    "本土设施直接遭袭时无法凭空扩产，仅保守模拟隐蔽分散与战时抢修保住本土供给留存",
+                    _kinetic_harden,
+                ))
+        else:
+            # 物理护栏 2：高自给区（>=0.80）受 1/(1-ss) 分母非线性放大影响，收窄步幅防数学奇点误导。
+            step = 0.05 if cur_ss >= 0.80 else 0.20
+            cap = 0.90 if cur_ss >= 0.80 else 0.95
+            new_ss = min(cap, round(cur_ss + step, 2))
+            if new_ss > cur_ss:
+                cal_tag = f"[{_ss_short[ss_caliber]}]" if ss_caliber in _ss_short else ""
+
+                def _self_suff(g: dict[str, Any], tid: str = target_id, val: float = new_ss) -> None:
+                    for n in g["nodes"]:
+                        if str(n["id"]) == tid:
+                            n["self_sufficiency"] = val
+
+                levers.append((
+                    "boost_self_sufficiency",
+                    f"提升国内自给与本土替代{cal_tag}（self_sufficiency {cur_ss:g}→{new_ss:g}）",
+                    "通过本土产能或回收替代缩小对外敞口"
+                    + ("（已触发高自给分母放大护栏，步幅收窄至 +0.05）" if cur_ss >= 0.80 else ""),
+                    _self_suff,
+                ))
 
     if float(node.get("approved_capacity_share") or 0) > 0:
         cur_ac = float(node["approved_capacity_share"])
@@ -824,6 +858,23 @@ def advise_policy(
 
     if any(c.saturated for c in matrix_cells):
         cautions.append("两轮矩阵中部分高压组合触及利润率下限封顶（saturated），该格绝对值不再区分强弱。")
+
+    tgt_node = next((n for n in case.graph.get("nodes") or [] if str(n.get("id")) == tgt_id), None) or {}
+    tgt_ss_cal = str(tgt_node.get("self_sufficiency_caliber") or "")
+    tgt_ss_val = float(tgt_node.get("self_sufficiency") or 0.0) if tgt_node.get("self_sufficiency") is not None else None
+    if tgt_ss_cal == "kinetic_facility":
+        cautions.append(
+            f"自给率口径护栏：`{tgt_id}` 已标明 `self_sufficiency_caliber=kinetic_facility`（本土设施直接遭袭后的抗毁留存率），"
+            "已禁用「一键拉高国产替代」模板，仅保留保守的分散隐蔽与战时抢修上限（+0.08）。"
+        )
+    elif tgt_ss_cal:
+        cal_desc = card_store.SELF_SUFFICIENCY_CALIBERS.get(tgt_ss_cal, tgt_ss_cal)
+        cautions.append(f"自给率口径声明：`{tgt_id}` 的 `self_sufficiency` 锚定为 `{tgt_ss_cal}`（{cal_desc}）。")
+    if tgt_ss_val is not None and tgt_ss_val >= 0.80 and tgt_ss_cal != "kinetic_facility":
+        cautions.append(
+            f"高自给分母放大护栏：`{tgt_id}` 基线自给率已达 {tgt_ss_val:.0%}，"
+            "受有效缓冲公式 `库存 ÷ (1 - 自给率)` 分母非线性放大影响，政策测试已自动收窄步幅至 +0.05（上限 0.90）。"
+        )
 
     return PolicyBrief(
         card_key=card.key,
